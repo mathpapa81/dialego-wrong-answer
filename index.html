@@ -203,6 +203,52 @@
   .note{font-size:11.5px;color:var(--muted);line-height:1.6}
   .stamp{text-align:center;font-size:11px;color:#A9A498;margin-top:18px}
 
+  /* ── 질문 (학생 · 원장님) ── */
+  .tabs.tabs3 button{font-size:12.5px;padding:11px 3px;letter-spacing:-.3px}
+  .tabs.tabs3 button .n{margin-left:3px}
+  textarea.input{
+    min-height:98px;resize:vertical;font-size:15px;font-weight:600;line-height:1.55;
+    letter-spacing:0;padding:13px 14px;
+  }
+  .qitem{border-radius:15px;border:1.5px solid var(--line);background:#fff;padding:12px 13px;box-shadow:0 3px 10px rgba(15,27,51,.05);margin-bottom:10px}
+  .qitem .top{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+  .qitem .who{font-size:14px;font-weight:900;color:var(--navy);letter-spacing:-.2px}
+  .qitem .who span{font-size:11px;color:var(--muted);font-weight:700;margin-left:3px}
+  .qitem .meta{font-size:11px;color:var(--muted);font-weight:700;margin-left:auto;white-space:nowrap}
+  .qitem .subj{display:inline-block;background:#F1EDE2;color:var(--navy2);border-radius:8px;padding:3px 9px;font-size:11.5px;font-weight:800;margin-top:9px;word-break:break-all}
+  .qitem .content{font-size:13.5px;line-height:1.62;margin-top:7px;white-space:pre-wrap;word-break:break-word;color:#242A38}
+  .qitem .reply{margin-top:10px;background:#F2F8F3;border-left:3px solid var(--ok);border-radius:10px;padding:9px 12px}
+  .qitem .reply .rh{font-size:11.5px;font-weight:900;color:var(--ok);margin-bottom:3px}
+  .qitem .reply .rt{font-size:13px;line-height:1.6;white-space:pre-wrap;word-break:break-word;color:#1E3327}
+  .qitem .acts{display:flex;gap:8px;margin-top:11px}
+  .qitem .acts button{
+    flex:1;border-radius:11px;padding:9px 6px;font-size:12.5px;font-weight:800;font-family:inherit;cursor:pointer;
+    border:1.5px solid var(--line);background:#fff;color:var(--navy2);
+  }
+  .qitem .acts button.gold{border-color:#E7C87E;background:#FDF5E3;color:#8A6A1E}
+  .qitem .acts button.ok{border-color:#B7E0C7;background:var(--okbg);color:var(--ok)}
+  .replyedit{margin-top:10px}
+  .replyedit .row{display:flex;gap:8px;margin-top:8px}
+  .replyedit .row button{flex:1;border-radius:11px;padding:10px 6px;font-size:13px;font-weight:800;font-family:inherit;cursor:pointer;border:1.5px solid var(--line);background:#fff;color:var(--navy2)}
+  .replyedit .row button.gold{border-color:#E7C87E;background:linear-gradient(180deg,#EBC979,#D2A856);color:#20180A}
+  .pill.chk{background:#EAF0FA;color:#2C4A78}
+  .chips{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 10px}
+  .chip{
+    border:1.5px solid var(--line);background:#fff;border-radius:99px;padding:7px 12px;font-size:12.5px;
+    font-weight:800;color:var(--navy2);font-family:inherit;cursor:pointer;white-space:nowrap;
+  }
+  .chip.on{background:linear-gradient(180deg,#1B3057,#0F1B33);border-color:#0F1B33;color:var(--gold-l)}
+  .chip .n{font-size:10.5px;border-radius:99px;padding:1px 5px;margin-left:4px;background:rgba(15,27,51,.08)}
+  .chip.on .n{background:rgba(255,255,255,.2)}
+  .qfilter{display:flex;align-items:center;gap:9px;margin-bottom:10px}
+  .qfilter .sel{flex:1}
+  .qfilter .sel select{padding:11px 34px 11px 12px;font-size:14px;border-radius:12px}
+  .qswitch{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:800;color:var(--navy2);white-space:nowrap;cursor:pointer}
+  .qswitch input{width:17px;height:17px;accent-color:#0F1B33}
+  .qsum{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px;font-size:11.5px;font-weight:800;color:var(--muted)}
+  .qsum b{color:var(--navy)}
+  .qsum .warn{color:var(--bad)}
+
   .toast{
     position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);
     background:#0F1B33;color:#F6E7BF;padding:12px 18px;border-radius:12px;font-size:13.5px;font-weight:700;
@@ -267,6 +313,36 @@
     S034:[[12,'미시도'],[20,'미시도']],
     S039:[[12,'해결완료'],[13,'미시도'],[14,'미시도']]
   };
+  var DEMO_QUESTIONS = [
+    { id:'Q0004', at:'2026-11-30 22:05', studentId:'S017', name:'안서윤', grade:'중2', team:'대박미인', subject:'중2 쎈 112번', content:'이차함수 그래프에서 꼭짓점 구하는 건 알겠는데, 축의 방정식을 쓸 때 부호가 왜 반대로 되는지 모르겠어요.', status:'대기', reply:'', repliedAt:'' },
+    { id:'Q0003', at:'2026-11-30 21:40', studentId:'S001', name:'박지안', grade:'중3', team:'목·토반', subject:'미송중24 18번', content:'닮음비를 이용하는 건 알겠는데 마지막에 넓이 비로 바꾸는 데서 자꾸 계산이 틀려요.', status:'답변완료', reply:'넓이비는 닮음비의 제곱이에요. 3:4면 넓이는 9:16. 그다음 비례식 세울 때 순서만 신경 써 주세요.', repliedAt:'2026-11-30 21:52' },
+    { id:'Q0002', at:'2026-11-30 20:12', studentId:'S008', name:'김민준', grade:'중3', team:'민준이정강이(월금7시)', subject:'누적테스트 1회 7번', content:'근의 공식에 대입했는데 답이 안 나와요.', status:'확인완료', reply:'', repliedAt:'2026-11-30 20:30' },
+    { id:'Q0001', at:'2026-11-30 19:05', studentId:'S003', name:'황지범', grade:'고2', team:'수·토반', subject:'수2 미분 21번', content:'접선의 기울기를 구하는 과정에서 미분계수 정의를 써야 하는지 공식으로 가도 되는지 헷갈려요.', status:'답변완료', reply:'이 시험은 공식으로 가도 돼요. 다만 정의로 물어보는 서술형이 있으니 정의 식은 꼭 외워 두세요.', repliedAt:'2026-11-30 19:20' }
+  ];
+  function demoQSummary(list) {
+    var byGrade = {}, byStudent = {}, grades = [];
+    var pending = 0, answered = 0;
+    list.forEach(function (q) {
+      if (q.status === '대기') pending++; else answered++;
+      var g = q.grade || '학년 미정';
+      var bg = byGrade[g] || (byGrade[g] = { grade: g, total: 0, pending: 0 });
+      bg.total++; if (q.status === '대기') bg.pending++;
+      if (grades.indexOf(g) < 0) grades.push(g);
+      var bs = byStudent[q.studentId] || (byStudent[q.studentId] = { id: q.studentId, name: q.name, grade: q.grade, team: q.team, total: 0, pending: 0 });
+      bs.total++; if (q.status === '대기') bs.pending++;
+    });
+    var order = { '초6': 0, '중2': 1, '중3': 2, '고1': 3, '고2': 4 };
+    grades.sort(function (a, b) { return (order[a] == null ? 9 : order[a]) - (order[b] == null ? 9 : order[b]); });
+    return {
+      total: list.length, pending: pending, answered: answered, grades: grades,
+      byGrade: grades.map(function (g) { return byGrade[g]; }),
+      students: Object.keys(byStudent).map(function (k) { return byStudent[k]; })
+    };
+  }
+  function demoMyQuestions(sid) {
+    return DEMO_QUESTIONS.filter(function (q) { return q.studentId === sid; });
+  }
+
   var demo = null;
   function demoInit() {
     if (demo) return demo;
@@ -429,6 +505,53 @@
       return { ok: true, students: DEMO_STUDENTS.map(function (s) {
         return { id: s.id, name: s.name, grade: s.grade, team: s.team, last4: s.last4, hasPw: !!s.pw };
       }) };
+    },
+    apiAddQuestion: function (token, subject, content) {
+      var sid = String(token || '').replace('demo:', '');
+      var s = demoStudent(sid) || { id: sid, name: '테스트', grade: '중3', team: '' };
+      var body = String(content || '').trim();
+      if (!body) return { ok: false, code: 'empty', message: '질문 내용을 적어 주세요.' };
+      var n = DEMO_QUESTIONS.length + 1;
+      DEMO_QUESTIONS.unshift({
+        id: 'Q' + ('000' + n).slice(-4), at: '방금', studentId: s.id, name: s.name, grade: s.grade, team: s.team,
+        subject: String(subject || '').trim(), content: body, status: '대기', reply: '', repliedAt: ''
+      });
+      return { ok: true, question: DEMO_QUESTIONS[0], questions: demoMyQuestions(s.id) };
+    },
+    apiMyQuestions: function (token) {
+      var sid = String(token || '').replace('demo:', '');
+      var list = demoMyQuestions(sid);
+      return { ok: true, questions: list, summary: {
+        total: list.length,
+        pending: list.filter(function (q) { return q.status === '대기'; }).length,
+        answered: list.filter(function (q) { return q.status !== '대기'; }).length
+      } };
+    },
+    apiAdminQuestions: function (token, grade, student, status) {
+      if (String(token || '') !== 'demo:admin') return { ok: false, code: 'unauthorized' };
+      var summary = demoQSummary(DEMO_QUESTIONS);
+      var g = String(grade || '').trim(), sid = String(student || '').trim(), st = String(status || '').trim();
+      var list = DEMO_QUESTIONS.filter(function (q) {
+        if (g && q.grade !== g) return false;
+        if (sid && q.studentId !== sid) return false;
+        if (st === 'pending' && q.status !== '대기') return false;
+        if (st === 'answered' && q.status === '대기') return false;
+        return true;
+      });
+      return { ok: true, questions: list, summary: summary, filtered: list.length };
+    },
+    apiReplyQuestion: function (token, qid, reply, status) {
+      if (String(token || '') !== 'demo:admin') return { ok: false, code: 'unauthorized' };
+      var q = DEMO_QUESTIONS.filter(function (x) { return x.id === qid; })[0];
+      if (!q) return { ok: false, code: 'not_found', message: '질문을 찾을 수 없습니다.' };
+      var txt = String(reply || '').trim();
+      var st = String(status || '').trim();
+      if (['대기', '답변완료', '확인완료'].indexOf(st) < 0) st = txt ? '답변완료' : '확인완료';
+      if (st === '답변완료' && !txt) return { ok: false, code: 'empty_reply', message: '답변 내용을 적어 주세요.' };
+      q.status = st;
+      if (st === '대기') q.repliedAt = ''; else q.repliedAt = '방금';
+      if (txt) q.reply = txt;
+      return { ok: true, question: q, summary: demoQSummary(DEMO_QUESTIONS) };
     }
   };
   /* ─────────── Apps Script JSONP 호출 (GitHub Pages용) ─────────── */
@@ -446,7 +569,11 @@
     apiSyncAggregate:{ action: 'sync',       params: ['token'] },
     apiChangePassword:{action: 'changePassword', params: ['token', 'current', 'next'] },
     apiResetPassword:{ action: 'resetPassword', params: ['token', 'student'] },
-    apiAdminStudents:{ action: 'adminStudents', params: ['token'] }
+    apiAdminStudents:{ action: 'adminStudents', params: ['token'] },
+    apiAddQuestion:  { action: 'addQuestion',   params: ['token', 'subject', 'content'] },
+    apiMyQuestions:  { action: 'myQuestions',   params: ['token'] },
+    apiAdminQuestions:{ action: 'adminQuestions', params: ['token', 'grade', 'student', 'status'] },
+    apiReplyQuestion:{ action: 'replyQuestion', params: ['token', 'qid', 'reply', 'status'] }
   };
   var cbSeq = 0;
   function jsonpCall(url) {
@@ -509,7 +636,8 @@
     records: [], selected: {}, submitting: false,
     last4: '', name: '', candidates: null, loginMsg: '', loginMsgType: 'bad',
     pwOpen: false, pwMsg: '',
-    adminToken: null, adminExams: [], adminExamId: '', admin: null, adminStudents: [], pin: '', busy: false
+    adminToken: null, adminExams: [], adminExamId: '', admin: null, adminStudents: [], pin: '', busy: false,
+    questions: [], qAdmin: null, qGrade: '', qStudent: '', qPendingOnly: false, qReplyOpen: null
   };
 
   var app = document.getElementById('app');
@@ -608,7 +736,12 @@
     var total = S.exam ? S.exam.total : 0;
     var recs = S.records || [];
     var doneCnt = recs.filter(function (r) { return r.status === ST_DONE; }).length;
-    var tabPane = S.tab === 'grid' ? paneGrid(total, recs) : paneCheck(recs);
+    var qs = S.questions || [];
+    var qWaiting = qs.filter(function (q) { return q.status === '대기'; }).length;
+    var tabPane;
+    if (S.tab === 'qna') tabPane = paneQna();
+    else if (!S.exam) tabPane = '<div class="card"><div class="empty"><div class="ic">📋</div>지금 열려 있는 시험이 없어요.<br>선생님이 시험을 열면 1·2차 입력을 할 수 있어요.<br>궁금한 문제는 <b>💬 질문 남기기</b>로 언제든 물어보세요.</div></div>';
+    else tabPane = S.tab === 'grid' ? paneGrid(total, recs) : paneCheck(recs);
 
     return topbar({
       title: '<div class="t">' + esc(st.name) + ' <span style="color:#B9C6DD;font-weight:600;font-size:12px">' + esc(st.grade) + '</span></div>' +
@@ -621,13 +754,12 @@
       (S.exams.length
         ? '<div class="examrow"><div class="sel"><select id="sel-exam">' + opts + '</select><span class="caret">▼</span></div></div>' +
           '<div class="exammeta">' + (S.exam ? '총 ' + S.exam.total + '문항 · ' + (S.exam.active === false ? '지금은 마감' : '지금 입력 가능') : '') + '</div>'
-        : '<div class="empty"><div class="ic">📋</div>지금 열려 있는 시험이 없어요.<br>선생님이 시험을 열면 여기에 나타납니다.</div>') +
-      (S.exams.length
-        ? '<div class="tabs">' +
-            '<button data-act="tab" data-tab="grid" class="' + (S.tab === 'grid' ? 'on' : '') + '">1차 오답 입력</button>' +
-            '<button data-act="tab" data-tab="check" class="' + (S.tab === 'check' ? 'on' : '') + '">2차 시도 체크<span class="n">' + recs.length + '</span></button>' +
-          '</div>' + tabPane
         : '') +
+      '<div class="tabs tabs3">' +
+        '<button data-act="tab" data-tab="grid" class="' + (S.tab === 'grid' ? 'on' : '') + '">1차 오답 입력</button>' +
+        '<button data-act="tab" data-tab="check" class="' + (S.tab === 'check' ? 'on' : '') + '">2차 시도 체크<span class="n">' + recs.length + '</span></button>' +
+        '<button data-act="tab" data-tab="qna" class="' + (S.tab === 'qna' ? 'on' : '') + '">💬 질문 남기기' + (qWaiting ? '<span class="n">' + qWaiting + '</span>' : '') + '</button>' +
+      '</div>' + tabPane +
       '<div class="stamp">디알레고매쓰랩 오답노트 트래커</div>' +
     '</div>';
   }
@@ -684,6 +816,50 @@
       '<div class="sechead"><h2>2차 풀이 체크</h2><span class="cnt">' + recs.length + '문항 중 ' + done + '개 해결</span></div>' +
       '<div class="qlist">' + cards + '</div>' +
       '<div class="stamp">맞히면 [해결 완료], 다시 틀리면 [아직 못 품]</div>';
+  }
+
+  /* ── 학생: 💬 질문 남기기 ── */
+  function statusPill(st) {
+    if (st === '답변완료') return '<span class="pill done">답변완료</span>';
+    if (st === '확인완료') return '<span class="pill chk">확인완료</span>';
+    return '<span class="pill">답변 대기</span>';
+  }
+
+  function studentQCard(q) {
+    var answered = q.status !== '대기';
+    var reply = String(q.reply || '').trim();
+    return '' +
+      '<div class="qitem">' +
+        '<div class="top">' + statusPill(q.status) +
+          '<span class="meta">' + esc(q.at || '') + '</span></div>' +
+        (q.subject ? '<div class="subj">' + esc(q.subject) + '</div>' : '') +
+        '<div class="content">' + esc(q.content) + '</div>' +
+        (reply
+          ? '<div class="reply"><div class="rh">선생님 답변' + (q.repliedAt ? ' · ' + esc(q.repliedAt) : '') + '</div><div class="rt">' + esc(reply) + '</div></div>'
+          : (answered
+              ? '<div class="reply"><div class="rh">선생님 확인</div><div class="rt">질문을 확인했어요. 자세한 설명이 필요하면 수업 때 함께 보면 좋아요.</div></div>'
+              : '')) +
+      '</div>';
+  }
+
+  function paneQna() {
+    var list = S.questions || [];
+    var answered = list.filter(function (q) { return q.status !== '대기'; }).length;
+    var cards = list.map(studentQCard).join('');
+    return '' +
+      '<div class="card pad" style="margin-bottom:16px">' +
+        '<div class="sechead" style="margin:0 0 10px"><h2>선생님께 질문하기</h2><span class="cnt">수업 밖에서 막힌 문제</span></div>' +
+        '<div class="field"><label>교재 / 단원 / 문제 번호</label>' +
+          '<input id="in-qsubj" class="input" type="text" maxlength="120" placeholder="예: 신기박기 3단원 12번"></div>' +
+        '<div class="field" style="margin-bottom:10px"><label>질문 내용</label>' +
+          '<textarea id="in-qbody" class="input" maxlength="2000" placeholder="어디까지 풀다가 막혔는지 적어 주면 선생님이 더 정확히 답해 줄 수 있어요."></textarea></div>' +
+        '<button class="btn gold" data-act="ask">질문 올리기</button>' +
+        '<div class="hint" style="margin-top:10px">올린 질문은 원장님이 학년별로 모아 보고 답변을 답니다. 답변이 달리면 이 화면에서 바로 확인할 수 있어요.</div>' +
+      '</div>' +
+      '<div class="sechead"><h2>내가 올린 질문</h2><span class="cnt">' + list.length + '건 · 답변 ' + answered + '건</span></div>' +
+      (list.length
+        ? cards
+        : '<div class="card"><div class="empty"><div class="ic">💬</div>아직 올린 질문이 없어요.<br>수업 중에 놓친 문제를 여기에 남겨 주세요.</div></div>');
   }
 
   /* ── 학생 비밀번호 변경 모달 ── */
@@ -745,6 +921,7 @@
     }) +
     '<div class="body">' +
       '<div class="examrow"><div class="sel"><select id="sel-aexam">' + opts + '</select><span class="caret">▼</span></div>' + toggle + '</div>' +
+      qnaAdminPanel() +
       body +
       pwAdminPanel() +
       '<div class="panel">' +
@@ -783,6 +960,79 @@
               '<tbody>' + rows + '</tbody></table>'
             : '<div class="empty" style="padding:22px">학생 명부를 불러오는 중…</div>') +
           '<div class="note" style="padding:11px 15px 14px">초기화를 누르면 그 학생 비밀번호가 비워지고 <b>전화번호 뒤 4자리</b>로 돌아갑니다. 실제 비밀번호 값은 보이지 않습니다.</div>' +
+        '</div>' +
+      '</div>';
+  }
+
+  /* ── 원장님: 💬 학생 질문 모아보기 ── */
+  function adminQCard(q) {
+    var open = S.qReplyOpen === q.id;
+    var reply = String(q.reply || '').trim();
+    var acts;
+    if (open) {
+      acts = '<div class="replyedit">' +
+        '<textarea id="reply-' + esc(q.id) + '" class="input" maxlength="2000" placeholder="학생에게 전할 답변을 적어 주세요.">' + esc(reply) + '</textarea>' +
+        '<div class="row"><button data-act="qReplyCancel">닫기</button><button class="gold" data-act="qReplySave" data-id="' + esc(q.id) + '">답변 저장</button></div>' +
+      '</div>';
+    } else {
+      acts = '<div class="acts">' +
+        '<button class="gold" data-act="qReplyOpen" data-id="' + esc(q.id) + '">' + (reply ? '답변 수정' : '답변 입력') + '</button>' +
+        (q.status === '대기'
+          ? '<button class="ok" data-act="qCheck" data-id="' + esc(q.id) + '">확인완료</button>'
+          : '<button data-act="qReopen" data-id="' + esc(q.id) + '">대기로</button>') +
+      '</div>';
+    }
+    return '' +
+      '<div class="qitem">' +
+        '<div class="top">' + statusPill(q.status) +
+          '<span class="who">' + esc(q.name) + '<span>' + esc(q.grade) + (q.team ? ' · ' + esc(q.team) : '') + '</span></span>' +
+          '<span class="meta">' + esc(q.at || '') + '</span></div>' +
+        (q.subject ? '<div class="subj">' + esc(q.subject) + '</div>' : '') +
+        '<div class="content">' + esc(q.content) + '</div>' +
+        (reply ? '<div class="reply"><div class="rh">내 답변' + (q.repliedAt ? ' · ' + esc(q.repliedAt) : '') + '</div><div class="rt">' + esc(reply) + '</div></div>' : '') +
+        acts +
+      '</div>';
+  }
+
+  function qnaAdminPanel() {
+    var d = S.qAdmin;
+    var s = (d && d.summary) ? d.summary
+      : { total: 0, pending: 0, answered: 0, grades: [], byGrade: [], students: [] };
+    var list = d ? (d.questions || []) : [];
+    var grades = s.grades || [];
+    var chips = [{ g: '', label: '전체', n: s.total }].concat(grades.map(function (g) {
+      var row = (s.byGrade || []).filter(function (x) { return x.grade === g; })[0] || { total: 0, pending: 0 };
+      return { g: g, label: g, n: row.total, p: row.pending };
+    }));
+    var chipHtml = chips.map(function (c) {
+      var on = (S.qGrade || '') === c.g;
+      return '<button class="chip' + (on ? ' on' : '') + '" data-act="qGrade" data-grade="' + esc(c.g) + '">' +
+        esc(c.label) + '<span class="n">' + c.n + '</span></button>';
+    }).join('');
+
+    var studs = (s.students || []).filter(function (st) { return !S.qGrade || st.grade === S.qGrade; });
+    var selOpts = '<option value="">학생 전체</option>' + studs.map(function (st) {
+      return '<option value="' + esc(st.id) + '"' + (S.qStudent === st.id ? ' selected' : '') + '>' +
+        esc(st.name) + ' (' + esc(st.grade) + ') · ' + st.total + '건' + (st.pending ? ' · 대기 ' + st.pending : '') + '</option>';
+    }).join('');
+
+    var cards = list.map(adminQCard).join('');
+    var sumLine = '전체 <b>' + s.total + '</b>건 · 대기 <b class="warn">' + s.pending + '</b>건 · 답변 <b>' + s.answered + '</b>건' +
+      (grades.length ? ' · ' + (s.byGrade || []).map(function (g) { return esc(g.grade) + ' <b>' + g.total + '</b>'; }).join(' · ') : '');
+
+    return '' +
+      '<div class="panel">' +
+        '<div class="hd"><h3>💬 학생 질문 모아보기</h3><span class="x">' + (s.pending ? '대기 ' + s.pending + '건' : '대기 없음') + '</span></div>' +
+        '<div class="bd">' +
+          '<div class="chips">' + chipHtml + '</div>' +
+          '<div class="qfilter">' +
+            '<div class="sel"><select id="sel-qstudent">' + selOpts + '</select><span class="caret">▼</span></div>' +
+            '<label class="qswitch"><input type="checkbox" id="chk-qpending"' + (S.qPendingOnly ? ' checked' : '') + '>미답변만</label>' +
+          '</div>' +
+          '<div class="qsum">' + sumLine + '</div>' +
+          (list.length ? cards
+            : '<div class="empty" style="padding:22px">' + (s.total ? '조건에 맞는 질문이 없어요.' : '아직 학생이 올린 질문이 없어요.') + '</div>') +
+          '<div class="note" style="margin-top:4px">학년 버튼과 학생 선택으로 걸러 볼 수 있어요. [답변 입력]으로 답을 적거나 [확인완료]로 표시하면 학생 화면에 바로 반영됩니다.</div>' +
         '</div>' +
       '</div>';
   }
@@ -859,6 +1109,7 @@
   function applyMe(res) {
     S.student = res.student;
     S.exams = res.exams || [];
+    loadMyQuestions();
     if (!S.exams.length) { S.examId = ''; S.records = []; S.screen = 'main'; render(); return Promise.resolve(); }
     var found = S.exams.filter(function (e) { return e.id === S.examId; })[0];
     if (!found) S.examId = S.exams[0].id;
@@ -1004,6 +1255,7 @@
 
   function loadAdmin() {
     loadAdminStudents();
+    loadAdminQuestions();
     if (!S.adminExamId) { S.admin = null; render(); return; }
     busy(true);
     call('apiAdminOverview', [S.adminToken, S.adminExamId]).then(function (res) {
@@ -1121,6 +1373,96 @@
     }).catch(function () { busy(false); toast('동기화하지 못했어요.'); });
   }
 
+  /* ─────────────────────── 질문 (학생 · 원장님) ─────────────────────── */
+  function loadMyQuestions() {
+    if (!S.token) return Promise.resolve();
+    return call('apiMyQuestions', [S.token]).then(function (res) {
+      S.questions = (res && res.ok) ? (res.questions || []) : [];
+      if (S.screen === 'main') render();
+    }).catch(function () { S.questions = []; });
+  }
+
+  function askQuestion() {
+    var subj = fieldVal('in-qsubj').trim();
+    var body = fieldVal('in-qbody').trim();
+    if (!body) { toast('질문 내용을 적어 주세요.'); return; }
+    busy(true);
+    call('apiAddQuestion', [S.token, subj, body]).then(function (res) {
+      busy(false);
+      if (!res.ok) { toast(res.message || '질문을 올리지 못했어요.'); return; }
+      S.questions = res.questions || [];
+      render();
+      toast('질문을 올렸어요. 답변이 달리면 여기에서 볼 수 있어요.');
+    }).catch(function () {
+      busy(false);
+      toast('질문을 올리지 못했어요. 다시 시도해 주세요.');
+    });
+  }
+
+  function loadAdminQuestions() {
+    if (!S.adminToken) return Promise.resolve();
+    return call('apiAdminQuestions', [S.adminToken, S.qGrade || '', S.qStudent || '', S.qPendingOnly ? 'pending' : ''])
+      .then(function (res) {
+        S.qAdmin = (res && res.ok) ? res : null;
+        if (S.qAdmin) {
+          // 걸러진 결과에 없는 학생이 선택되어 있으면 선택을 풀어 준다.
+          var still = (S.qAdmin.summary.students || []).filter(function (st) { return st.id === S.qStudent; }).length;
+          if (S.qStudent && !still) S.qStudent = '';
+        }
+        if (S.screen === 'admin') render();
+      }).catch(function () { S.qAdmin = null; });
+  }
+
+  function pickGrade(g) {
+    S.qGrade = g || '';
+    S.qStudent = '';
+    S.qReplyOpen = null;
+    render();
+    loadAdminQuestions();
+  }
+
+  function pickQuestionStudent(id) {
+    S.qStudent = id || '';
+    S.qReplyOpen = null;
+    loadAdminQuestions();
+  }
+
+  function togglePendingOnly(on) {
+    S.qPendingOnly = !!on;
+    S.qReplyOpen = null;
+    loadAdminQuestions();
+  }
+
+  function openReplyEditor(id) {
+    S.qReplyOpen = id;
+    render();
+    var el = document.getElementById('reply-' + id);
+    if (el) { try { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } catch (e) {} }
+  }
+
+  function closeReplyEditor() {
+    S.qReplyOpen = null;
+    render();
+  }
+
+  function saveReply(id) {
+    var txt = fieldVal('reply-' + id).trim();
+    if (!txt) { toast('답변 내용을 적어 주세요.'); return; }
+    sendReply(id, txt, '답변완료');
+  }
+
+  function sendReply(id, txt, st) {
+    if (!id) return;
+    busy(true);
+    call('apiReplyQuestion', [S.adminToken, id, txt, st]).then(function (res) {
+      busy(false);
+      if (!res.ok) { toast(res.message || '저장하지 못했어요.'); return; }
+      S.qReplyOpen = null;
+      toast(st === '대기' ? '대기로 되돌렸어요.' : (st === '확인완료' ? '확인완료로 표시했어요.' : '답변을 저장했어요.'));
+      loadAdminQuestions();
+    }).catch(function () { busy(false); toast('저장하지 못했어요. 다시 시도해 주세요.'); });
+  }
+
   /* ─────────────────────── 이벤트 ─────────────────────── */
   app.addEventListener('click', function (ev) {
     var t = ev.target.closest ? ev.target.closest('[data-act]') : null;
@@ -1140,6 +1482,7 @@
       S.tab = t.getAttribute('data-tab');
       S.selected = {};
       render();
+      if (S.tab === 'qna') loadMyQuestions();
     }
     else if (act === 'pickq') { toggleQ(Number(t.getAttribute('data-q'))); }
     else if (act === 'submit') { submitWrongs(); }
@@ -1158,6 +1501,13 @@
     else if (act === 'addExam') { addExam(); }
     else if (act === 'toggleExam') { toggleExam(); }
     else if (act === 'syncAgg') { syncAgg(); }
+    else if (act === 'ask') { askQuestion(); }
+    else if (act === 'qGrade') { pickGrade(t.getAttribute('data-grade')); }
+    else if (act === 'qReplyOpen') { openReplyEditor(t.getAttribute('data-id')); }
+    else if (act === 'qReplyCancel') { closeReplyEditor(); }
+    else if (act === 'qReplySave') { saveReply(t.getAttribute('data-id')); }
+    else if (act === 'qCheck') { sendReply(t.getAttribute('data-id'), '', '확인완료'); }
+    else if (act === 'qReopen') { sendReply(t.getAttribute('data-id'), '', '대기'); }
   });
 
   app.addEventListener('change', function (ev) {
@@ -1167,6 +1517,10 @@
     } else if (ev.target && ev.target.id === 'sel-aexam') {
       S.adminExamId = ev.target.value;
       loadAdmin();
+    } else if (ev.target && ev.target.id === 'sel-qstudent') {
+      pickQuestionStudent(ev.target.value);
+    } else if (ev.target && ev.target.id === 'chk-qpending') {
+      togglePendingOnly(ev.target.checked);
     }
   });
 
@@ -1225,8 +1579,9 @@
       S.student = { id: 'S001', name: '박지안', grade: '중3', team: '목·토반' };
       S.exams = demo.exams.map(function (e) { return { id: e.id, name: e.name, total: e.total }; });
       S.examId = demo.exams[0].id;
-      S.tab = (view === 'check') ? 'check' : 'grid';
+      S.tab = (view === 'check') ? 'check' : (view === 'qna' ? 'qna' : 'grid');
       loadExam();
+      loadMyQuestions();
       return;
     }
 
