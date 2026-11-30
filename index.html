@@ -78,6 +78,29 @@
   .alert.bad{background:var(--badbg);color:var(--bad)}
   .alert.ok{background:var(--okbg);color:var(--ok)}
 
+  /* ── 비밀번호 ── */
+  .quickbar{display:flex;justify-content:flex-end;margin:-2px 0 10px}
+  .tiny{
+    background:#fff;border:1.5px solid var(--gold);color:var(--gold-d);border-radius:99px;
+    padding:7px 13px;font-size:12px;font-weight:800;font-family:inherit;cursor:pointer;
+  }
+  .tiny:active{background:#FBF4DF}
+  .input.code{text-align:center;letter-spacing:.12em;font-size:19px}
+  .modalwrap{position:fixed;inset:0;background:rgba(12,20,34,.55);display:flex;align-items:flex-end;justify-content:center;z-index:90}
+  .modal{width:100%;max-width:480px;background:var(--bg);border-radius:20px 20px 0 0;padding:18px 16px 22px;max-height:92vh;overflow:auto;box-shadow:0 -10px 30px rgba(0,0,0,.28)}
+  .modal .mh{font-size:16.5px;font-weight:900;margin:0 0 4px;letter-spacing:-.2px}
+  .modal .msub{font-size:12px;color:var(--muted);margin-bottom:14px;line-height:1.5}
+  .modal .input{font-size:16px;letter-spacing:.04em}
+  .mrow{display:flex;gap:8px;margin-top:8px}
+  .mrow .btn{padding:13px 10px;font-size:15px}
+  .pwtbl td.nm{text-align:left;padding-left:15px}
+  .pwtbl .btnreset{
+    border-radius:9px;padding:6px 11px;font-size:11.5px;font-weight:800;font-family:inherit;cursor:pointer;
+    border:1.5px solid #F2C9C5;background:var(--badbg);color:var(--bad);white-space:nowrap;
+  }
+  .pwtbl .btnreset[disabled]{opacity:.35;border-color:var(--line);background:#F4F1EA;color:#A9A498;cursor:default}
+  .pill.set{background:var(--okbg);color:var(--ok)}
+
   /* ── 메인 ── */
   .examrow{display:flex;align-items:center;gap:10px;margin-bottom:14px}
   .examrow .sel{flex:1;position:relative}
@@ -291,7 +314,7 @@
       if (d.length > 4) d = d.slice(-4);
       if (d.length !== 4) return { ok: false, code: 'bad_input', message: '전화번호 뒤 4자리를 입력해 주세요.' };
       var q = String(name || '').trim();
-      var hits = DEMO_STUDENTS.filter(function (s) { return s.last4 === d; });
+      var hits = DEMO_STUDENTS.filter(function (s) { return (s.pw || s.last4) === d; });
       if (q) hits = hits.filter(function (s) { return s.name === q || s.name.indexOf(q) >= 0; });
       if (!hits.length) return { ok: false, code: 'not_found', message: '뒤 4자리가 맞는 학생이 없어요. 이름을 함께 적어 보거나 선생님께 확인해 주세요.' };
       if (hits.length > 1) return { ok: false, code: 'ambiguous', message: '같은 번호를 쓰는 학생이 있어요. 이름을 골라 주세요.',
@@ -386,7 +409,27 @@
       demo.exams.forEach(function (e) { if (e.id === examId) e.active = !!active; });
       return { ok: true };
     },
-    apiSyncAggregate: function () { demoInit(); return { ok: true, sync: { exams: demo.exams.length, rows: 25 } }; }
+    apiSyncAggregate: function () { demoInit(); return { ok: true, sync: { exams: demo.exams.length, rows: 25 } }; },
+    apiChangePassword: function (token, cur, next) {
+      demoInit();
+      var sid = String(token || '').replace('demo:', '');
+      var s = demoStudent(sid);
+      if (!s) return { ok: false, code: 'unauthorized' };
+      var c = String(cur || '').replace(/\s+/g, ''), n = String(next || '').replace(/\s+/g, '');
+      if (c !== (s.pw || s.last4)) return { ok: false, code: 'wrong_current', message: '지금 쓰는 비밀번호가 맞지 않아요.' };
+      if (n.length < 4) return { ok: false, code: 'short', message: '새 비밀번호는 4자 이상으로 정해 주세요.' };
+      s.pw = n;
+      return { ok: true, hasPw: true, message: '비밀번호를 바꿨어요.' };
+    },
+    apiResetPassword: function (token, id) {
+      DEMO_STUDENTS.forEach(function (s) { if (s.id === id) s.pw = ''; });
+      return { ok: true, student: { id: id, hasPw: false } };
+    },
+    apiAdminStudents: function () {
+      return { ok: true, students: DEMO_STUDENTS.map(function (s) {
+        return { id: s.id, name: s.name, grade: s.grade, team: s.team, last4: s.last4, hasPw: !!s.pw };
+      }) };
+    }
   };
   /* ─────────── Apps Script JSONP 호출 (GitHub Pages용) ─────────── */
   var API_ACTIONS = {
@@ -400,7 +443,10 @@
     apiAdminOverview:{ action: 'overview',   params: ['token', 'exam'] },
     apiAddExam:      { action: 'addExam',    params: ['token', 'name', 'total'] },
     apiSetExamActive:{ action: 'examActive', params: ['token', 'exam', 'active'] },
-    apiSyncAggregate:{ action: 'sync',       params: ['token'] }
+    apiSyncAggregate:{ action: 'sync',       params: ['token'] },
+    apiChangePassword:{action: 'changePassword', params: ['token', 'current', 'next'] },
+    apiResetPassword:{ action: 'resetPassword', params: ['token', 'student'] },
+    apiAdminStudents:{ action: 'adminStudents', params: ['token'] }
   };
   var cbSeq = 0;
   function jsonpCall(url) {
@@ -462,7 +508,8 @@
     exams: [], examId: '', exam: null, tab: 'grid',
     records: [], selected: {}, submitting: false,
     last4: '', name: '', candidates: null, loginMsg: '', loginMsgType: 'bad',
-    adminToken: null, adminExams: [], adminExamId: '', admin: null, pin: '', busy: false
+    pwOpen: false, pwMsg: '',
+    adminToken: null, adminExams: [], adminExamId: '', admin: null, adminStudents: [], pin: '', busy: false
   };
 
   var app = document.getElementById('app');
@@ -535,8 +582,8 @@
           '<div class="sub">틀린 문제를 등록하고, 2차 풀이로 해결해 보세요.</div>' +
           '<div class="card pad" style="text-align:left">' +
             '<div class="field">' +
-              '<label>전화번호 뒤 4자리</label>' +
-              '<input id="in-last4" class="input center" type="tel" inputmode="numeric" maxlength="4" placeholder="0000" value="' + esc(S.last4) + '">' +
+              '<label>전화번호 뒤 4자리 <span style="color:#A9A498;font-weight:600">(또는 변경한 비밀번호)</span></label>' +
+              '<input id="in-last4" class="input code" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="20" placeholder="0000" value="' + esc(S.last4) + '">' +
             '</div>' +
             '<div class="field">' +
               '<label>이름 <span style="color:#A9A498;font-weight:600">(같은 번호가 있으면 꼭 적어 주세요)</span></label>' +
@@ -570,6 +617,7 @@
               '<button class="ghost" data-act="logout">학생 변경</button>'
     }) +
     '<div class="body">' +
+      '<div class="quickbar"><button class="tiny" data-act="pwOpen">🔑 비번 변경</button></div>' +
       (S.exams.length
         ? '<div class="examrow"><div class="sel"><select id="sel-exam">' + opts + '</select><span class="caret">▼</span></div></div>' +
           '<div class="exammeta">' + (S.exam ? '총 ' + S.exam.total + '문항 · ' + (S.exam.active === false ? '지금은 마감' : '지금 입력 가능') : '') + '</div>'
@@ -638,6 +686,32 @@
       '<div class="stamp">맞히면 [해결 완료], 다시 틀리면 [아직 못 품]</div>';
   }
 
+  /* ── 학생 비밀번호 변경 모달 ── */
+  function pwModal() {
+    var st = S.student || {};
+    var msg = S.pwMsg ? '<div class="alert bad">' + esc(S.pwMsg) + '</div>' : '';
+    return '' +
+      '<div class="modalwrap">' +
+        '<div class="modal">' +
+          '<div class="mh">🔑 비밀번호 변경</div>' +
+          '<div class="msub">' + esc(st.name || '') + ' 학생 · ' +
+            (st.hasPw ? '지금은 내가 정한 비밀번호를 쓰고 있어요.' : '지금은 전화번호 뒤 4자리로 들어오고 있어요.') + '</div>' +
+          '<div class="field"><label>지금 쓰는 비밀번호</label>' +
+            '<input id="in-curpw" class="input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="20" placeholder="' + (st.hasPw ? '내가 정한 비밀번호' : '전화번호 뒤 4자리') + '"></div>' +
+          '<div class="field"><label>새 비밀번호 <span style="color:#A9A498;font-weight:600">(4자 이상 · 숫자/영문/한글)</span></label>' +
+            '<input id="in-newpw" class="input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="20" placeholder="새 비밀번호"></div>' +
+          '<div class="field"><label>새 비밀번호 확인</label>' +
+            '<input id="in-newpw2" class="input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="20" placeholder="한 번 더"></div>' +
+          msg +
+          '<div class="mrow">' +
+            '<button class="btn line" data-act="pwClose">취소</button>' +
+            '<button class="btn gold" data-act="pwSave">저장</button>' +
+          '</div>' +
+          '<div class="hint">비밀번호를 잊어버리면 <b>선생님</b>이 초기화해 줄 수 있어요. 초기화하면 다시 전화번호 뒤 4자리로 들어옵니다.</div>' +
+        '</div>' +
+      '</div>';
+  }
+
   function screenAdminLogin() {
     return topbar({ title: '<div class="t">원장님 모드</div><div class="s">관리자 PIN 4자리</div>', action: '<button class="ghost" data-act="adminExit">학생 화면</button>' }) +
       '<div class="body">' +
@@ -672,6 +746,7 @@
     '<div class="body">' +
       '<div class="examrow"><div class="sel"><select id="sel-aexam">' + opts + '</select><span class="caret">▼</span></div>' + toggle + '</div>' +
       body +
+      pwAdminPanel() +
       '<div class="panel">' +
         '<div class="hd"><h3>새 시험 열기</h3><span class="x">시험 목록에 추가</span></div>' +
         '<div class="bd">' +
@@ -684,6 +759,32 @@
       '</div>' +
       '<div class="stamp">디알레고매쓰랩 · 원장님 전용</div>' +
     '</div>';
+  }
+
+  /* ── 원장님: 학생 비밀번호 관리 ── */
+  function pwAdminPanel() {
+    var list = S.adminStudents || [];
+    var setCnt = list.filter(function (s) { return s.hasPw; }).length;
+    var rows = list.map(function (s) {
+      return '<tr>' +
+        '<td class="nm">' + esc(s.name) +
+          ' <span style="color:#A9A498;font-weight:700;font-size:11px">' + esc(s.grade) + '</span></td>' +
+        '<td>' + (s.hasPw ? '<span class="pill set">개인 비번</span>' : '<span class="pill">뒤 4자리</span>') + '</td>' +
+        '<td><button class="btnreset" data-act="pwReset" data-id="' + esc(s.id) + '" data-name="' + esc(s.name) + '"' +
+          (s.hasPw ? '' : ' disabled') + '>초기화</button></td>' +
+      '</tr>';
+    }).join('');
+    return '' +
+      '<div class="panel">' +
+        '<div class="hd"><h3>학생 비밀번호 관리</h3><span class="x">개인 비번 ' + setCnt + '명 / ' + list.length + '명</span></div>' +
+        '<div class="bd" style="padding:0">' +
+          (list.length
+            ? '<table class="t pwtbl"><thead><tr><th style="text-align:left;padding-left:15px">이름</th><th>상태</th><th>초기화</th></tr></thead>' +
+              '<tbody>' + rows + '</tbody></table>'
+            : '<div class="empty" style="padding:22px">학생 명부를 불러오는 중…</div>') +
+          '<div class="note" style="padding:11px 15px 14px">초기화를 누르면 그 학생 비밀번호가 비워지고 <b>전화번호 뒤 4자리</b>로 돌아갑니다. 실제 비밀번호 값은 보이지 않습니다.</div>' +
+        '</div>' +
+      '</div>';
   }
 
   function adminBody(d) {
@@ -742,10 +843,15 @@
     else if (S.screen === 'adminLogin') html = screenAdminLogin();
     else if (S.screen === 'admin') html = screenAdmin();
     else html = '<div class="body"><div class="empty">불러오는 중…</div></div>';
+    if (S.pwOpen) html += pwModal();
     app.innerHTML = html;
     if (S.screen === 'login') {
       var el = document.getElementById('in-last4');
       if (el && !S.last4) el.focus();
+    }
+    if (S.pwOpen) {
+      var pe = document.getElementById('in-curpw');
+      if (pe) { try { pe.focus(); } catch (e2) {} }
     }
   }
 
@@ -873,9 +979,9 @@
     if (S.adminToken) { S.screen = 'admin'; loadAdmin(); return; }
     S.screen = 'adminLogin';
     S.loginMsg = '';
+    S.pwOpen = false;
     render();
   }
-
   function doAdminLogin() {
     var pin = (document.getElementById('in-pin') || {}).value || S.pin;
     S.pin = pin;
@@ -897,6 +1003,7 @@
   }
 
   function loadAdmin() {
+    loadAdminStudents();
     if (!S.adminExamId) { S.admin = null; render(); return; }
     busy(true);
     call('apiAdminOverview', [S.adminToken, S.adminExamId]).then(function (res) {
@@ -904,6 +1011,72 @@
       S.admin = res.ok ? res : null;
       render();
     }).catch(function () { busy(false); S.admin = null; render(); });
+  }
+
+  function loadAdminStudents() {
+    if (!S.adminToken) return Promise.resolve();
+    return call('apiAdminStudents', [S.adminToken]).then(function (res) {
+      S.adminStudents = (res && res.ok) ? (res.students || []) : [];
+      if (S.screen === 'admin') render();
+    }).catch(function () { S.adminStudents = []; });
+  }
+
+  /* ── 비밀번호 변경(학생) / 초기화(원장님) ── */
+  function openPwModal() {
+    S.pwOpen = true;
+    S.pwMsg = '';
+    render();
+  }
+
+  function closePwModal() {
+    S.pwOpen = false;
+    S.pwMsg = '';
+    render();
+  }
+
+  function fieldVal(id) {
+    var el = document.getElementById(id);
+    return el ? String(el.value || '') : '';
+  }
+
+  function savePassword() {
+    var cur = fieldVal('in-curpw').replace(/\s+/g, '');
+    var nw = fieldVal('in-newpw').replace(/\s+/g, '');
+    var nw2 = fieldVal('in-newpw2').replace(/\s+/g, '');
+    if (cur.length < 4) { S.pwMsg = '지금 쓰는 비밀번호를 입력해 주세요.'; render(); return; }
+    if (nw.length < 4) { S.pwMsg = '새 비밀번호는 4자 이상으로 정해 주세요.'; render(); return; }
+    if (nw !== nw2) { S.pwMsg = '새 비밀번호를 두 번 똑같이 입력해 주세요.'; render(); return; }
+    busy(true);
+    call('apiChangePassword', [S.token, cur, nw]).then(function (res) {
+      busy(false);
+      if (!res.ok) {
+        S.pwMsg = res.message || '바꾸지 못했어요.';
+        render();
+        return;
+      }
+      S.pwOpen = false;
+      S.pwMsg = '';
+      if (S.student) S.student.hasPw = true;
+      render();
+      toast(res.message || '비밀번호를 바꿨어요.');
+    }).catch(function () {
+      busy(false);
+      S.pwMsg = '연결에 문제가 있어요. 잠시 뒤 다시 시도해 주세요.';
+      render();
+    });
+  }
+
+  function resetStudentPw(id, name) {
+    if (!id) return;
+    var nm = name || id;
+    if (window.confirm && !window.confirm(nm + ' 학생의 비밀번호를 초기화할까요?\n→ 다시 전화번호 뒤 4자리로 들어옵니다.')) return;
+    busy(true);
+    call('apiResetPassword', [S.adminToken, id]).then(function (res) {
+      busy(false);
+      if (!res.ok) { toast(res.message || '초기화하지 못했어요.'); return; }
+      toast(nm + ' 학생 비번을 초기화했어요. (전화번호 뒤 4자리)');
+      loadAdminStudents();
+    }).catch(function () { busy(false); toast('초기화하지 못했어요.'); });
   }
 
   function addExam() {
@@ -959,6 +1132,7 @@
       lsDel(LS_KEY);
       S.student = null; S.token = null; S.records = []; S.exams = []; S.exam = null;
       S.selected = {}; S.tab = 'grid'; S.last4 = ''; S.name = ''; S.loginMsg = ''; S.candidates = null;
+      S.pwOpen = false; S.pwMsg = '';
       window.__demoLogged = false;
       S.screen = 'login'; render();
     }
@@ -971,8 +1145,16 @@
     else if (act === 'submit') { submitWrongs(); }
     else if (act === 'mark') { markStatus(Number(t.getAttribute('data-q')), t.getAttribute('data-st')); }
     else if (act === 'adminOpen') { openAdmin(); }
-    else if (act === 'adminExit') { S.screen = S.student ? 'main' : 'login'; S.loginMsg = ''; render(); }
+    else if (act === 'adminExit') { S.screen = S.student ? 'main' : 'login'; S.loginMsg = ''; S.pwOpen = false; render(); }
     else if (act === 'adminLogin') { doAdminLogin(); }
+    else if (act === 'pwOpen') { openPwModal(); }
+    else if (act === 'pwClose') {
+      var inWrap = t.classList && t.classList.contains('modalwrap');
+      if (inWrap && ev.target !== t) return;   // 모달 안쪽 클릭은 닫지 않는다
+      closePwModal();
+    }
+    else if (act === 'pwSave') { savePassword(); }
+    else if (act === 'pwReset') { resetStudentPw(t.getAttribute('data-id'), t.getAttribute('data-name')); }
     else if (act === 'addExam') { addExam(); }
     else if (act === 'toggleExam') { toggleExam(); }
     else if (act === 'syncAgg') { syncAgg(); }
@@ -993,6 +1175,11 @@
     if (ev.target && ev.target.id === 'in-last4') { ev.preventDefault(); var n = document.getElementById('in-name'); if (n) n.focus(); }
     else if (ev.target && ev.target.id === 'in-name') { ev.preventDefault(); doLogin(); }
     else if (ev.target && ev.target.id === 'in-pin') { ev.preventDefault(); doAdminLogin(); }
+    else if (ev.target && (ev.target.id === 'in-newpw2' || ev.target.id === 'in-curpw' || ev.target.id === 'in-newpw')) {
+      ev.preventDefault();
+      if (ev.target.id === 'in-newpw2') savePassword();
+      else { var nx = document.getElementById(ev.target.id === 'in-curpw' ? 'in-newpw' : 'in-newpw2'); if (nx) nx.focus(); }
+    }
   });
 
   /* ─────────────────────── 시작 ─────────────────────── */
