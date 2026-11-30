@@ -1,0 +1,1050 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#0F1B33">
+<title>디알레고 오답노트 트래커</title>
+<style>
+  :root{
+    --navy:#0F1B33; --navy2:#182B4D; --navy3:#22385F;
+    --gold:#D9B366; --gold-l:#F3DFAE; --gold-d:#B6924A;
+    --bg:#F4F1E9; --card:#FFFFFF; --ink:#1B2130; --muted:#6C7280; --line:#E4DFD3;
+    --ok:#1B7A4F; --okbg:#E7F5EC; --bad:#B3261E; --badbg:#FDEDEC;
+    --pend:#6C7280; --pendbg:#EDEBE4;
+    --shadow:0 6px 20px rgba(15,27,51,.08);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    background:#E9E5DB; color:var(--ink); font-size:15px; line-height:1.5;
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","Noto Sans CJK KR",sans-serif;
+  }
+  .shell{max-width:480px;margin:0 auto;min-height:100vh;background:var(--bg);display:flex;flex-direction:column;position:relative}
+  .topbar{
+    background:linear-gradient(160deg,#0F1B33 0%,#1B3057 100%); color:#fff;
+    padding:14px 16px 13px; display:flex;align-items:center;gap:10px;
+    border-bottom:3px solid var(--gold); position:sticky;top:0;z-index:20;
+  }
+  .topbar .logo{width:38px;height:38px;border-radius:10px;flex:0 0 auto;box-shadow:0 2px 8px rgba(0,0,0,.35);border:1px solid rgba(217,179,102,.55);background:#0B1526}
+  .topbar .who{flex:1;min-width:0}
+  .topbar .who .t{font-size:15px;font-weight:800;letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .topbar .who .s{font-size:11.5px;color:#B9C6DD;margin-top:1px}
+  .topbar .who .s b{color:var(--gold-l);font-weight:700}
+  .ghost{
+    background:rgba(255,255,255,.10);border:1px solid rgba(243,223,174,.45);color:var(--gold-l);
+    font-size:12px;font-weight:700;padding:7px 10px;border-radius:9px;cursor:pointer;white-space:nowrap;
+  }
+  .ghost:active{background:rgba(255,255,255,.2)}
+  .body{flex:1;padding:16px 16px 28px}
+  .card{background:var(--card);border-radius:16px;box-shadow:var(--shadow);border:1px solid var(--line)}
+  .pad{padding:16px}
+
+  /* ── 로그인 ── */
+  .login{padding:8px 4px 0;text-align:center}
+  .login .biglogo{width:96px;height:96px;border-radius:22px;margin:14px auto 14px;display:block;box-shadow:0 10px 26px rgba(15,27,51,.22)}
+  .login h1{font-size:21px;margin:0 0 6px;letter-spacing:-.4px}
+  .login .sub{color:var(--muted);font-size:13px;margin-bottom:22px}
+  .field{margin-bottom:12px;text-align:left}
+  .field label{display:block;font-size:12.5px;font-weight:700;color:var(--navy2);margin-bottom:6px}
+  .input{
+    width:100%;padding:14px 14px;border-radius:13px;border:1.5px solid var(--line);
+    background:#FCFBF7;font-size:17px;font-weight:700;color:var(--ink);outline:none;
+    font-family:inherit;letter-spacing:.5px;
+  }
+  .input:focus{border-color:var(--gold);background:#fff;box-shadow:0 0 0 4px rgba(217,179,102,.18)}
+  .input.center{text-align:center;letter-spacing:.4em;font-size:22px}
+  .input::placeholder{color:#B6B2A8;font-weight:600;letter-spacing:0}
+  .btn{
+    width:100%;border:none;border-radius:14px;padding:15px 16px;font-size:16px;font-weight:800;
+    background:linear-gradient(180deg,#1B3057,#0F1B33);color:var(--gold-l);cursor:pointer;font-family:inherit;
+    box-shadow:0 8px 18px rgba(15,27,51,.22);letter-spacing:-.2px;
+  }
+  .btn:active{transform:translateY(1px)}
+  .btn[disabled]{opacity:.45;box-shadow:none}
+  .btn.gold{background:linear-gradient(180deg,#EBC979,#D2A856);color:#20180A}
+  .btn.line{background:#fff;color:var(--navy);border:1.5px solid var(--line);box-shadow:none}
+  .btn.sm{padding:11px 14px;font-size:14px;border-radius:12px}
+  .hint{font-size:12px;color:var(--muted);margin-top:12px;line-height:1.6}
+  .hint b{color:var(--navy2)}
+  .cands{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}
+  .cand{
+    background:#F1EDE2;border:1.5px solid var(--line);border-radius:11px;padding:11px 14px;
+    font-size:14px;font-weight:800;color:var(--navy);cursor:pointer;font-family:inherit;
+  }
+  .cand:active{background:#E7E0CE}
+  .alert{margin-top:14px;border-radius:12px;padding:11px 13px;font-size:13px;font-weight:700;text-align:left;line-height:1.5}
+  .alert.bad{background:var(--badbg);color:var(--bad)}
+  .alert.ok{background:var(--okbg);color:var(--ok)}
+
+  /* ── 메인 ── */
+  .examrow{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+  .examrow .sel{flex:1;position:relative}
+  .sel select{
+    width:100%;appearance:none;-webkit-appearance:none;background:#fff;border:1.5px solid var(--line);
+    border-radius:14px;padding:14px 40px 14px 14px;font-size:16px;font-weight:800;color:var(--navy);
+    font-family:inherit;outline:none;
+  }
+  .sel select:focus{border-color:var(--gold)}
+  .sel .caret{position:absolute;right:14px;top:50%;transform:translateY(-50%);pointer-events:none;color:var(--gold-d);font-size:12px}
+  .exammeta{font-size:12px;color:var(--muted);margin:-6px 0 14px 2px}
+
+  .tabs{display:flex;background:#E6E1D5;border-radius:14px;padding:4px;gap:4px;margin-bottom:16px}
+  .tabs button{
+    flex:1;border:none;background:transparent;border-radius:11px;padding:11px 6px;font-size:13.5px;
+    font-weight:800;color:#6F6A5E;font-family:inherit;cursor:pointer;line-height:1.25;
+  }
+  .tabs button.on{background:#fff;color:var(--navy);box-shadow:0 2px 8px rgba(15,27,51,.10)}
+  .tabs button .n{display:inline-block;margin-left:4px;font-size:11px;background:var(--gold);color:#20180A;border-radius:99px;padding:1px 6px;vertical-align:1px}
+
+  .sechead{display:flex;align-items:baseline;justify-content:space-between;margin:0 2px 10px}
+  .sechead h2{font-size:15px;margin:0;letter-spacing:-.2px}
+  .sechead .cnt{font-size:12px;color:var(--muted);font-weight:700}
+
+  .grid{display:grid;grid-template-columns:repeat(5,1fr);gap:9px}
+  .qn{
+    position:relative;height:52px;border-radius:13px;border:1.5px solid var(--line);background:#fff;
+    font-size:17px;font-weight:800;color:var(--navy2);font-family:inherit;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;transition:transform .08s,background .12s;
+  }
+  .qn:active{transform:scale(.95)}
+  .qn.sel{background:linear-gradient(180deg,#1B3057,#0F1B33);border-color:#0F1B33;color:var(--gold-l);box-shadow:0 6px 14px rgba(15,27,51,.25)}
+  .qn.done{background:#FBF4DF;border:1.5px dashed var(--gold);color:var(--gold-d)}
+  .qn.done::after{content:"✓";position:absolute;top:3px;right:5px;font-size:10px;color:var(--gold-d)}
+  .legend{display:flex;gap:14px;margin:12px 2px 0;font-size:11.5px;color:var(--muted);flex-wrap:wrap}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:0}
+  .legend i.s{background:#0F1B33}
+  .legend i.d{background:#FBF4DF;border:1px dashed var(--gold)}
+  .legend i.n{background:#fff;border:1px solid var(--line)}
+
+  .submitbar{position:sticky;bottom:0;padding:12px 0 2px;background:linear-gradient(180deg,rgba(244,241,233,0),var(--bg) 38%);margin-top:16px}
+  .submitbar .note{text-align:center;font-size:12px;color:var(--muted);margin-bottom:8px}
+
+  /* 2차 카드 */
+  .qlist{display:flex;flex-direction:column;gap:10px}
+  .qcard{border-radius:15px;border:1.5px solid var(--line);background:#fff;padding:12px 13px;box-shadow:0 3px 10px rgba(15,27,51,.05)}
+  .qcard .line1{display:flex;align-items:center;gap:10px}
+  .badge{
+    width:44px;height:38px;border-radius:11px;background:#F1EDE2;color:var(--navy);
+    display:flex;align-items:center;justify-content:center;font-weight:900;font-size:16px;flex:0 0 auto;
+  }
+  .qcard.done .badge{background:var(--okbg);color:var(--ok)}
+  .qcard.fail .badge{background:var(--badbg);color:var(--bad)}
+  .qcard .st{flex:1;min-width:0}
+  .qcard .st .a{font-size:14px;font-weight:800}
+  .qcard .st .b{font-size:11.5px;color:var(--muted);margin-top:1px}
+  .pill{font-size:11px;font-weight:800;padding:4px 9px;border-radius:99px;background:var(--pendbg);color:var(--pend);white-space:nowrap}
+  .pill.done{background:var(--okbg);color:var(--ok)}
+  .pill.fail{background:var(--badbg);color:var(--bad)}
+  .qcard .acts{display:flex;gap:8px;margin-top:10px}
+  .qcard .acts button{
+    flex:1;border-radius:11px;padding:10px 6px;font-size:13.5px;font-weight:800;font-family:inherit;cursor:pointer;
+    border:1.5px solid var(--line);background:#fff;color:var(--navy2);
+  }
+  .qcard .acts button.y{border-color:#B7E0C7;background:var(--okbg);color:var(--ok)}
+  .qcard .acts button.n{border-color:#F2C9C5;background:var(--badbg);color:var(--bad)}
+  .qcard .acts button.cur{outline:2.5px solid rgba(217,179,102,.75);outline-offset:1px}
+  .empty{text-align:center;padding:34px 18px;color:var(--muted)}
+  .empty .ic{font-size:34px;margin-bottom:8px}
+
+  /* 관리자 */
+  .sum{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:16px}
+  .sum .b{background:#fff;border-radius:14px;border:1px solid var(--line);padding:12px 8px;text-align:center;box-shadow:0 3px 10px rgba(15,27,51,.05)}
+  .sum .b .v{font-size:20px;font-weight:900;color:var(--navy);letter-spacing:-.5px}
+  .sum .b .k{font-size:11px;color:var(--muted);font-weight:700;margin-top:2px}
+  .sum .b.hl{background:linear-gradient(160deg,#14243F,#0F1B33);border-color:#0F1B33}
+  .sum .b.hl .v{color:var(--gold-l)}
+  .sum .b.hl .k{color:#AFC0DA}
+
+  .panel{background:#fff;border-radius:16px;border:1px solid var(--line);box-shadow:var(--shadow);margin-bottom:14px;overflow:hidden}
+  .panel .hd{padding:13px 15px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;background:#FCFBF6}
+  .panel .hd h3{margin:0;font-size:14px;letter-spacing:-.2px}
+  .panel .hd .x{font-size:11.5px;color:var(--muted);font-weight:700}
+  .panel .bd{padding:12px 15px 15px}
+  .rank{display:flex;align-items:center;gap:9px;padding:7px 0}
+  .rank .no{width:20px;font-size:11px;font-weight:900;color:var(--gold-d);text-align:center}
+  .rank .lab{width:52px;font-size:13px;font-weight:800;color:var(--navy)}
+  .rank .bar{flex:1;height:22px;background:#F1EDE2;border-radius:7px;overflow:hidden;position:relative}
+  .rank .bar i{display:block;height:100%;background:linear-gradient(90deg,#2C4A78,#0F1B33);border-radius:7px}
+  .rank .bar i.g{background:linear-gradient(90deg,#E3C079,#C39B4A)}
+  .rank .cnt{width:64px;text-align:right;font-size:11.5px;color:var(--muted);font-weight:700}
+  table.t{border-collapse:collapse;width:100%;font-size:12.5px}
+  table.t th{background:#F7F4EC;color:var(--navy2);font-weight:800;font-size:11px;padding:8px 6px;text-align:center;position:sticky;top:0}
+  table.t td{padding:9px 6px;border-top:1px solid var(--line);text-align:center;font-weight:700}
+  table.t td.nm{text-align:left;font-weight:800;color:var(--navy)}
+  table.t tr.hi td{background:#FDF9EE}
+  .okc{color:var(--ok)} .badc{color:var(--bad)} .pendc{color:var(--pend)}
+  .formrow{display:flex;gap:8px;margin-bottom:9px}
+  .formrow .input{padding:12px 12px;font-size:15px}
+  .note{font-size:11.5px;color:var(--muted);line-height:1.6}
+  .stamp{text-align:center;font-size:11px;color:#A9A498;margin-top:18px}
+
+  .toast{
+    position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);
+    background:#0F1B33;color:#F6E7BF;padding:12px 18px;border-radius:12px;font-size:13.5px;font-weight:700;
+    box-shadow:0 12px 28px rgba(15,27,51,.35);opacity:0;pointer-events:none;transition:.22s;z-index:80;max-width:88vw;text-align:center;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .loading{position:fixed;inset:0;background:rgba(244,241,233,.72);display:none;align-items:center;justify-content:center;z-index:70}
+  .loading.on{display:flex}
+  .spin{width:34px;height:34px;border-radius:50%;border:3.5px solid #DFD8C6;border-top-color:#0F1B33;animation:sp .8s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div class="shell" id="app"></div>
+<div class="toast" id="toast"></div>
+<div class="loading" id="loading"><div class="spin"></div></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var LOGO = 'data:image/png;base64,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';
+  var IS_GAS = !!(window.google && window.google.script && window.google.script.run);
+  // GitHub Pages(정적 페이지)에서는 google.script.run 을 쓸 수 없어서, Apps Script 웹앱의 JSON API 를 JSONP 로 호출합니다.
+  var API_BASE = 'https://script.google.com/macros/s/AKfycbyOtPUAWUt5WmQcsMvrht4PZ_Uiy2GfpRwT9S9W_UTVWZPJRt9-R2kqT3bWr6elsPN30g/exec';
+  var IS_REMOTE = !!API_BASE && !IS_GAS;
+  var LS_KEY = 'dil_wrong_student_v1';
+  var LS_ADMIN = 'dil_wrong_admin_v1';
+  var ST_DONE = '해결완료', ST_FAIL = '미해결', ST_PEND = '미시도';
+
+  /* ─────────────────────── 데모(로컬 미리보기) 데이터 ─────────────────────── */
+  var DEMO_STUDENTS = [
+    {id:'S001',name:'박지안',grade:'중3',team:'목·토반',last4:'9940'},
+    {id:'S002',name:'정하영',grade:'중3',team:'목·토반',last4:'8063'},
+    {id:'S003',name:'황지범',grade:'고2',team:'수·토반',last4:'7482'},
+    {id:'S004',name:'박상현',grade:'고2',team:'수·토반',last4:'0710'},
+    {id:'S005',name:'황지후',grade:'고2',team:'수·토반',last4:'7482'},
+    {id:'S008',name:'김민준',grade:'중3',team:'민준이정강이(월금7시)',last4:'9724'},
+    {id:'S012',name:'김지은',grade:'중3',team:'올데이프로젝트',last4:'1379'},
+    {id:'S017',name:'안서윤',grade:'중2',team:'대박미인',last4:'2376'},
+    {id:'S019',name:'유경민',grade:'고2',team:'울트라맨(목7·일5)',last4:'5471'},
+    {id:'S021',name:'윤다란',grade:'중3',team:'민준이정강이(월금7시)',last4:'3958'},
+    {id:'S022',name:'윤지후',grade:'중3',team:'민준이정강이(월금7시)',last4:'3958'},
+    {id:'S027',name:'이재윤',grade:'중3',team:'민준이정강이(월금7시)',last4:'9741'},
+    {id:'S034',name:'정시우',grade:'중2',team:'화목9시',last4:'1264'},
+    {id:'S039',name:'최강우',grade:'중3',team:'올데이프로젝트',last4:'8743'}
+  ];
+  var DEMO_EXAMS = [{id:'T001',name:'미송중24',total:25,active:true,date:'2026-11-30'}];
+  var DEMO_WRONG = {
+    S001:[[3,'해결완료'],[5,'미시도'],[7,'해결완료'],[12,'미해결'],[18,'미시도'],[21,'미시도'],[24,'미해결']],
+    S002:[[5,'해결완료'],[9,'미시도'],[12,'미해결'],[15,'미시도'],[20,'해결완료'],[24,'미시도']],
+    S003:[[1,'해결완료'],[2,'미시도'],[12,'미해결'],[16,'해결완료']],
+    S004:[[7,'미시도'],[12,'미해결'],[13,'미시도'],[19,'해결완료'],[22,'미시도'],[25,'미해결']],
+    S005:[[2,'해결완료'],[4,'미시도'],[12,'미시도']],
+    S008:[[6,'해결완료'],[12,'미해결'],[17,'미시도']],
+    S012:[[12,'미시도'],[14,'해결완료'],[21,'미시도']],
+    S017:[[4,'미시도'],[12,'미해결']],
+    S019:[[8,'해결완료'],[12,'미해결'],[23,'미시도']],
+    S021:[[11,'해결완료'],[12,'미시도'],[24,'미시도']],
+    S022:[[3,'미시도'],[12,'해결완료'],[25,'미시도']],
+    S027:[[9,'미시도'],[12,'미해결'],[15,'해결완료'],[18,'미시도']],
+    S034:[[12,'미시도'],[20,'미시도']],
+    S039:[[12,'해결완료'],[13,'미시도'],[14,'미시도']]
+  };
+  var demo = null;
+  function demoInit() {
+    if (demo) return demo;
+    var recs = [];
+    Object.keys(DEMO_WRONG).forEach(function (sid) {
+      DEMO_WRONG[sid].forEach(function (pair) {
+        recs.push({
+          sid: sid, q: pair[0], status: pair[1],
+          firstAt: '2026-11-28 19:12', checkedAt: pair[1] === ST_PEND ? '' : '2026-11-29 19:40'
+        });
+      });
+    });
+    demo = { exams: DEMO_EXAMS.map(function (e) { return { id: e.id, name: e.name, total: e.total, active: e.active, date: e.date }; }), recs: recs };
+    return demo;
+  }
+  function demoStudent(sid) {
+    for (var i = 0; i < DEMO_STUDENTS.length; i++) if (DEMO_STUDENTS[i].id === sid) return DEMO_STUDENTS[i];
+    return null;
+  }
+  function demoRecords(sid, examId) {
+    demoInit();
+    return demo.recs.filter(function (r) { return r.sid === sid; })
+      .map(function (r) { return { q: r.q, status: r.status, firstAt: r.firstAt, checkedAt: r.checkedAt }; })
+      .sort(function (a, b) { return a.q - b.q; });
+  }
+
+  /* ─────────────────────── API (GAS / 데모) ─────────────────────── */
+  function gasCall(fn, args) {
+    return new Promise(function (resolve, reject) {
+      var runner = google.script.run
+        .withSuccessHandler(resolve)
+        .withFailureHandler(function (err) { reject(err); });
+      runner[fn].apply(runner, args);
+    });
+  }
+  function mockCall(fn, args) {
+    return new Promise(function (resolve) {
+      setTimeout(function () { resolve(mockApi[fn].apply(null, args)); }, 60);
+    });
+  }
+  var mockApi = {
+    apiLogin: function (last4, name) {
+      demoInit();
+      var d = String(last4 || '').replace(/[^0-9]/g, '');
+      if (d.length > 4) d = d.slice(-4);
+      if (d.length !== 4) return { ok: false, code: 'bad_input', message: '전화번호 뒤 4자리를 입력해 주세요.' };
+      var q = String(name || '').trim();
+      var hits = DEMO_STUDENTS.filter(function (s) { return s.last4 === d; });
+      if (q) hits = hits.filter(function (s) { return s.name === q || s.name.indexOf(q) >= 0; });
+      if (!hits.length) return { ok: false, code: 'not_found', message: '뒤 4자리가 맞는 학생이 없어요. 이름을 함께 적어 보거나 선생님께 확인해 주세요.' };
+      if (hits.length > 1) return { ok: false, code: 'ambiguous', message: '같은 번호를 쓰는 학생이 있어요. 이름을 골라 주세요.',
+        candidates: hits.map(function (s) { return { id: s.id, name: s.name, grade: s.grade }; }) };
+      var s = hits[0];
+      return { ok: true, token: 'demo:' + s.id, student: { id: s.id, name: s.name, grade: s.grade, team: s.team } };
+    },
+    apiMe: function (token) {
+      demoInit();
+      var sid = String(token || '').replace('demo:', '');
+      var s = demoStudent(sid);
+      if (!s || !window.__demoLogged) return { ok: false, code: 'unauthorized' };
+      return { ok: true, student: { id: s.id, name: s.name, grade: s.grade, team: s.team },
+        exams: demo.exams.filter(function (e) { return e.active; }).map(function (e) { return { id: e.id, name: e.name, total: e.total }; }) };
+    },
+    apiStudentExam: function (token, examId) {
+      demoInit();
+      var sid = String(token || '').replace('demo:', '');
+      var ex = demo.exams.filter(function (e) { return e.id === examId; })[0];
+      if (!ex) return { ok: false, code: 'no_exam' };
+      return { ok: true, exam: { id: ex.id, name: ex.name, total: ex.total }, records: demoRecords(sid, examId) };
+    },
+    apiSubmitWrongs: function (token, examId, numbers) {
+      demoInit();
+      var sid = String(token || '').replace('demo:', '');
+      var ex = demo.exams.filter(function (e) { return e.id === examId; })[0];
+      var have = {};
+      demoRecords(sid, examId).forEach(function (r) { have[r.q] = true; });
+      var added = [], skipped = [];
+      (numbers || []).forEach(function (q) {
+        if (have[q]) { skipped.push(q); return; }
+        demo.recs.push({ sid: sid, q: q, status: ST_PEND, firstAt: '방금', checkedAt: '' });
+        added.push(q);
+      });
+      return { ok: true, added: added, skipped: skipped, exam: { id: ex.id, name: ex.name, total: ex.total },
+        records: demoRecords(sid, examId) };
+    },
+    apiSetStatus: function (token, examId, q, status) {
+      demoInit();
+      var sid = String(token || '').replace('demo:', '');
+      var hit = null;
+      demo.recs.forEach(function (r) { if (r.sid === sid && r.q === Number(q)) hit = r; });
+      if (!hit) return { ok: false, code: 'not_found' };
+      hit.status = status;
+      hit.checkedAt = status === ST_PEND ? '' : '방금';
+      return { ok: true, record: { q: Number(q), status: status, checkedAt: hit.checkedAt } };
+    },
+    apiAdminLogin: function (pin) {
+      if (String(pin || '').trim() !== '0717') return { ok: false, code: 'bad_pin', message: 'PIN이 맞지 않습니다.' };
+      return { ok: true, token: 'demo:admin' };
+    },
+    apiAdminExams: function () {
+      demoInit();
+      return { ok: true, exams: demo.exams.map(function (e) { return { id: e.id, name: e.name, total: e.total, active: e.active, date: e.date }; }) };
+    },
+    apiAdminOverview: function (token, examId) {
+      demoInit();
+      var ex = demo.exams.filter(function (e) { return e.id === examId; })[0];
+      if (!ex) return { ok: false, code: 'no_exam' };
+      var byQ = {}, byS = {}, people = {};
+      demo.recs.forEach(function (r) {
+        if (r.sid.charAt(0) !== 'S') return;
+        var q = byQ[r.q] || (byQ[r.q] = { q: r.q, wrong: 0, done: 0, fail: 0, pending: 0 });
+        q.wrong++; r.status === ST_DONE ? q.done++ : (r.status === ST_FAIL ? q.fail++ : q.pending++);
+        var st = byS[r.sid] || (byS[r.sid] = { id: r.sid, name: (demoStudent(r.sid) || {}).name || r.sid, wrong: 0, done: 0, fail: 0, pending: 0 });
+        st.wrong++; r.status === ST_DONE ? st.done++ : (r.status === ST_FAIL ? st.fail++ : st.pending++);
+        people[r.sid] = true;
+      });
+      var recs = demo.recs.filter(function (r) { return r.sid.charAt(0) === 'S'; });
+      var done = recs.filter(function (r) { return r.status === ST_DONE; }).length;
+      var fail = recs.filter(function (r) { return r.status === ST_FAIL; }).length;
+      return {
+        ok: true,
+        exam: { id: ex.id, name: ex.name, total: ex.total, active: ex.active },
+        summary: { participants: Object.keys(people).length, wrong: recs.length, done: done, fail: fail, pending: recs.length - done - fail, rate: recs.length ? done / recs.length : 0 },
+        questions: Object.keys(byQ).map(function (k) { return byQ[k]; }).sort(function (a, b) { return b.wrong - a.wrong || a.q - b.q; }),
+        students: Object.keys(byS).map(function (k) { return byS[k]; }).sort(function (a, b) { return b.wrong - a.wrong || a.name.localeCompare(b.name); })
+      };
+    },
+    apiAddExam: function (token, name, total) {
+      demoInit();
+      var nm = String(name || '').trim(), nq = Number(total);
+      if (!nm) return { ok: false, code: 'bad_name', message: '시험명을 적어 주세요.' };
+      if (!(nq >= 1 && nq <= 100)) return { ok: false, code: 'bad_total', message: '문항수는 1~100 사이로 적어 주세요.' };
+      var id = 'T' + ('00' + (demo.exams.length + 1)).slice(-3);
+      var e = { id: id, name: nm, total: nq, active: true, date: '2026-11-30' };
+      demo.exams.push(e);
+      return { ok: true, exam: e, sync: { exams: demo.exams.length, rows: nq } };
+    },
+    apiSetExamActive: function (token, examId, active) {
+      demoInit();
+      demo.exams.forEach(function (e) { if (e.id === examId) e.active = !!active; });
+      return { ok: true };
+    },
+    apiSyncAggregate: function () { demoInit(); return { ok: true, sync: { exams: demo.exams.length, rows: 25 } }; }
+  };
+  /* ─────────── Apps Script JSONP 호출 (GitHub Pages용) ─────────── */
+  var API_ACTIONS = {
+    apiLogin:        { action: 'login',      params: ['last4', 'name'] },
+    apiMe:           { action: 'me',         params: ['token'] },
+    apiStudentExam:  { action: 'exam',       params: ['token', 'exam'] },
+    apiSubmitWrongs: { action: 'submit',     params: ['token', 'exam', 'numbers'] },
+    apiSetStatus:    { action: 'status',     params: ['token', 'exam', 'q', 'st'] },
+    apiAdminLogin:   { action: 'adminLogin', params: ['pin'] },
+    apiAdminExams:   { action: 'adminExams', params: ['token'] },
+    apiAdminOverview:{ action: 'overview',   params: ['token', 'exam'] },
+    apiAddExam:      { action: 'addExam',    params: ['token', 'name', 'total'] },
+    apiSetExamActive:{ action: 'examActive', params: ['token', 'exam', 'active'] },
+    apiSyncAggregate:{ action: 'sync',       params: ['token'] }
+  };
+  var cbSeq = 0;
+  function httpCall(fn, args) {
+    return new Promise(function (resolve, reject) {
+      var m = API_ACTIONS[fn];
+      if (!m) { reject(new Error('알 수 없는 요청: ' + fn)); return; }
+      var cb = '__dilCb' + (++cbSeq) + '_' + Math.floor(Math.random() * 1000000);
+      var url = API_BASE + '?action=' + encodeURIComponent(m.action) + '&_t=' + Date.now();
+      (m.params || []).forEach(function (key, i) {
+        var v = args && args[i];
+        if (v === undefined || v === null) v = '';
+        if (Object.prototype.toString.call(v) === '[object Array]') v = v.join(',');
+        if (key === 'active') v = v ? '1' : '0';
+        url += '&' + key + '=' + encodeURIComponent(v);
+      });
+      url += '&callback=' + cb;
+
+      var script = document.createElement('script');
+      var timer = setTimeout(function () { done(new Error('서버 응답이 없습니다. 잠시 뒤 다시 시도해 주세요.')); }, 40000);
+      function done(err, data) {
+        clearTimeout(timer);
+        try { delete window[cb]; } catch (e) { window[cb] = undefined; }
+        if (script.parentNode) script.parentNode.removeChild(script);
+        if (err) reject(err); else resolve(data);
+      }
+      window[cb] = function (data) { done(null, data); };
+      script.onerror = function () { done(new Error('연결에 실패했습니다. 인터넷 연결을 확인해 주세요.')); };
+      script.src = url;
+      document.head.appendChild(script);
+    });
+  }
+  function call(fn, args) {
+    if (IS_GAS) return gasCall(fn, args);
+    if (IS_REMOTE) return httpCall(fn, args);
+    return mockCall(fn, args);
+  }
+
+  /* ─────────────────────── 상태 ─────────────────────── */
+  var S = {
+    screen: 'boot',
+    student: null, token: null,
+    exams: [], examId: '', exam: null, tab: 'grid',
+    records: [], selected: {}, submitting: false,
+    last4: '', name: '', candidates: null, loginMsg: '', loginMsgType: 'bad',
+    adminToken: null, adminExams: [], adminExamId: '', admin: null, pin: '', busy: false
+  };
+
+  var app = document.getElementById('app');
+  var toastEl = document.getElementById('toast');
+  var loadingEl = document.getElementById('loading');
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.className = 'toast show';
+    clearTimeout(toast.t);
+    toast.t = setTimeout(function () { toastEl.className = 'toast'; }, 2200);
+  }
+  function busy(on) {
+    loadingEl.className = 'loading' + (on ? ' on' : '');
+  }
+  function pct(v) { return Math.round((v || 0) * 100) + '%'; }
+  function parseQuery() {
+    var out = {};
+    var q = window.location.search.replace(/^\?/, '');
+    if (!q) return out;
+    q.split('&').forEach(function (kv) {
+      var p = kv.split('=');
+      out[decodeURIComponent(p[0])] = decodeURIComponent((p[1] || '').replace(/\+/g, ' '));
+    });
+    return out;
+  }
+  function lsGet(k) {
+    try { var v = window.localStorage.getItem(k); if (v) return JSON.parse(v); } catch (e) {}
+    try { var s = window.sessionStorage.getItem(k); if (s) return JSON.parse(s); } catch (e2) {}
+    return null;
+  }
+  function lsSet(k, v) {
+    try { window.localStorage.setItem(k, JSON.stringify(v)); } catch (e) {}
+    try { window.sessionStorage.setItem(k, JSON.stringify(v)); } catch (e2) {}
+  }
+  function lsDel(k) {
+    try { window.localStorage.removeItem(k); } catch (e) {}
+    try { window.sessionStorage.removeItem(k); } catch (e2) {}
+  }
+
+  /* ─────────────────────── 화면 ─────────────────────── */
+  function topbar(opts) {
+    return '' +
+      '<div class="topbar">' +
+        '<img class="logo" src="' + LOGO + '" alt="디알레고">' +
+        '<div class="who">' + opts.title + '</div>' +
+        (opts.action || '') +
+      '</div>';
+  }
+
+  function screenLogin() {
+    var cands = '';
+    if (S.candidates && S.candidates.length) {
+      cands = '<div class="cands">' + S.candidates.map(function (c) {
+        return '<button class="cand" data-act="pick" data-id="' + esc(c.id) + '" data-name="' + esc(c.name) + '">' +
+          esc(c.name) + ' <span style="color:#8C8677;font-weight:700">' + esc(c.grade) + '</span></button>';
+      }).join('') + '</div>';
+    }
+    var alert = S.loginMsg ? '<div class="alert ' + S.loginMsgType + '">' + esc(S.loginMsg) + '</div>' : '';
+    return '' +
+      '<div class="body">' +
+        '<div class="login">' +
+          '<img class="biglogo" src="' + LOGO + '" alt="디알레고매쓰랩">' +
+          '<h1>디알레고 오답노트</h1>' +
+          '<div class="sub">틀린 문제를 등록하고, 2차 풀이로 해결해 보세요.</div>' +
+          '<div class="card pad" style="text-align:left">' +
+            '<div class="field">' +
+              '<label>전화번호 뒤 4자리</label>' +
+              '<input id="in-last4" class="input center" type="tel" inputmode="numeric" maxlength="4" placeholder="0000" value="' + esc(S.last4) + '">' +
+            '</div>' +
+            '<div class="field">' +
+              '<label>이름 <span style="color:#A9A498;font-weight:600">(같은 번호가 있으면 꼭 적어 주세요)</span></label>' +
+              '<input id="in-name" class="input" type="text" placeholder="예) 박지안" value="' + esc(S.name) + '">' +
+            '</div>' +
+            cands +
+            '<button class="btn" data-act="login" style="margin-top:6px">시작하기</button>' +
+            alert +
+            '<div class="hint">한 번 들어오면 이 폰에 기억되어, 다음부터는 링크만 열면 바로 시작됩니다.<br>번호가 바뀌었거나 안 되면 <b>선생님께</b> 말씀해 주세요.</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="stamp">디알레고매쓰랩 · 송도</div>' +
+      '</div>';
+  }
+
+  function screenMain() {
+    var st = S.student || { name: '', grade: '', team: '' };
+    var opts = S.exams.map(function (e) {
+      return '<option value="' + esc(e.id) + '"' + (e.id === S.examId ? ' selected' : '') + '>' +
+        esc(e.name) + ' · ' + e.total + '문항</option>';
+    }).join('');
+    var total = S.exam ? S.exam.total : 0;
+    var recs = S.records || [];
+    var doneCnt = recs.filter(function (r) { return r.status === ST_DONE; }).length;
+    var tabPane = S.tab === 'grid' ? paneGrid(total, recs) : paneCheck(recs);
+
+    return topbar({
+      title: '<div class="t">' + esc(st.name) + ' <span style="color:#B9C6DD;font-weight:600;font-size:12px">' + esc(st.grade) + '</span></div>' +
+             '<div class="s">' + (st.team ? esc(st.team) + ' · ' : '') + '오답 <b>' + recs.length + '</b> · 해결 <b>' + doneCnt + '</b></div>',
+      action: '<button class="ghost" data-act="adminOpen">원장님</button>' +
+              '<button class="ghost" data-act="logout">학생 변경</button>'
+    }) +
+    '<div class="body">' +
+      (S.exams.length
+        ? '<div class="examrow"><div class="sel"><select id="sel-exam">' + opts + '</select><span class="caret">▼</span></div></div>' +
+          '<div class="exammeta">' + (S.exam ? '총 ' + S.exam.total + '문항 · ' + (S.exam.active === false ? '지금은 마감' : '지금 입력 가능') : '') + '</div>'
+        : '<div class="empty"><div class="ic">📋</div>지금 열려 있는 시험이 없어요.<br>선생님이 시험을 열면 여기에 나타납니다.</div>') +
+      (S.exams.length
+        ? '<div class="tabs">' +
+            '<button data-act="tab" data-tab="grid" class="' + (S.tab === 'grid' ? 'on' : '') + '">1차 오답 입력</button>' +
+            '<button data-act="tab" data-tab="check" class="' + (S.tab === 'check' ? 'on' : '') + '">2차 시도 체크<span class="n">' + recs.length + '</span></button>' +
+          '</div>' + tabPane
+        : '') +
+      '<div class="stamp">디알레고매쓰랩 오답노트 트래커</div>' +
+    '</div>';
+  }
+
+  function paneGrid(total, recs) {
+    var have = {};
+    recs.forEach(function (r) { have[r.q] = r.status; });
+    var sel = Object.keys(S.selected).filter(function (k) { return S.selected[k]; });
+    var cells = '';
+    for (var q = 1; q <= total; q++) {
+      var cls = 'qn';
+      if (have[q]) cls += ' done';
+      else if (S.selected[q]) cls += ' sel';
+      cells += '<button class="' + cls + '" data-act="pickq" data-q="' + q + '">' + q + '</button>';
+    }
+    return '' +
+      '<div class="sechead"><h2>틀린 번호를 톡톡 눌러 주세요</h2><span class="cnt">' + sel.length + '개 선택</span></div>' +
+      '<div class="grid">' + cells + '</div>' +
+      '<div class="legend">' +
+        '<span><i class="s"></i>선택</span>' +
+        '<span><i class="d"></i>이미 등록됨</span>' +
+        '<span><i class="n"></i>아직 안 누름</span>' +
+      '</div>' +
+      '<div class="submitbar">' +
+        '<div class="note">이미 등록한 번호는 다시 넣지 않아도 됩니다.</div>' +
+        '<button class="btn gold" data-act="submit"' + (sel.length ? '' : ' disabled') + '>오답 제출하기' + (sel.length ? ' (' + sel.length + '개)' : '') + '</button>' +
+      '</div>';
+  }
+
+  function paneCheck(recs) {
+    if (!recs.length) {
+      return '<div class="card"><div class="empty"><div class="ic">✅</div>이 시험에 등록된 오답이 없어요.<br>1차 오답을 먼저 입력해 주세요.</div></div>';
+    }
+    var done = recs.filter(function (r) { return r.status === ST_DONE; }).length;
+    var cards = recs.map(function (r) {
+      var cls = r.status === ST_DONE ? ' done' : (r.status === ST_FAIL ? ' fail' : '');
+      var pill = r.status === ST_DONE ? 'pill done' : (r.status === ST_FAIL ? 'pill fail' : 'pill');
+      return '' +
+        '<div class="qcard' + cls + '">' +
+          '<div class="line1">' +
+            '<div class="badge">' + r.q + '</div>' +
+            '<div class="st"><div class="a">' + r.q + '번 문항</div>' +
+              '<div class="b">' + (r.status === ST_DONE ? '2차 확인 ' + esc(r.checkedAt || '완료') : (r.status === ST_FAIL ? '다시 풀어 봐야 해요' : '아직 2차 시도 전')) + '</div>' +
+            '</div>' +
+            '<span class="' + pill + '">' + esc(r.status) + '</span>' +
+          '</div>' +
+          '<div class="acts">' +
+            '<button class="y' + (r.status === ST_DONE ? ' cur' : '') + '" data-act="mark" data-q="' + r.q + '" data-st="' + ST_DONE + '">해결 완료</button>' +
+            '<button class="n' + (r.status === ST_FAIL ? ' cur' : '') + '" data-act="mark" data-q="' + r.q + '" data-st="' + ST_FAIL + '">아직 못 품</button>' +
+          '</div>' +
+        '</div>';
+    }).join('');
+    return '' +
+      '<div class="sechead"><h2>2차 풀이 체크</h2><span class="cnt">' + recs.length + '문항 중 ' + done + '개 해결</span></div>' +
+      '<div class="qlist">' + cards + '</div>' +
+      '<div class="stamp">맞히면 [해결 완료], 다시 틀리면 [아직 못 품]</div>';
+  }
+
+  function screenAdminLogin() {
+    return topbar({ title: '<div class="t">원장님 모드</div><div class="s">관리자 PIN 4자리</div>', action: '<button class="ghost" data-act="adminExit">학생 화면</button>' }) +
+      '<div class="body">' +
+        '<div class="card pad" style="text-align:center">' +
+          '<div style="font-size:34px;margin:6px 0 8px">🔑</div>' +
+          '<div style="font-weight:800;margin-bottom:14px">원장님 PIN을 입력해 주세요</div>' +
+          '<input id="in-pin" class="input center" type="tel" inputmode="numeric" maxlength="4" placeholder="0000" value="' + esc(S.pin) + '">' +
+          (S.loginMsg ? '<div class="alert bad">' + esc(S.loginMsg) + '</div>' : '') +
+          '<button class="btn" data-act="adminLogin" style="margin-top:14px">들어가기</button>' +
+          '<div class="hint">PIN은 Apps Script <b>Code.gs</b>의 <b>ADMIN_PIN</b>(기본 0717)에서 바꿀 수 있습니다.</div>' +
+        '</div>' +
+      '</div>';
+  }
+
+  function screenAdmin() {
+    var d = S.admin;
+    var opts = S.adminExams.map(function (e) {
+      return '<option value="' + esc(e.id) + '"' + (e.id === S.adminExamId ? ' selected' : '') + '>' +
+        esc(e.name) + ' · ' + e.total + '문항' + (e.active ? '' : ' (마감)') + '</option>';
+    }).join('');
+    var body = d
+      ? adminBody(d)
+      : '<div class="card"><div class="empty"><div class="ic">📊</div>불러오는 중…</div></div>';
+    var cur = S.adminExams.filter(function (e) { return e.id === S.adminExamId; })[0];
+    var toggle = cur
+      ? '<button class="ghost" data-act="toggleExam" style="background:' + (cur.active ? '#1E7A4F' : '#9C2B24') + ';border:1px solid ' + (cur.active ? '#1E7A4F' : '#9C2B24') + ';color:#FFFFFF;font-weight:800">' + (cur.active ? '노출중' : '마감됨') + '</button>'
+      : '';
+    return topbar({
+      title: '<div class="t">원장님 대시보드</div><div class="s">시험별 오답 · 2차 해결 현황</div>',
+      action: '<button class="ghost" data-act="adminExit">학생 화면</button>'
+    }) +
+    '<div class="body">' +
+      '<div class="examrow"><div class="sel"><select id="sel-aexam">' + opts + '</select><span class="caret">▼</span></div>' + toggle + '</div>' +
+      body +
+      '<div class="panel">' +
+        '<div class="hd"><h3>새 시험 열기</h3><span class="x">시험 목록에 추가</span></div>' +
+        '<div class="bd">' +
+          '<div class="formrow"><input id="in-exname" class="input" type="text" placeholder="시험명 (예: 미송중25)" style="flex:1.4">' +
+          '<input id="in-extotal" class="input" type="number" inputmode="numeric" placeholder="문항수" style="flex:1"></div>' +
+          '<button class="btn sm" data-act="addExam">시험 추가하기</button>' +
+          '<div class="note" style="margin-top:9px">추가하면 학생 화면 드롭다운과 시트 집계 행이 함께 생깁니다. 시트에 직접 적었다면 아래 <b>집계 동기화</b>를 한 번 눌러 주세요.</div>' +
+          '<button class="btn sm line" data-act="syncAgg" style="margin-top:9px">집계 동기화</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="stamp">디알레고매쓰랩 · 원장님 전용</div>' +
+    '</div>';
+  }
+
+  function adminBody(d) {
+    var s = d.summary;
+    var maxQ = d.questions.length ? d.questions[0].wrong : 1;
+    var tops = d.questions.slice(0, 10).map(function (q, i) {
+      var w = Math.max(6, Math.round(q.wrong / maxQ * 100));
+      var solved = q.wrong ? q.done / q.wrong : 0;
+      return '<div class="rank">' +
+        '<div class="no">' + (i + 1) + '</div>' +
+        '<div class="lab">' + q.q + '번</div>' +
+        '<div class="bar"><i class="' + (solved >= 0.6 ? 'g' : '') + '" style="width:' + w + '%"></i></div>' +
+        '<div class="cnt">' + q.wrong + '명 · ' + Math.round(solved * 100) + '%</div>' +
+      '</div>';
+    }).join('') || '<div class="empty" style="padding:18px">아직 오답 기록이 없습니다.</div>';
+
+    var rows = d.students.map(function (st) {
+      var rate = st.wrong ? Math.round(st.done / st.wrong * 100) : 0;
+      var hi = st.pending > 0 && st.done === 0;
+      return '<tr class="' + (hi ? 'hi' : '') + '">' +
+        '<td class="nm">' + esc(st.name) + '</td>' +
+        '<td>' + st.wrong + '</td>' +
+        '<td class="okc">' + st.done + '</td>' +
+        '<td class="badc">' + st.fail + '</td>' +
+        '<td class="pendc">' + st.pending + '</td>' +
+        '<td>' + rate + '%</td>' +
+      '</tr>';
+    }).join('') || '<tr><td colspan="6" style="padding:18px;color:#6C7280">기록 없음</td></tr>';
+
+    return '' +
+      '<div class="sum">' +
+        '<div class="b"><div class="v">' + s.participants + '</div><div class="k">참여 학생</div></div>' +
+        '<div class="b"><div class="v">' + s.wrong + '</div><div class="k">오답 건수</div></div>' +
+        '<div class="b hl"><div class="v">' + pct(s.rate) + '</div><div class="k">2차 해결률</div></div>' +
+      '</div>' +
+      '<div class="panel">' +
+        '<div class="hd"><h3>많이 틀린 문항 TOP</h3><span class="x">' + esc(d.exam.name) + ' · ' + d.exam.total + '문항</span></div>' +
+        '<div class="bd">' + tops +
+          '<div class="note" style="margin-top:6px">막대 = 오답 인원 · 오른쪽 = 오답 인원 · 2차 해결률</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="panel">' +
+        '<div class="hd"><h3>학생별 2차 해결 현황</h3><span class="x">오답 많은 순</span></div>' +
+        '<div class="bd" style="padding:0">' +
+          '<table class="t"><thead><tr><th style="text-align:left;padding-left:15px">이름</th><th>오답</th><th>해결</th><th>미해결</th><th>미시도</th><th>해결률</th></tr></thead>' +
+          '<tbody>' + rows + '</tbody></table>' +
+        '</div>' +
+      '</div>' +
+      '<div class="note" style="text-align:center;margin:6px 0 4px">해결 ' + s.done + '건 · 미해결 ' + s.fail + '건 · 미시도 ' + s.pending + '건</div>';
+  }
+
+  function render() {
+    var html = '';
+    if (S.screen === 'login') html = screenLogin();
+    else if (S.screen === 'main') html = screenMain();
+    else if (S.screen === 'adminLogin') html = screenAdminLogin();
+    else if (S.screen === 'admin') html = screenAdmin();
+    else html = '<div class="body"><div class="empty">불러오는 중…</div></div>';
+    app.innerHTML = html;
+    if (S.screen === 'login') {
+      var el = document.getElementById('in-last4');
+      if (el && !S.last4) el.focus();
+    }
+  }
+
+  /* ─────────────────────── 동작 ─────────────────────── */
+  function applyMe(res) {
+    S.student = res.student;
+    S.exams = res.exams || [];
+    if (!S.exams.length) { S.examId = ''; S.records = []; S.screen = 'main'; render(); return Promise.resolve(); }
+    var found = S.exams.filter(function (e) { return e.id === S.examId; })[0];
+    if (!found) S.examId = S.exams[0].id;
+    return loadExam();
+  }
+
+  function loadExam() {
+    if (!S.examId) return Promise.resolve();
+    busy(true);
+    return call('apiStudentExam', [S.token, S.examId]).then(function (res) {
+      busy(false);
+      if (!res.ok) { toast(res.message || '시험을 불러오지 못했어요.'); return; }
+      S.exam = res.exam;
+      S.records = res.records || [];
+      S.selected = {};
+      S.screen = 'main';
+      render();
+    }).catch(function (e) {
+      busy(false);
+      toast('연결에 문제가 있어요. 잠시 뒤 다시 시도해 주세요.');
+    });
+  }
+
+  function doLogin() {
+    var last4 = (document.getElementById('in-last4') || {}).value || S.last4;
+    var name = (document.getElementById('in-name') || {}).value || '';
+    S.last4 = last4;
+    S.name = name;
+    busy(true);
+    call('apiLogin', [last4, name]).then(function (res) {
+      busy(false);
+      if (!res.ok) {
+        S.loginMsg = res.message || '확인하지 못했어요.';
+        S.loginMsgType = 'bad';
+        S.candidates = res.candidates || null;
+        render();
+        return;
+      }
+      S.token = res.token;
+      S.student = res.student;
+      S.loginMsg = '';
+      S.candidates = null;
+      lsSet(LS_KEY, { token: res.token, name: res.student.name, id: res.student.id });
+      window.__demoLogged = true;
+      call('apiMe', [S.token]).then(function (me) {
+        if (!me.ok) { toast('다시 로그인해 주세요.'); return; }
+        applyMe(me);
+      });
+    }).catch(function () {
+      busy(false);
+      S.loginMsg = '연결에 문제가 있어요. 잠시 뒤 다시 시도해 주세요.';
+      render();
+    });
+  }
+
+  function pickCandidate(id, name) {
+    S.candidates = null;
+    busy(true);
+    call('apiLogin', [S.last4, name]).then(function (res) {
+      busy(false);
+      if (!res.ok) { S.loginMsg = res.message || ''; render(); return; }
+      S.token = res.token;
+      S.student = res.student;
+      S.loginMsg = '';
+      lsSet(LS_KEY, { token: res.token, name: res.student.name, id: res.student.id });
+      window.__demoLogged = true;
+      call('apiMe', [S.token]).then(function (me) {
+        if (me.ok) applyMe(me); else toast('다시 로그인해 주세요.');
+      });
+    }).catch(function () { busy(false); toast('연결에 문제가 있어요.'); });
+  }
+
+  function toggleQ(q) {
+    var rec = S.records.filter(function (r) { return r.q === q; })[0];
+    if (rec) { toast(q + '번은 이미 등록되어 있어요.'); return; }
+    if (S.selected[q]) delete S.selected[q];
+    else S.selected[q] = true;
+    render();
+  }
+
+  function submitWrongs() {
+    var nums = Object.keys(S.selected).map(Number).sort(function (a, b) { return a - b; });
+    if (!nums.length || S.submitting) return;
+    S.submitting = true;
+    busy(true);
+    call('apiSubmitWrongs', [S.token, S.examId, nums]).then(function (res) {
+      busy(false);
+      S.submitting = false;
+      if (!res.ok) { toast(res.message || '저장하지 못했어요.'); return; }
+      S.records = res.records || [];
+      S.selected = {};
+      S.tab = 'check';
+      render();
+      var msg = res.added.length + '문항을 저장했어요.';
+      if (res.skipped && res.skipped.length) msg += ' (이미 있던 ' + res.skipped.length + '개 제외)';
+      toast(msg);
+    }).catch(function () {
+      busy(false);
+      S.submitting = false;
+      toast('저장에 문제가 있어요. 다시 시도해 주세요.');
+    });
+  }
+
+  function markStatus(q, st) {
+    busy(true);
+    call('apiSetStatus', [S.token, S.examId, q, st]).then(function (res) {
+      busy(false);
+      if (!res.ok) { toast(res.message || '저장하지 못했어요.'); return; }
+      S.records = S.records.map(function (r) {
+        return r.q === q ? { q: r.q, status: st, firstAt: r.firstAt, checkedAt: res.record.checkedAt } : r;
+      });
+      render();
+      toast(q + '번 · ' + st);
+    }).catch(function () { busy(false); toast('저장에 문제가 있어요.'); });
+  }
+
+  function openAdmin() {
+    if (S.adminToken) { S.screen = 'admin'; loadAdmin(); return; }
+    S.screen = 'adminLogin';
+    S.loginMsg = '';
+    render();
+  }
+
+  function doAdminLogin() {
+    var pin = (document.getElementById('in-pin') || {}).value || S.pin;
+    S.pin = pin;
+    busy(true);
+    call('apiAdminLogin', [pin]).then(function (res) {
+      busy(false);
+      if (!res.ok) { S.loginMsg = res.message || 'PIN을 확인해 주세요.'; render(); return; }
+      S.adminToken = res.token;
+      S.loginMsg = '';
+      S.screen = 'admin';
+      call('apiAdminExams', [S.adminToken]).then(function (r) {
+        S.adminExams = r.exams || [];
+        if (!S.adminExamId || !S.adminExams.filter(function (e) { return e.id === S.adminExamId; }).length) {
+          S.adminExamId = S.adminExams.length ? S.adminExams[0].id : '';
+        }
+        loadAdmin();
+      });
+    }).catch(function () { busy(false); toast('연결에 문제가 있어요.'); });
+  }
+
+  function loadAdmin() {
+    if (!S.adminExamId) { S.admin = null; render(); return; }
+    busy(true);
+    call('apiAdminOverview', [S.adminToken, S.adminExamId]).then(function (res) {
+      busy(false);
+      S.admin = res.ok ? res : null;
+      render();
+    }).catch(function () { busy(false); S.admin = null; render(); });
+  }
+
+  function addExam() {
+    var nm = (document.getElementById('in-exname') || {}).value || '';
+    var nq = (document.getElementById('in-extotal') || {}).value || '';
+    if (!nm.trim()) { toast('시험명을 적어 주세요.'); return; }
+    busy(true);
+    call('apiAddExam', [S.adminToken, nm, nq]).then(function (res) {
+      busy(false);
+      if (!res.ok) { toast(res.message || '추가하지 못했어요.'); return; }
+      toast(res.exam.name + ' 시험을 열었어요.');
+      S.adminExamId = res.exam.id;
+      call('apiAdminExams', [S.adminToken]).then(function (r) {
+        S.adminExams = r.exams || [];
+        loadAdmin();
+      });
+      if (S.exams.length) {
+        call('apiMe', [S.token]).then(function (me) { if (me.ok) S.exams = me.exams || []; });
+      }
+    }).catch(function () { busy(false); toast('추가하지 못했어요.'); });
+  }
+
+  function toggleExam() {
+    var cur = S.adminExams.filter(function (e) { return e.id === S.adminExamId; })[0];
+    if (!cur) return;
+    var next = !cur.active;
+    busy(true);
+    call('apiSetExamActive', [S.adminToken, cur.id, next]).then(function (res) {
+      busy(false);
+      if (!res.ok) { toast(res.message || '바꾸지 못했어요.'); return; }
+      cur.active = next;
+      toast(cur.name + ' 시험을 ' + (next ? '다시 열었어요. (학생 화면 노출)' : '마감했어요.'));
+      loadAdmin();
+    }).catch(function () { busy(false); toast('바꾸지 못했어요.'); });
+  }
+
+  function syncAgg() {    busy(true);
+    call('apiSyncAggregate', [S.adminToken]).then(function (res) {
+      busy(false);
+      if (!res.ok) { toast(res.message || '동기화하지 못했어요.'); return; }
+      toast('집계 표를 다시 만들었어요. (' + res.sync.rows + '행)');
+    }).catch(function () { busy(false); toast('동기화하지 못했어요.'); });
+  }
+
+  /* ─────────────────────── 이벤트 ─────────────────────── */
+  app.addEventListener('click', function (ev) {
+    var t = ev.target.closest ? ev.target.closest('[data-act]') : null;
+    if (!t) return;
+    var act = t.getAttribute('data-act');
+    if (act === 'login') { doLogin(); }
+    else if (act === 'pick') { pickCandidate(t.getAttribute('data-id'), t.getAttribute('data-name')); }
+    else if (act === 'logout') {
+      lsDel(LS_KEY);
+      S.student = null; S.token = null; S.records = []; S.exams = []; S.exam = null;
+      S.selected = {}; S.tab = 'grid'; S.last4 = ''; S.name = ''; S.loginMsg = ''; S.candidates = null;
+      window.__demoLogged = false;
+      S.screen = 'login'; render();
+    }
+    else if (act === 'tab') {
+      S.tab = t.getAttribute('data-tab');
+      S.selected = {};
+      render();
+    }
+    else if (act === 'pickq') { toggleQ(Number(t.getAttribute('data-q'))); }
+    else if (act === 'submit') { submitWrongs(); }
+    else if (act === 'mark') { markStatus(Number(t.getAttribute('data-q')), t.getAttribute('data-st')); }
+    else if (act === 'adminOpen') { openAdmin(); }
+    else if (act === 'adminExit') { S.screen = S.student ? 'main' : 'login'; S.loginMsg = ''; render(); }
+    else if (act === 'adminLogin') { doAdminLogin(); }
+    else if (act === 'addExam') { addExam(); }
+    else if (act === 'toggleExam') { toggleExam(); }
+    else if (act === 'syncAgg') { syncAgg(); }
+  });
+
+  app.addEventListener('change', function (ev) {
+    if (ev.target && ev.target.id === 'sel-exam') {
+      S.examId = ev.target.value;
+      loadExam();
+    } else if (ev.target && ev.target.id === 'sel-aexam') {
+      S.adminExamId = ev.target.value;
+      loadAdmin();
+    }
+  });
+
+  app.addEventListener('keydown', function (ev) {
+    if (ev.key !== 'Enter') return;
+    if (ev.target && ev.target.id === 'in-last4') { ev.preventDefault(); var n = document.getElementById('in-name'); if (n) n.focus(); }
+    else if (ev.target && ev.target.id === 'in-name') { ev.preventDefault(); doLogin(); }
+    else if (ev.target && ev.target.id === 'in-pin') { ev.preventDefault(); doAdminLogin(); }
+  });
+
+  /* ─────────────────────── 시작 ─────────────────────── */
+  function boot() {
+    // Apps Script 웹 앱은 페이지가 iframe 안에서 실행되어 window.location.search 가 비어 있다.
+    // 그래서 GAS 환경에서는 google.script.url.getLocation() 으로 주소 파라미터를 읽는다.
+    var gsUrl = (window.google && window.google.script && window.google.script.url) ? window.google.script.url : null;
+    if (IS_GAS && gsUrl && typeof gsUrl.getLocation === 'function') {
+      var started = false;
+      var start = function (p) {
+        if (started) return;
+        started = true;
+        bootWith(p || parseQuery());
+      };
+      try {
+        gsUrl.getLocation(function (loc) { start((loc && loc.parameter) || parseQuery()); });
+      } catch (e) { /* 아래 타이머가 대신 시작한다 */ }
+      setTimeout(function () { start(parseQuery()); }, 1200);
+      return;
+    }
+    bootWith(parseQuery());
+  }
+
+  function bootWith(qs) {
+    var isAdminUrl = qs.mode === 'admin';
+
+    if (!IS_GAS && !IS_REMOTE) {
+      // 로컬 미리보기(데모): 주소의 view 파라미터로 화면을 고른다.
+      demoInit();
+      var view = qs.view || 'grid';
+      if (view === 'login') { S.screen = 'login'; render(); return; }
+      if (view === 'admin') {
+        window.__demoLogged = true;
+        S.adminToken = 'demo:admin';
+        S.adminExams = demo.exams.map(function (e) { return { id: e.id, name: e.name, total: e.total, active: e.active, date: e.date }; });
+        S.adminExamId = S.adminExams[0].id;
+        S.screen = 'admin';
+        loadAdmin();
+        return;
+      }
+      window.__demoLogged = true;
+      S.token = 'demo:S001';
+      S.student = { id: 'S001', name: '박지안', grade: '중3', team: '목·토반' };
+      S.exams = demo.exams.map(function (e) { return { id: e.id, name: e.name, total: e.total }; });
+      S.examId = demo.exams[0].id;
+      S.tab = (view === 'check') ? 'check' : 'grid';
+      loadExam();
+      return;
+    }
+
+    if (isAdminUrl) { S.screen = 'adminLogin'; render(); return; }
+
+    var saved = lsGet(LS_KEY);
+    if (saved && saved.token) {
+      S.token = saved.token;
+      busy(true);
+      call('apiMe', [saved.token]).then(function (res) {
+        busy(false);
+        if (res.ok) { applyMe(res); }
+        else { lsDel(LS_KEY); S.screen = 'login'; render(); }
+      }).catch(function () { busy(false); S.screen = 'login'; render(); });
+      return;
+    }
+    S.screen = 'login';
+    render();
+  }
+
+  boot();
+})();
+</script>
+</body>
+</html>
