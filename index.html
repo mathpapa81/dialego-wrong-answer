@@ -403,23 +403,11 @@
     apiSyncAggregate:{ action: 'sync',       params: ['token'] }
   };
   var cbSeq = 0;
-  function httpCall(fn, args) {
+  function jsonpCall(url) {
     return new Promise(function (resolve, reject) {
-      var m = API_ACTIONS[fn];
-      if (!m) { reject(new Error('알 수 없는 요청: ' + fn)); return; }
       var cb = '__dilCb' + (++cbSeq) + '_' + Math.floor(Math.random() * 1000000);
-      var url = API_BASE + '?action=' + encodeURIComponent(m.action) + '&_t=' + Date.now();
-      (m.params || []).forEach(function (key, i) {
-        var v = args && args[i];
-        if (v === undefined || v === null) v = '';
-        if (Object.prototype.toString.call(v) === '[object Array]') v = v.join(',');
-        if (key === 'active') v = v ? '1' : '0';
-        url += '&' + key + '=' + encodeURIComponent(v);
-      });
-      url += '&callback=' + cb;
-
       var script = document.createElement('script');
-      var timer = setTimeout(function () { done(new Error('서버 응답이 없습니다. 잠시 뒤 다시 시도해 주세요.')); }, 40000);
+      var timer = setTimeout(function () { done(new Error('서버 응답이 없습니다. 잠시 뒤 다시 시도해 주세요.')); }, 35000);
       function done(err, data) {
         clearTimeout(timer);
         try { delete window[cb]; } catch (e) { window[cb] = undefined; }
@@ -428,9 +416,38 @@
       }
       window[cb] = function (data) { done(null, data); };
       script.onerror = function () { done(new Error('연결에 실패했습니다. 인터넷 연결을 확인해 주세요.')); };
-      script.src = url;
+      script.src = url + '&callback=' + cb;
       document.head.appendChild(script);
     });
+  }
+  function httpCall(fn, args) {
+    var m = API_ACTIONS[fn];
+    if (!m) return Promise.reject(new Error('알 수 없는 요청: ' + fn));
+    var url = API_BASE + '?action=' + encodeURIComponent(m.action) + '&_t=' + Date.now();
+    (m.params || []).forEach(function (key, i) {
+      var v = args && args[i];
+      if (v === undefined || v === null) v = '';
+      if (Object.prototype.toString.call(v) === '[object Array]') v = v.join(',');
+      if (key === 'active') v = v ? '1' : '0';
+      url += '&' + key + '=' + encodeURIComponent(v);
+    });
+    if (window.fetch) {
+      var ctrl = window.AbortController ? new AbortController() : null;
+      var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 35000) : null;
+      return fetch(url, {
+        method: 'GET',
+        credentials: 'omit',
+        redirect: 'follow',
+        signal: ctrl ? ctrl.signal : undefined
+      }).then(function (r) {
+        if (timer) clearTimeout(timer);
+        return r.json();
+      }).catch(function () {
+        if (timer) clearTimeout(timer);
+        return jsonpCall(url);
+      });
+    }
+    return jsonpCall(url);
   }
   function call(fn, args) {
     if (IS_GAS) return gasCall(fn, args);
