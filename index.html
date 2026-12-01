@@ -294,7 +294,8 @@
     {id:'S022',name:'윤지후',grade:'중3',team:'민준이정강이(월금7시)',last4:'3958'},
     {id:'S027',name:'이재윤',grade:'중3',team:'민준이정강이(월금7시)',last4:'9741'},
     {id:'S034',name:'정시우',grade:'중2',team:'화목9시',last4:'1264'},
-    {id:'S039',name:'최강우',grade:'중3',team:'올데이프로젝트',last4:'8743'}
+    {id:'S039',name:'최강우',grade:'중3',team:'올데이프로젝트',last4:'8743'},
+    {id:'S000',name:'만점테스트',grade:'중3',team:'목·토반',last4:'0000'}
   ];
   var DEMO_EXAMS = [{id:'T001',name:'미송중24',total:25,active:true,date:'2026-11-30'}];
   var DEMO_WRONG = {
@@ -355,7 +356,7 @@
         });
       });
     });
-    demo = { exams: DEMO_EXAMS.map(function (e) { return { id: e.id, name: e.name, total: e.total, active: e.active, date: e.date }; }), recs: recs };
+    demo = { exams: DEMO_EXAMS.map(function (e) { return { id: e.id, name: e.name, total: e.total, active: e.active, date: e.date }; }), recs: recs, perfects: [] };
     return demo;
   }
   function demoStudent(sid) {
@@ -411,21 +412,33 @@
       var sid = String(token || '').replace('demo:', '');
       var ex = demo.exams.filter(function (e) { return e.id === examId; })[0];
       if (!ex) return { ok: false, code: 'no_exam' };
-      return { ok: true, exam: { id: ex.id, name: ex.name, total: ex.total }, records: demoRecords(sid, examId) };
+      var pf = demo.perfects.filter(function (p) { return p.sid === sid && p.examId === examId; })[0];
+      return { ok: true, exam: { id: ex.id, name: ex.name, total: ex.total }, records: demoRecords(sid, examId),
+        perfect: !!pf, perfectAt: pf ? pf.at : '' };
     },
     apiSubmitWrongs: function (token, examId, numbers) {
       demoInit();
       var sid = String(token || '').replace('demo:', '');
       var ex = demo.exams.filter(function (e) { return e.id === examId; })[0];
       var have = {};
-      demoRecords(sid, examId).forEach(function (r) { have[r.q] = true; });
+      var mine = demoRecords(sid, examId);
+      mine.forEach(function (r) { have[r.q] = true; });
+      if (!(numbers || []).length) {
+        if (mine.length) return { ok: false, code: 'has_records', message: '이미 이 시험에 오답 ' + mine.length + '건이 등록되어 있어요. 새로 틀린 번호가 있으면 그것만 골라 주세요.' };
+        var prev = demo.perfects.filter(function (p) { return p.sid === sid && p.examId === examId; })[0];
+        if (!prev) { prev = { sid: sid, examId: examId, at: '방금' }; demo.perfects.push(prev); }
+        return { ok: true, perfect: true, already: false, added: [], skipped: [], perfectAt: prev.at,
+          exam: { id: ex.id, name: ex.name, total: ex.total }, records: [],
+          message: '만점 축하해요! 틀린 문제가 없어 제출을 마쳤어요.' };
+      }
       var added = [], skipped = [];
       (numbers || []).forEach(function (q) {
         if (have[q]) { skipped.push(q); return; }
         demo.recs.push({ sid: sid, q: q, status: ST_PEND, firstAt: '방금', checkedAt: '' });
         added.push(q);
       });
-      return { ok: true, added: added, skipped: skipped, exam: { id: ex.id, name: ex.name, total: ex.total },
+      demo.perfects = demo.perfects.filter(function (p) { return !(p.sid === sid && p.examId === examId); });
+      return { ok: true, perfect: false, added: added, skipped: skipped, exam: { id: ex.id, name: ex.name, total: ex.total },
         records: demoRecords(sid, examId) };
     },
     apiSetStatus: function (token, examId, q, status) {
@@ -460,12 +473,19 @@
         people[r.sid] = true;
       });
       var recs = demo.recs.filter(function (r) { return r.sid.charAt(0) === 'S'; });
+      var perf = demo.perfects.filter(function (p) { return p.examId === examId; });
+      perf.forEach(function (p) {
+        if (byS[p.sid]) return;
+        people[p.sid] = true;
+        byS[p.sid] = { id: p.sid, name: (demoStudent(p.sid) || {}).name || p.sid,
+          wrong: 0, done: 0, fail: 0, pending: 0, perfect: true, perfectAt: p.at };
+      });
       var done = recs.filter(function (r) { return r.status === ST_DONE; }).length;
       var fail = recs.filter(function (r) { return r.status === ST_FAIL; }).length;
       return {
         ok: true,
         exam: { id: ex.id, name: ex.name, total: ex.total, active: ex.active },
-        summary: { participants: Object.keys(people).length, wrong: recs.length, done: done, fail: fail, pending: recs.length - done - fail, rate: recs.length ? done / recs.length : 0 },
+        summary: { participants: Object.keys(people).length, perfect: perf.length, wrong: recs.length, done: done, fail: fail, pending: recs.length - done - fail, rate: recs.length ? done / recs.length : 0 },
         questions: Object.keys(byQ).map(function (k) { return byQ[k]; }).sort(function (a, b) { return b.wrong - a.wrong || a.q - b.q; }),
         students: Object.keys(byS).map(function (k) { return byS[k]; }).sort(function (a, b) { return b.wrong - a.wrong || a.name.localeCompare(b.name); })
       };
@@ -635,7 +655,7 @@
     screen: 'boot',
     student: null, token: null,
     exams: [], examId: '', exam: null, tab: 'grid',
-    records: [], selected: {}, submitting: false,
+    records: [], selected: {}, submitting: false, perfect: false, perfectAt: '', confirmPerfect: false,
     last4: '', name: '', candidates: null, loginMsg: '', loginMsgType: 'bad',
     pwOpen: false, pwMsg: '',
     adminToken: null, adminExams: [], adminExamId: '', admin: null, adminStudents: [], pin: '', busy: false,
@@ -770,12 +790,33 @@
     var have = {};
     recs.forEach(function (r) { have[r.q] = r.status; });
     var sel = Object.keys(S.selected).filter(function (k) { return S.selected[k]; });
+    var canPerfect = !recs.length && !S.perfect;   // 이 시험에 아직 오답도 만점 제출도 없을 때만
+    var btnTxt, btnDis = '';
+    if (sel.length) {
+      btnTxt = '오답 제출하기 (' + sel.length + '개)';
+    } else if (canPerfect) {
+      btnTxt = S.confirmPerfect ? '정말 틀린 문제가 없나요? 한 번 더 눌러 주세요' : '틀린 문제 없음 (만점 제출)';
+    } else if (!recs.length) {
+      btnTxt = '만점 제출 완료 ✓';
+      btnDis = ' disabled';
+    } else {
+      btnTxt = '틀린 번호를 골라 주세요';
+      btnDis = ' disabled';
+    }
     var cells = '';
     for (var q = 1; q <= total; q++) {
       var cls = 'qn';
       if (have[q]) cls += ' done';
       else if (S.selected[q]) cls += ' sel';
       cells += '<button class="' + cls + '" data-act="pickq" data-q="' + q + '">' + q + '</button>';
+    }
+    var note;
+    if (S.perfect) {
+      note = '🎉 이 시험은 <b>만점 제출 완료</b>' + (S.perfectAt ? ' (' + esc(S.perfectAt) + ')' : '') + ' · 나중에 틀린 번호가 생기면 골라서 다시 제출하면 돼요.';
+    } else if (canPerfect) {
+      note = '틀린 문제가 <b>하나도 없으면</b> 번호를 고르지 않고 그대로 <b>[틀린 문제 없음]</b>을 눌러 주세요. 이미 등록한 번호는 다시 넣지 않아도 됩니다.';
+    } else {
+      note = '이미 등록한 번호는 다시 넣지 않아도 됩니다.';
     }
     return '' +
       '<div class="sechead"><h2>틀린 번호를 톡톡 눌러 주세요</h2><span class="cnt">' + sel.length + '개 선택</span></div>' +
@@ -786,13 +827,18 @@
         '<span><i class="n"></i>아직 안 누름</span>' +
       '</div>' +
       '<div class="submitbar">' +
-        '<div class="note">이미 등록한 번호는 다시 넣지 않아도 됩니다.</div>' +
-        '<button class="btn gold" data-act="submit"' + (sel.length ? '' : ' disabled') + '>오답 제출하기' + (sel.length ? ' (' + sel.length + '개)' : '') + '</button>' +
+        '<div class="note" style="line-height:1.5">' + note + '</div>' +
+        '<button class="btn gold" data-act="submit"' + btnDis + '>' + btnTxt + '</button>' +
       '</div>';
   }
 
   function paneCheck(recs) {
     if (!recs.length) {
+      if (S.perfect) {
+        return '<div class="card"><div class="empty"><div class="ic">🎉</div><b style="font-size:16px">만점 제출 완료!</b><br>이 시험에 틀린 문제가 없어요.<br>만점 축하해요!' +
+          (S.perfectAt ? '<div class="hint" style="margin-top:10px">' + esc(S.perfectAt) + ' 제출</div>' : '') +
+          '</div></div>';
+      }
       return '<div class="card"><div class="empty"><div class="ic">✅</div>이 시험에 등록된 오답이 없어요.<br>1차 오답을 먼저 입력해 주세요.</div></div>';
     }
     var done = recs.filter(function (r) { return r.status === ST_DONE; }).length;
@@ -1205,6 +1251,12 @@
     var rows = d.students.map(function (st) {
       var rate = st.wrong ? Math.round(st.done / st.wrong * 100) : 0;
       var hi = st.pending > 0 && st.done === 0;
+      if (st.perfect) {
+        return '<tr class="pf">' +
+          '<td class="nm">' + esc(st.name) + ' <span class="pill done">만점</span></td>' +
+          '<td>0</td><td class="okc">—</td><td class="badc">0</td><td class="pendc">0</td><td>—</td>' +
+        '</tr>';
+      }
       return '<tr class="' + (hi ? 'hi' : '') + '">' +
         '<td class="nm">' + esc(st.name) + '</td>' +
         '<td>' + st.wrong + '</td>' +
@@ -1221,6 +1273,9 @@
         '<div class="b"><div class="v">' + s.wrong + '</div><div class="k">오답 건수</div></div>' +
         '<div class="b hl"><div class="v">' + pct(s.rate) + '</div><div class="k">2차 해결률</div></div>' +
       '</div>' +
+      (s.perfect
+        ? '<div class="note" style="text-align:center;margin:-4px 0 10px">🎉 <b>만점 제출 ' + s.perfect + '명</b> · 오답 건수에는 넣지 않고 참여 학생에만 샘었습니다.</div>'
+        : '') +
       '<div class="panel">' +
         '<div class="hd"><h3>많이 틀린 문항 TOP</h3><span class="x">' + esc(d.exam.name) + ' · ' + d.exam.total + '문항</span></div>' +
         '<div class="bd">' + tops +
@@ -1261,7 +1316,7 @@
     S.student = res.student;
     S.exams = res.exams || [];
     loadMyQuestions();
-    if (!S.exams.length) { S.examId = ''; S.records = []; S.screen = 'main'; render(); return Promise.resolve(); }
+    if (!S.exams.length) { S.examId = ''; S.records = []; S.perfect = false; S.perfectAt = ''; S.confirmPerfect = false; S.screen = 'main'; render(); return Promise.resolve(); }
     var found = S.exams.filter(function (e) { return e.id === S.examId; })[0];
     if (!found) S.examId = S.exams[0].id;
     return loadExam();
@@ -1275,7 +1330,10 @@
       if (!res.ok) { toast(res.message || '시험을 불러오지 못했어요.'); return; }
       S.exam = res.exam;
       S.records = res.records || [];
+      S.perfect = !!res.perfect;
+      S.perfectAt = res.perfectAt || '';
       S.selected = {};
+      S.confirmPerfect = false;
       S.screen = 'main';
       render();
     }).catch(function (e) {
@@ -1338,18 +1396,51 @@
     if (rec) { toast(q + '번은 이미 등록되어 있어요.'); return; }
     if (S.selected[q]) delete S.selected[q];
     else S.selected[q] = true;
+    S.confirmPerfect = false;
     render();
   }
 
   function submitWrongs() {
     var nums = Object.keys(S.selected).map(Number).sort(function (a, b) { return a - b; });
-    if (!nums.length || S.submitting) return;
+    if (S.submitting) return;
+    if (!nums.length) {
+      // 0개(만점) 제출: 오답이 이미 있으면 막고, 처음이면 한 번 더 확인받는다.
+      if ((S.records || []).length) {
+        toast('틀린 번호를 골라 주세요. 이미 등록된 오답 ' + S.records.length + '건은 그대로 있어요.');
+        return;
+      }
+      if (!S.confirmPerfect) {
+        S.confirmPerfect = true;
+        render();
+        toast('틀린 문제가 하나도 없으면 한 번 더 눌러 주세요.');
+        return;
+      }
+    }
     S.submitting = true;
     busy(true);
     call('apiSubmitWrongs', [S.token, S.examId, nums]).then(function (res) {
       busy(false);
       S.submitting = false;
-      if (!res.ok) { toast(res.message || '저장하지 못했어요.'); return; }
+      if (!res.ok) {
+        S.confirmPerfect = false;
+        render();
+        toast(res.message || '저장하지 못했어요.');
+        return;
+      }
+      if (res.perfect) {
+        S.perfect = true;
+        S.perfectAt = res.perfectAt || '';
+        S.records = [];
+        S.selected = {};
+        S.confirmPerfect = false;
+        S.tab = 'check';
+        render();
+        toast(res.message || '만점 축하해요! 틀린 문제가 없어 제출을 마쳤어요.');
+        return;
+      }
+      S.perfect = false;
+      S.perfectAt = '';
+      S.confirmPerfect = false;
       S.records = res.records || [];
       S.selected = {};
       S.tab = 'check';
