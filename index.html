@@ -145,7 +145,7 @@
   .legend i.d{background:#FBF4DF;border:1px dashed var(--gold)}
   .legend i.n{background:#fff;border:1px solid var(--line)}
 
-  .submitbar{position:sticky;bottom:0;padding:12px 0 2px;background:linear-gradient(180deg,rgba(244,241,233,0),var(--bg) 38%);margin-top:16px}
+  .submitbar{position:sticky;bottom:0;padding:12px 0 2px;background:linear-gradient(180deg,rgba(244,241,233,.92),var(--bg) 38%);margin-top:16px}
   .submitbar .note{text-align:center;font-size:12px;color:var(--muted);margin-bottom:8px}
 
   /* 2차 카드 */
@@ -253,6 +253,60 @@
   .qsum b{color:var(--navy)}
   .qsum .warn{color:var(--bad)}
 
+  /* ── 자동채점: 답안 입력 · 수학 키패드 · 채점 결과 (2026-12-01 v14) ── */
+  .autohint{font-size:11.5px;color:var(--muted);line-height:1.6;margin:-2px 2px 10px}
+  .autohint b{color:var(--navy2)}
+  .aqlist{display:flex;flex-direction:column;gap:8px}
+  .aq{border:1.5px solid var(--line);background:#fff;border-radius:13px;padding:10px 11px;box-shadow:0 2px 8px rgba(15,27,51,.05);cursor:pointer}
+  .aq.active{border-color:var(--navy);box-shadow:0 0 0 3px rgba(15,27,51,.10)}
+  .aq .head{display:flex;align-items:center;gap:9px}
+  .aq .num{width:30px;height:30px;border-radius:9px;background:#F1EDE2;color:var(--navy);font-weight:900;font-size:14px;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+  .aq.right .num{background:var(--okbg);color:var(--ok)}
+  .aq.wrong .num{background:var(--badbg);color:var(--bad)}
+  .aq .mid{flex:1;min-width:0}
+  .aq .ty{font-size:10.5px;color:var(--muted);font-weight:800;letter-spacing:.2px}
+  .aq .av{font-size:16px;font-weight:800;color:var(--navy);word-break:break-all;min-height:22px;line-height:1.35}
+  .aq .av.ph{color:#B6B2A8;font-weight:600;font-size:12.5px}
+  .aq .mk{font-size:16px;font-weight:900;flex:0 0 auto}
+  .aq.right .mk{color:var(--ok)} .aq.wrong .mk{color:var(--bad)}
+  .aq .fixans{font-size:12px;color:var(--bad);font-weight:800;margin-top:5px;background:var(--badbg);border-radius:8px;padding:5px 8px}
+  .mcrow{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:8px}
+  .mcrow button{height:44px;border-radius:11px;border:1.5px solid var(--line);background:#FCFBF7;font-size:17px;font-weight:900;color:var(--navy2);font-family:inherit;cursor:pointer}
+  .mcrow button.on{background:linear-gradient(180deg,#1B3057,#0F1B33);border-color:#0F1B33;color:var(--gold-l)}
+  .esrow{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+  .esrow button{height:40px;border-radius:11px;border:1.5px solid var(--line);background:#FCFBF7;font-size:12.5px;font-weight:800;color:var(--navy2);font-family:inherit;cursor:pointer}
+  .esrow button.on.y{border-color:#B7E0C7;background:var(--okbg);color:var(--ok)}
+  .esrow button.on.n{border-color:#F2C9C5;background:var(--badbg);color:var(--bad)}
+  .kpad{position:fixed;left:0;right:0;bottom:0;z-index:45;background:#F7F4EC;border-top:2px solid var(--gold);box-shadow:0 -8px 24px rgba(15,27,51,.16)}
+  .body.kopen{padding-bottom:364px}
+  .kpad .kp{max-width:480px;margin:0 auto;padding:8px 10px 10px}
+  .kpad .ktop{display:flex;align-items:center;gap:7px;margin-bottom:7px}
+  .kpad .ktop .kq{font-size:12px;font-weight:900;color:var(--navy);background:var(--gold-l);border-radius:8px;padding:5px 8px;white-space:nowrap}
+  .kpad .expr{flex:1;background:#fff;border:1.5px solid var(--line);border-radius:10px;padding:6px 9px;font-size:17px;font-weight:900;color:var(--navy);min-height:34px;overflow-x:auto;white-space:nowrap;text-align:left}
+  .kpad .expr em{color:#B6B2A8;font-style:normal;font-weight:600;font-size:12.5px}
+  .kpad .keys{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+  .kpad .keys button{height:42px;border-radius:11px;border:1.5px solid var(--line);background:#fff;font-size:18px;font-weight:900;font-family:inherit;color:var(--navy2);cursor:pointer}
+  .kpad .keys button:active{background:#EFEADD}
+  .kpad .keys button.fn{background:#EFEADD;font-size:13px;font-weight:800;color:var(--navy)}
+  .kpad .keys button.span3{grid-column:span 3}
+  .kpad .keys button.next{background:linear-gradient(180deg,#1B3057,#0F1B33);color:var(--gold-l);border-color:#0F1B33;font-size:14px}
+  .kpad .ktop .kclose{background:#fff;border:1.5px solid var(--line);border-radius:9px;width:32px;height:34px;font-size:15px;font-weight:900;color:#6C7280;cursor:pointer;font-family:inherit}
+  .scorecard{background:linear-gradient(160deg,#14243F,#0F1B33);border-radius:18px;padding:16px 16px;color:#fff;margin-bottom:13px;box-shadow:0 10px 24px rgba(15,27,51,.22)}
+  .scorecard .row1{display:flex;align-items:flex-end;gap:6px}
+  .scorecard .big{font-size:38px;font-weight:900;color:var(--gold-l);letter-spacing:-1.5px;line-height:1}
+  .scorecard .of{font-size:15px;font-weight:800;color:#AFC0DA;padding-bottom:3px}
+  .scorecard .rl{margin-left:auto;font-size:12px;color:#AFC0DA;font-weight:700;text-align:right;line-height:1.5}
+  .scorecard .msg{font-size:12.5px;color:#E7EEF9;margin-top:9px;line-height:1.55}
+  .scorecard .msg b{color:var(--gold-l)}
+  .krehead{font-size:11px;color:var(--muted);font-weight:800;margin:14px 2px 7px}
+  .krow{display:grid;grid-template-columns:30px 80px 1fr 44px;gap:6px;align-items:center;margin-bottom:6px}
+  .krow .kno{font-size:12px;font-weight:900;color:var(--navy);text-align:center}
+  .krow select,.krow input{width:100%;border:1.5px solid var(--line);border-radius:9px;padding:8px 7px;font-size:13px;font-weight:700;font-family:inherit;color:var(--ink);background:#FCFBF7;outline:none}
+  .krow select{font-size:11.5px;padding:8px 3px}
+  .krow input:focus,.krow select:focus{border-color:var(--gold);background:#fff}
+  .keybulk{width:100%;min-height:92px;resize:vertical;border:1.5px solid var(--line);border-radius:11px;padding:10px 11px;font-size:12.5px;font-weight:600;font-family:ui-monospace,Menlo,Consolas,monospace;line-height:1.6;background:#FCFBF7;outline:none}
+  .keybulk:focus{border-color:var(--gold);background:#fff}
+
   .toast{
     position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);
     background:#0F1B33;color:#F6E7BF;padding:12px 18px;border-radius:12px;font-size:13.5px;font-weight:700;
@@ -301,7 +355,40 @@
     {id:'S039',name:'최강우',grade:'중3',team:'올데이프로젝트',last4:'8743'},
     {id:'S000',name:'만점테스트',grade:'중3',team:'목·토반',last4:'0000'}
   ];
-  var DEMO_EXAMS = [{id:'T001',name:'미송중24',total:25,active:true,date:'2026-11-30'}];
+  var DEMO_EXAMS = [
+    {id:'T001',name:'미송중24',total:25,active:true,date:'2026-11-30'},
+    {id:'T900',name:'자동채점 시범 (객관식·분수·루트)',total:8,active:true,date:'2026-12-01',mode:'자동채점'}
+  ];
+  /* 자동채점 데모 정답지 (로컬 미리보기 전용) */
+  var DEMO_KEY = [
+    {q:1,type:'객관식',answer:'3',points:'4'},
+    {q:2,type:'객관식',answer:'5',points:'4'},
+    {q:3,type:'단답형',answer:'1/2',points:'4'},
+    {q:4,type:'단답형',answer:'√2',points:'4'},
+    {q:5,type:'단답형',answer:'2√3',points:'4'},
+    {q:6,type:'단답형',answer:'-3/4',points:'4'},
+    {q:7,type:'단답형',answer:'3π',points:'4'},
+    {q:8,type:'서술형',answer:'증명 참고',points:'5'}
+  ];
+  function demoNorm(s) {
+    return String(s == null ? '' : s).replace(/[\s\u00A0]/g, '').replace(/×/g, '*').replace(/÷/g, '/')
+      .replace(/[−–—]/g, '-').replace(/ㅠ/g, 'π').replace(/^1√/, '√').replace(/^1π/, 'π').toLowerCase();
+  }
+  function demoNum(s) {
+    s = demoNorm(s);
+    if (/^-?[0-9]+(\.[0-9]+)?$/.test(s)) return Number(s);
+    var m = /^(-?[0-9]+(?:\.[0-9]+)?)\/([0-9]+(?:\.[0-9]+)?)$/.exec(s);
+    if (m) return Number(m[1]) / Number(m[2]);
+    return null;
+  }
+  function demoSame(a, b) {
+    var x = demoNorm(a), y = demoNorm(b);
+    if (!y || !x) return false;
+    if (x === y) return true;
+    var nx = demoNum(x), ny = demoNum(y);
+    if (nx !== null && ny !== null) return Math.abs(nx - ny) < 1e-9;
+    return false;
+  }
   var DEMO_WRONG = {
     S001:[[3,'해결완료'],[5,'미시도'],[7,'해결완료'],[12,'미해결'],[18,'미시도'],[21,'미시도'],[24,'미해결']],
     S002:[[5,'해결완료'],[9,'미시도'],[12,'미해결'],[15,'미시도'],[20,'해결완료'],[24,'미시도']],
@@ -360,7 +447,7 @@
         });
       });
     });
-    demo = { exams: DEMO_EXAMS.map(function (e) { return { id: e.id, name: e.name, total: e.total, active: e.active, date: e.date }; }), recs: recs, perfects: [] };
+    demo = { exams: DEMO_EXAMS.map(function (e) { return { id: e.id, name: e.name, total: e.total, active: e.active, date: e.date, mode: e.mode || '오답체크' }; }), recs: recs, perfects: [] };
     return demo;
   }
   function demoStudent(sid) {
@@ -409,7 +496,7 @@
       var s = demoStudent(sid);
       if (!s || !window.__demoLogged) return { ok: false, code: 'unauthorized' };
       return { ok: true, student: { id: s.id, name: s.name, grade: s.grade, team: s.team },
-        exams: demo.exams.filter(function (e) { return e.active; }).map(function (e) { return { id: e.id, name: e.name, total: e.total }; }) };
+        exams: demo.exams.filter(function (e) { return e.active; }).map(function (e) { return { id: e.id, name: e.name, total: e.total, mode: e.mode }; }) };
     },
     apiStudentExam: function (token, examId) {
       demoInit();
@@ -417,8 +504,51 @@
       var ex = demo.exams.filter(function (e) { return e.id === examId; })[0];
       if (!ex) return { ok: false, code: 'no_exam' };
       var pf = demo.perfects.filter(function (p) { return p.sid === sid && p.examId === examId; })[0];
-      return { ok: true, exam: { id: ex.id, name: ex.name, total: ex.total }, records: demoRecords(sid, examId),
-        perfect: !!pf, perfectAt: pf ? pf.at : '' };
+      var qlist = [];
+      if (ex.mode === '자동채점') {
+        for (var qi = 1; qi <= ex.total; qi++) {
+          var kk = DEMO_KEY.filter(function (k) { return k.q === qi; })[0];
+          qlist.push({ q: qi, type: kk ? kk.type : '', hasKey: !!kk });
+        }
+      }
+      return { ok: true, exam: { id: ex.id, name: ex.name, total: ex.total, mode: ex.mode }, records: demoRecords(sid, examId),
+        perfect: !!pf, perfectAt: pf ? pf.at : '', questions: qlist };
+    },
+    apiGradeExam: function (token, examId, answersJson, selfJson) {
+      demoInit();
+      var sid = String(token || '').replace('demo:', '');
+      var ex = demo.exams.filter(function (e) { return e.id === examId; })[0];
+      if (!ex) return { ok: false, code: 'no_exam' };
+      var answers = {}, selfs = {};
+      try { answers = JSON.parse(answersJson || '{}') || {}; } catch (e1) { answers = {}; }
+      try { selfs = JSON.parse(selfJson || '{}') || {}; } catch (e2) { selfs = {}; }
+      var correct = 0, wrong = [], essays = [];
+      DEMO_KEY.forEach(function (k) {
+        if (k.type === '서술형') {
+          var okE = String(selfs[k.q] == null ? '' : selfs[k.q]) !== '틀림';
+          essays.push({ q: k.q, marked: okE ? '맞음' : '틀림' });
+          if (okE) correct++; else wrong.push({ q: k.q, type: k.type, mine: '스스로 못 씀', answer: k.answer });
+          return;
+        }
+        var g = String(answers[k.q] == null ? '' : answers[k.q]).trim();
+        if (demoSame(g, k.answer)) correct++;
+        else wrong.push({ q: k.q, type: k.type, mine: g, answer: k.answer });
+      });
+      var have = {};
+      demoRecords(sid, examId).forEach(function (r) { have[r.q] = true; });
+      var added = [], skipped = [];
+      wrong.forEach(function (w) {
+        if (have[w.q]) { skipped.push(w.q); return; }
+        demo.recs.push({ sid: sid, q: w.q, status: ST_PEND, firstAt: '방금', checkedAt: '' });
+        added.push(w.q);
+      });
+      var msg = wrong.length
+        ? DEMO_KEY.length + '문항 중 ' + correct + '문항을 맞혔어요. 틀린 ' + wrong.length + '문항은 오답노트에 저장했어요.'
+        : DEMO_KEY.length + '문항 모두 맞혔어요! 만점 축하해요.';
+      return { ok: true, result: { total: ex.total, graded: DEMO_KEY.length, correct: correct,
+          wrongCount: wrong.length, wrong: wrong, essays: essays, unchecked: [], at: '방금' },
+        records: demoRecords(sid, examId), perfect: !wrong.length, perfectAt: '',
+        added: added, skipped: skipped, exam: { id: ex.id, name: ex.name, total: ex.total, mode: ex.mode }, message: msg };
     },
     apiSubmitWrongs: function (token, examId, numbers) {
       demoInit();
@@ -461,7 +591,24 @@
     },
     apiAdminExams: function () {
       demoInit();
-      return { ok: true, exams: demo.exams.map(function (e) { return { id: e.id, name: e.name, total: e.total, active: e.active, date: e.date }; }) };
+      return { ok: true, exams: demo.exams.map(function (e) { return { id: e.id, name: e.name, total: e.total, active: e.active, mode: e.mode, date: e.date }; }) };
+    },
+    apiAnswerKey: function (token, examId) {
+      demoInit();
+      var ex = demo.exams.filter(function (e) { return e.id === examId; })[0];
+      if (!ex) return { ok: false, code: 'no_exam' };
+      var key = ex.mode === '자동채점' ? DEMO_KEY.slice() : [];
+      return { ok: true, exam: { id: ex.id, name: ex.name, total: ex.total, mode: ex.mode }, key: key, filled: key.length };
+    },
+    apiSaveAnswerKey: function (token, examId, rowsJson, text, defaultType) {
+      demoInit();
+      var ex = demo.exams.filter(function (e) { return e.id === examId; })[0];
+      if (!ex) return { ok: false, code: 'no_exam' };
+      var rows = [];
+      if (rowsJson) { try { rows = JSON.parse(rowsJson) || []; } catch (e) { rows = []; } }
+      return { ok: true, saved: rows.length, filled: rows.length, total: ex.total,
+        key: rows.map(function (r) { return { q: Number(r.q), type: r.type || '단답형', answer: String(r.answer || ''), points: String(r.points || '') }; }),
+        message: ex.name + ' 정답 ' + rows.length + '문항을 저장했어요. (미리보기)' };
     },
     apiAdminOverview: function (token, examId) {
       demoInit();
@@ -494,13 +641,13 @@
         students: Object.keys(byS).map(function (k) { return byS[k]; }).sort(function (a, b) { return b.wrong - a.wrong || a.name.localeCompare(b.name); })
       };
     },
-    apiAddExam: function (token, name, total) {
+    apiAddExam: function (token, name, total, mode) {
       demoInit();
       var nm = String(name || '').trim(), nq = Number(total);
       if (!nm) return { ok: false, code: 'bad_name', message: '시험명을 적어 주세요.' };
       if (!(nq >= 1 && nq <= 100)) return { ok: false, code: 'bad_total', message: '문항수는 1~100 사이로 적어 주세요.' };
       var id = 'T' + ('00' + (demo.exams.length + 1)).slice(-3);
-      var e = { id: id, name: nm, total: nq, active: true, date: '2026-11-30' };
+      var e = { id: id, name: nm, total: nq, active: true, date: '2026-12-01', mode: String(mode || '').indexOf('자동') >= 0 ? '자동채점' : '오답체크' };
       demo.exams.push(e);
       return { ok: true, exam: e, sync: { exams: demo.exams.length, rows: nq } };
     },
@@ -614,7 +761,10 @@
     apiAdminLogin:   { action: 'adminLogin', params: ['pin'] },
     apiAdminExams:   { action: 'adminExams', params: ['token'] },
     apiAdminOverview:{ action: 'overview',   params: ['token', 'exam'] },
-    apiAddExam:      { action: 'addExam',    params: ['token', 'name', 'total'] },
+    apiAddExam:      { action: 'addExam',    params: ['token', 'name', 'total', 'mode'] },
+    apiAnswerKey:    { action: 'answerKey',  params: ['token', 'exam'] },
+    apiSaveAnswerKey:{ action: 'saveAnswerKey', params: ['token', 'exam', 'rows', 'text', 'defaultType'] },
+    apiGradeExam:    { action: 'grade',      params: ['token', 'exam', 'answers', 'self'] },
     apiSetExamActive:{ action: 'examActive', params: ['token', 'exam', 'active'] },
     apiSyncAggregate:{ action: 'sync',       params: ['token'] },
     apiChangePassword:{action: 'changePassword', params: ['token', 'current', 'next'] },
@@ -688,6 +838,8 @@
     student: null, token: null,
     exams: [], examId: '', exam: null, tab: 'grid',
     records: [], selected: {}, submitting: false, perfect: false, perfectAt: '', confirmPerfect: false,
+    questions: [], answers: {}, essay: {}, activeQ: null, gradeResult: null,
+    key: null,
     last4: '', name: '', candidates: null, loginMsg: '', loginMsgType: 'bad',
     pwOpen: false, pwMsg: '',
     adminToken: null, adminExams: [], adminExamId: '', admin: null, adminStudents: [], pin: '', busy: false,
@@ -792,10 +944,24 @@
     var doneCnt = recs.filter(function (r) { return r.status === ST_DONE; }).length;
     var qs = S.questions || [];
     var qWaiting = qs.filter(function (q) { return q.status === '대기'; }).length;
+    var isAuto = !!(S.exam && S.exam.mode === '자동채점');
     var tabPane;
     if (S.tab === 'qna') tabPane = paneQna();
     else if (!S.exam) tabPane = '<div class="card"><div class="empty"><div class="ic">📋</div>지금 열려 있는 시험이 없어요.<br>선생님이 시험을 열면 1·2차 입력을 할 수 있어요.<br>궁금한 문제는 <b>💬 질문 남기기</b>로 언제든 물어보세요.</div></div>';
+    else if (isAuto) tabPane = (S.tab === 'check') ? paneCheck(recs) : paneAuto(total, recs);
     else tabPane = S.tab === 'grid' ? paneGrid(total, recs) : paneCheck(recs);
+    var tabHtml = isAuto
+      ? '<div class="tabs tabs3">' +
+          '<button data-act="tab" data-tab="auto" class="' + (S.tab === 'auto' ? 'on' : '') + '">✏️ 답안·채점</button>' +
+          '<button data-act="tab" data-tab="check" class="' + (S.tab === 'check' ? 'on' : '') + '">2차 시도 체크<span class="n">' + recs.length + '</span></button>' +
+          '<button data-act="tab" data-tab="qna" class="' + (S.tab === 'qna' ? 'on' : '') + '">💬 질문 남기기' + (qWaiting ? '<span class="n">' + qWaiting + '</span>' : '') + '</button>' +
+        '</div>'
+      : '<div class="tabs tabs3">' +
+          '<button data-act="tab" data-tab="grid" class="' + (S.tab === 'grid' ? 'on' : '') + '">1차 오답 입력</button>' +
+          '<button data-act="tab" data-tab="check" class="' + (S.tab === 'check' ? 'on' : '') + '">2차 시도 체크<span class="n">' + recs.length + '</span></button>' +
+          '<button data-act="tab" data-tab="qna" class="' + (S.tab === 'qna' ? 'on' : '') + '">💬 질문 남기기' + (qWaiting ? '<span class="n">' + qWaiting + '</span>' : '') + '</button>' +
+        '</div>';
+    var kOpen = isAuto && !S.gradeResult && !!S.activeQ;
 
     return topbar({
       title: '<div class="t">' + esc(st.name) + ' <span style="color:#B9C6DD;font-weight:600;font-size:12px">' + esc(st.grade) + '</span></div>' +
@@ -803,17 +969,13 @@
       action: '<button class="ghost" data-act="adminOpen">원장님</button>' +
               '<button class="ghost" data-act="logout">학생 변경</button>'
     }) +
-    '<div class="body">' +
+    '<div class="body' + (kOpen ? ' kopen' : '') + '">' +
       '<div class="quickbar"><button class="tiny" data-act="pwOpen">🔑 비번 변경</button></div>' +
       (S.exams.length
         ? '<div class="examrow"><div class="sel"><select id="sel-exam">' + opts + '</select><span class="caret">▼</span></div></div>' +
-          '<div class="exammeta">' + (S.exam ? '총 ' + S.exam.total + '문항 · ' + (S.exam.active === false ? '지금은 마감' : '지금 입력 가능') : '') + '</div>'
+          '<div class="exammeta">' + (S.exam ? '총 ' + S.exam.total + '문항 · ' + (isAuto ? '자동채점 · ' : '') + (S.exam.active === false ? '지금은 마감' : '지금 입력 가능') : '') + '</div>'
         : '') +
-      '<div class="tabs tabs3">' +
-        '<button data-act="tab" data-tab="grid" class="' + (S.tab === 'grid' ? 'on' : '') + '">1차 오답 입력</button>' +
-        '<button data-act="tab" data-tab="check" class="' + (S.tab === 'check' ? 'on' : '') + '">2차 시도 체크<span class="n">' + recs.length + '</span></button>' +
-        '<button data-act="tab" data-tab="qna" class="' + (S.tab === 'qna' ? 'on' : '') + '">💬 질문 남기기' + (qWaiting ? '<span class="n">' + qWaiting + '</span>' : '') + '</button>' +
-      '</div>' + tabPane +
+      tabHtml + tabPane +
       '<div class="stamp">디알레고매쓰랩 오답노트 트래커</div>' +
     '</div>';
   }
@@ -862,6 +1024,278 @@
         '<div class="note" style="line-height:1.5">' + note + '</div>' +
         '<button class="btn gold" data-act="submit"' + btnDis + '>' + btnTxt + '</button>' +
       '</div>';
+  }
+
+  /* ─────────────── 자동채점: 답안 입력 · 수학 키패드 · 채점 결과 (v14) ─────────────── */
+  function autoKey(id) { return 'dil_auto_' + id + '_' + S.examId; }
+  function saveAuto() {
+    var id = (S.student || {}).id;
+    if (!id || !S.examId) return;
+    lsSet(autoKey(id), { answers: S.answers, essay: S.essay, result: S.gradeResult });
+  }
+  function qMeta(q) {
+    var qs = S.questions || [];
+    for (var i = 0; i < qs.length; i++) if (qs[i].q === q) return qs[i];
+    return { q: q, type: '', hasKey: false };
+  }
+  function gradableCount() {
+    var n = 0;
+    (S.questions || []).forEach(function (m) { if (m.hasKey) n++; });
+    return n;
+  }
+  function answeredCount() {
+    var n = 0;
+    for (var q = 1; q <= (S.exam ? S.exam.total : 0); q++) {
+      var m = qMeta(q);
+      if (!m.hasKey) continue;
+      if (m.type === '서술형') { n++; continue; }
+      if (String(S.answers[q] || '').trim()) n++;
+    }
+    return n;
+  }
+  function nextUnanswered(afterQ) {
+    var total = S.exam ? S.exam.total : 0;
+    var order = [];
+    for (var q = afterQ + 1; q <= total; q++) order.push(q);
+    for (var q2 = 1; q2 <= afterQ; q2++) order.push(q2);
+    for (var i = 0; i < order.length; i++) {
+      var m = qMeta(order[i]);
+      if (!m.hasKey || m.type === '서술형') continue;
+      if (!String(S.answers[order[i]] || '').trim()) return order[i];
+    }
+    return null;
+  }
+  function firstShortUnanswered() {
+    var total = S.exam ? S.exam.total : 0;
+    for (var q = 1; q <= total; q++) {
+      var m = qMeta(q);
+      if (m.hasKey && (m.type === '단답형' || m.type === '') && !String(S.answers[q] || '').trim()) return q;
+    }
+    return null;
+  }
+  function typeLabel(m) {
+    if (!m.hasKey) return '정답 없음 · 채점 제외';
+    return m.type || '단답형';
+  }
+  function fixAns(r) {
+    if (!r) return '';
+    return '<div class="fixans">정답: ' + esc(r.answer || '') + ' · 내 답: ' + (r.mine ? esc(r.mine) : '비움') + '</div>';
+  }
+
+  function autoRowHtml(q, res) {
+    var m = qMeta(q);
+    var mine = String(S.answers[q] || '');
+    var r = res ? (res.wrong || []).filter(function (w) { return w.q === q; })[0] : null;
+    var esm = res ? (res.essays || []).filter(function (e) { return e.q === q; })[0] : null;
+    var cls = 'aq';
+    if (!res && S.activeQ === q) cls += ' active';
+    if (res && m.hasKey) cls += (m.type === '서술형' ? (esm && esm.marked === '틀림' ? ' wrong' : ' right') : (r ? ' wrong' : ' right'));
+    var mk = '';
+    if (res && m.hasKey) mk = (cls.indexOf(' wrong') >= 0) ? '<div class="mk">✗</div>' : '<div class="mk">✓</div>';
+
+    if (!m.hasKey) {
+      return '<div class="aq" style="opacity:.75;cursor:default"><div class="head"><div class="num">' + q + '</div>' +
+        '<div class="mid"><div class="ty">' + typeLabel(m) + '</div><div class="av ph">선생님이 정답을 아직 넣지 않았어요</div></div></div></div>';
+    }
+
+    if (m.type === '객관식') {
+      if (res) {
+        return '<div class="' + cls + '" style="cursor:default"><div class="head"><div class="num">' + q + '</div>' +
+          '<div class="mid"><div class="ty">객관식</div><div class="av">' + (mine ? esc(mine) + '번' : '답 없음') + '</div></div>' + mk + '</div>' +
+          fixAns(r) + '</div>';
+      }
+      var btns = '';
+      for (var i = 1; i <= 5; i++) {
+        btns += '<button data-act="mc" data-q="' + q + '" data-v="' + i + '" class="' + (String(mine) === String(i) ? 'on' : '') + '">' + i + '</button>';
+      }
+      return '<div class="' + cls + '" style="cursor:default"><div class="head"><div class="num">' + q + '</div>' +
+        '<div class="mid"><div class="ty">객관식</div><div class="av' + (mine ? '' : ' ph">번호를 고르세요') + (mine ? '">' + esc(mine) + '번' : '') + '</div></div>' + mk + '</div>' +
+        '<div class="mcrow">' + btns + '</div>' + fixAns(r) + '</div>';
+    }
+
+    if (m.type === '서술형') {
+      var cur = esm ? esm.marked : (S.essay[q] || '맞음');
+      if (res) {
+        return '<div class="' + cls + '" style="cursor:default"><div class="head"><div class="num">' + q + '</div>' +
+          '<div class="mid"><div class="ty">서술형 · 스스로 채점</div><div class="av">' + esc(cur) + '</div></div>' + mk + '</div></div>';
+      }
+      var eb = '<div class="esrow">' +
+        '<button data-act="essay" data-q="' + q + '" data-v="맞음" class="' + (cur === '맞음' ? 'on y' : '') + '">맞게 썼어요</button>' +
+        '<button data-act="essay" data-q="' + q + '" data-v="틀림" class="' + (cur === '틀림' ? 'on n' : '') + '">못 썼어요</button>' +
+        '</div>';
+      return '<div class="' + cls + '" style="cursor:default"><div class="head"><div class="num">' + q + '</div>' +
+        '<div class="mid"><div class="ty">서술형 · 스스로 채점</div><div class="av' + (esm ? '' : ' ph') + '">' +
+        (esm ? '스스로 채점: ' + esc(cur) : '맞게 썼으면 그대로, 못 썼으면 아래를 눌러 주세요') + '</div></div>' + mk + '</div>' + eb + '</div>';
+    }
+
+    return '<div class="' + cls + '" data-act="autoSel" data-q="' + q + '"><div class="head"><div class="num">' + q + '</div>' +
+      '<div class="mid"><div class="ty">단답형' + (S.activeQ === q && !res ? ' · 입력중' : '') + '</div>' +
+      '<div class="av' + (mine ? '' : ' ph') + '" id="ans-' + q + '">' + (mine ? esc(mine) : '눌러서 답 입력') + '</div></div>' + mk + '</div>' + fixAns(r) + '</div>';
+  }
+
+  function gradeCard(res) {
+    var pctv = res.graded ? Math.round(res.correct / res.graded * 100) : 0;
+    return '<div class="scorecard">' +
+      '<div class="row1"><div class="big">' + res.correct + '</div><div class="of">/ ' + res.graded + '</div>' +
+      '<div class="rl">' + esc(res.at || '') + '<br>' + pctv + '%</div></div>' +
+      '<div class="msg">' + (res.wrongCount
+        ? '틀린 <b>' + res.wrongCount + '문항</b>을 오답노트에 자동으로 저장했어요. <b>2차 시도 체크</b>에서 다시 풀고 해결 표시해 주세요.'
+        : '모든 문항을 맞혔어요! <b>만점</b>으로 기록했습니다.') +
+        (res.unchecked && res.unchecked.length ? '<br>정답이 없는 ' + res.unchecked.length + '문항은 채점에서 뺐어요.' : '') +
+        '</div></div>';
+  }
+
+  function keypadHtml() {
+    var q = S.activeQ;
+    if (!q) return '';
+    var m = qMeta(q);
+    if (m.type === '객관식' || m.type === '서술형' || !m.hasKey) return '';
+    var cur = String(S.answers[q] || '');
+    var keys = [
+      ['7', ''], ['8', ''], ['9', ''], ['⌫', 'kdel fn'],
+      ['4', ''], ['5', ''], ['6', ''], ['초기화', 'kclear fn'],
+      ['1', ''], ['2', ''], ['3', ''], ['/', 'fn'],
+      ['0', ''], ['.', ''], ['-', 'fn'], ['+', 'fn'],
+      ['√', 'fn'], ['π', 'fn'], ['(', 'fn'], [')', 'fn'],
+      [',', 'fn']
+    ];
+    var html = keys.map(function (k) {
+      var cls = k[1] ? k[1] : '';
+      var actName = cls.indexOf('kdel') >= 0 ? 'kdel' : (cls.indexOf('kclear') >= 0 ? 'kclear' : 'kkey');
+      return '<button class="' + cls + '" data-act="' + actName + '"' + (actName === 'kkey' ? ' data-k="' + esc(k[0]) + '"' : '') + '>' + esc(k[0]) + '</button>';
+    }).join('');
+    html += '<button class="next span3" data-act="knext">다음 문항 ▶</button>';
+    return '<div class="kpad"><div class="kp">' +
+      '<div class="ktop">' +
+        '<div class="kq">' + q + '번</div>' +
+        '<div class="expr" id="kp-expr">' + (cur ? esc(cur) : '<em>답을 입력하세요</em>') + '</div>' +
+        '<button class="kclose" data-act="kpClose">×</button>' +
+      '</div>' +
+      '<div class="keys">' + html + '</div>' +
+    '</div></div>';
+  }
+
+  function paneAuto(total, recs) {
+    var res = S.gradeResult;
+    var rows = '';
+    for (var q = 1; q <= total; q++) rows += autoRowHtml(q, res);
+    var done = answeredCount(), grad = gradableCount();
+    var bar;
+    if (res) {
+      bar = '<div class="submitbar">' +
+        '<button class="btn line" data-act="autoEdit" style="margin-bottom:8px">답안 고쳐서 다시 채점</button>' +
+        '<button class="btn gold" data-act="tab" data-tab="check">2차 시도 체크로 (틀린 ' + res.wrongCount + '문항)</button>' +
+        '</div>';
+    } else {
+      bar = '<div class="submitbar"><div class="note">비워 둔 문항은 틀린 것으로 채점됩니다. 서술형은 스스로 고른 대로 반영됩니다.</div>' +
+        '<button class="btn gold" data-act="gradeSubmit"' + (grad ? '' : ' disabled') + '>채점하기 (' + done + '/' + grad + ')</button></div>';
+    }
+    return (res ? gradeCard(res) : '') +
+      '<div class="sechead"><h2>' + (res ? '문항별 결과' : '문항별 답안') + '</h2>' +
+      '<span class="cnt"' + (res ? '' : ' id="auto-prog"') + '>' + (res ? '맞음 ' + res.correct + ' · 틀림 ' + res.wrongCount : done + '/' + grad + ' 입력') + '</span></div>' +
+      (res ? '' : '<div class="autohint">객관식은 <b>번호</b>를 누르고, 단답형은 문제를 누른 뒤 <b>아래 수학 키패드</b>로 입력하세요. 서술형은 스스로 <b>맞게 썼어요 / 못 썼어요</b>를 골라 주세요.</div>') +
+      '<div class="aqlist">' + rows + '</div>' + bar +
+      (res ? '' : keypadHtml());
+  }
+
+  function focusActiveRow() {
+    var q = S.activeQ;
+    if (!q) return;
+    setTimeout(function () {
+      var el = document.querySelector('[data-act="autoSel"][data-q="' + q + '"]');
+      if (!el) return;
+      var r = el.getBoundingClientRect();
+      var limit = (window.innerHeight || 800) - 380;   // 키패드가 가리는 높이
+      if (r.bottom > limit) window.scrollBy(0, r.bottom - limit + 12);
+      else if (r.top < 64) window.scrollBy(0, r.top - 80);
+    }, 0);
+  }
+  function selectQ(q) {
+    var m = qMeta(q);
+    if (m.type !== '단답형' && m.type !== '') return;
+    S.activeQ = q;
+    render();
+    focusActiveRow();
+  }
+  function keyInput(k) {
+    var q = S.activeQ;
+    if (!q) return;
+    var cur = String(S.answers[q] || '');
+    if (k === '⌫') cur = cur.slice(0, -1);
+    else if (cur.length >= 40) { toast('답은 40자까지 입력할 수 있어요.'); return; }
+    else cur += k;
+    S.answers[q] = cur;
+    saveAuto();
+    syncAnswerUi();
+  }
+  function syncAnswerUi() {
+    var q = S.activeQ;
+    if (!q) return;
+    var val = String(S.answers[q] || '');
+    var el = document.getElementById('ans-' + q);
+    if (el) {
+      el.textContent = val || '눌러서 답 입력';
+      el.className = 'av' + (val ? '' : ' ph');
+    }
+    var ex = document.getElementById('kp-expr');
+    if (ex) ex.innerHTML = val ? esc(val) : '<em>답을 입력하세요</em>';
+    var pr = document.getElementById('auto-prog');
+    if (pr) pr.textContent = answeredCount() + '/' + gradableCount() + ' 입력';
+  }
+  function chooseMC(q, v) {
+    S.answers[q] = String(v);
+    saveAuto();
+    var nx = nextUnanswered(q);
+    S.activeQ = (nx && (qMeta(nx).type === '단답형' || qMeta(nx).type === '')) ? nx : null;
+    render();
+    focusActiveRow();
+    if (!nx) toast('모든 문항에 답했어요. 채점하기를 눌러 주세요.');
+  }
+  function markEssay(q, v) {
+    S.essay[q] = v;
+    saveAuto();
+    render();
+  }
+  function autoEdit() {
+    S.gradeResult = null;
+    saveAuto();
+    render();
+  }
+  function submitGrade() {
+    if (!S.exam || S.submitting) return;
+    var grad = gradableCount();
+    if (!grad) { toast('정답지가 없어 채점할 수 없어요. 선생님께 말씀해 주세요.'); return; }
+    var blanks = [];
+    for (var q = 1; q <= S.exam.total; q++) {
+      var m = qMeta(q);
+      if (!m.hasKey || m.type === '서술형') continue;
+      if (!String(S.answers[q] || '').trim()) blanks.push(q);
+    }
+    if (blanks.length) {
+      var ask = blanks.length + '문항이 비어 있어요.\n비운 문항(' + blanks.slice(0, 8).join(', ') +
+        (blanks.length > 8 ? ' …' : '') + ')은 틀린 것으로 채점됩니다.\n지금 채점할까요?';
+      if (window.confirm && !window.confirm(ask)) return;
+    }
+    S.submitting = true;
+    busy(true);
+    call('apiGradeExam', [S.token, S.examId, JSON.stringify(S.answers), JSON.stringify(S.essay)]).then(function (res) {
+      busy(false);
+      S.submitting = false;
+      if (!res.ok) { toast(res.message || '채점하지 못했어요.'); return; }
+      S.gradeResult = res.result;
+      S.records = res.records || [];
+      S.perfect = !!res.perfect;
+      S.perfectAt = res.perfectAt || '';
+      S.activeQ = null;
+      saveAuto();
+      render();
+      toast(res.message || '채점했어요.');
+      try { window.scrollTo(0, 0); } catch (e) {}
+    }).catch(function () {
+      busy(false);
+      S.submitting = false;
+      toast('채점하지 못했어요. 다시 시도해 주세요.');
+    });
   }
 
   function paneCheck(recs) {
@@ -1006,7 +1440,7 @@
     var d = S.admin;
     var opts = S.adminExams.map(function (e) {
       return '<option value="' + esc(e.id) + '"' + (e.id === S.adminExamId ? ' selected' : '') + '>' +
-        esc(e.name) + ' · ' + e.total + '문항' + (e.active ? '' : ' (마감)') + '</option>';
+        esc(e.name) + ' · ' + e.total + '문항' + (e.mode === '자동채점' ? ' · 자동채점' : '') + (e.active ? '' : ' (마감)') + '</option>';
     }).join('');
     var body = d
       ? adminBody(d)
@@ -1022,6 +1456,7 @@
     '<div class="body">' +
       '<div class="examrow"><div class="sel"><select id="sel-aexam">' + opts + '</select><span class="caret">▼</span></div>' + toggle + '</div>' +
       qnaAdminPanel() +
+      answerKeyPanel() +
       body +
       studentAdminPanel() +
       pwAdminPanel() +
@@ -1030,8 +1465,12 @@
         '<div class="bd">' +
           '<div class="formrow"><input id="in-exname" class="input" type="text" placeholder="시험명 (예: 미송중25)" style="flex:1.4">' +
           '<input id="in-extotal" class="input" type="number" inputmode="numeric" placeholder="문항수" style="flex:1"></div>' +
+          '<div class="formrow"><select id="in-exmode" class="input" style="flex:1">' +
+            '<option value="오답체크">입력 방식: 오답체크 (지금까지 쓰던 방식)</option>' +
+            '<option value="자동채점">입력 방식: 자동채점 (답안 입력 → 바로 채점)</option>' +
+          '</select></div>' +
           '<button class="btn sm" data-act="addExam">시험 추가하기</button>' +
-          '<div class="note" style="margin-top:9px">추가하면 학생 화면 드롭다운과 시트 집계 행이 함께 생깁니다. 시트에 직접 적었다면 아래 <b>집계 동기화</b>를 한 번 눌러 주세요.</div>' +
+          '<div class="note" style="margin-top:9px">추가하면 학생 화면 드롭다운과 시트 집계 행이 함께 생깁니다. <b>자동채점</b>으로 열면 시험을 고른 뒤 <b>📝 정답지</b>를 꼭 넣어 주세요. 시트에 직접 적었다면 아래 <b>집계 동기화</b>를 한 번 눌러 주세요.</div>' +
           '<button class="btn sm line" data-act="syncAgg" style="margin-top:9px">집계 동기화</button>' +
         '</div>' +
       '</div>' +
@@ -1323,6 +1762,95 @@
       '</div>';
   }
 
+  /* ── 원장님: 📝 정답지 (자동채점) ── */
+  function answerKeyPanel() {
+    var cur = S.adminExams.filter(function (e) { return e.id === S.adminExamId; })[0];
+    if (!cur || cur.mode !== '자동채점') return '';
+    var k = (S.key && S.key.examId === cur.id) ? S.key : null;
+    if (!k) {
+      return '<div class="panel"><div class="hd"><h3>📝 정답지</h3><span class="x">불러오는 중…</span></div>' +
+        '<div class="bd"><button class="btn sm line" data-act="keyReload">정답지 다시 불러오기</button></div></div>';
+    }
+    var byQ = {};
+    (k.rows || []).forEach(function (r) { byQ[r.q] = r; });
+    var rows = '';
+    for (var q = 1; q <= cur.total; q++) {
+      var r = byQ[q] || { type: '단답형', answer: '', points: '' };
+      var opts = ['객관식', '단답형', '서술형'].map(function (t) {
+        return '<option value="' + t + '"' + (r.type === t ? ' selected' : '') + '>' + t + '</option>';
+      }).join('');
+      rows += '<div class="krow"><div class="kno">' + q + '</div>' +
+        '<select id="key-type-' + q + '">' + opts + '</select>' +
+        '<input id="key-ans-' + q + '" type="text" value="' + esc(r.answer || '') + '" placeholder="정답" autocomplete="off" autocapitalize="off" spellcheck="false">' +
+        '<input id="key-pts-' + q + '" type="text" value="' + esc(r.points || '') + '" placeholder="배점" autocomplete="off">' +
+        '</div>';
+    }
+    var filled = (k.rows || []).length;
+    return '<div class="panel">' +
+      '<div class="hd"><h3>📝 정답지</h3><span class="x">' + esc(cur.name) + ' · ' + filled + '/' + cur.total + '문항</span></div>' +
+      '<div class="bd">' +
+        '<div class="note" style="margin-bottom:9px">객관식은 <b>1~5</b>, 단답형은 <b>분수·루트·π</b> 그대로 적으면 됩니다. (예: <b>1/2</b>, <b>√2</b>, <b>2√3</b>, <b>-3/4</b>, <b>3π</b>) 채점할 때 <b>2/4 = 1/2 = 0.5</b>, <b>√12 = 2√3</b> 처럼 같은 값은 정답 처리됩니다.</div>' +
+        rows +
+        '<button class="btn sm" data-act="keySave" style="margin-top:8px">정답지 저장</button>' +
+        '<div class="krehead">빠른 입력 (텍스트 · CSV)</div>' +
+        '<textarea id="in-keytext" class="keybulk" placeholder="1, 객관식, 3&#10;2, 단답형, 1/2&#10;3, 단답형, √2&#10;4, 서술형"></textarea>' +
+        '<div class="formrow" style="margin-top:8px">' +
+          '<select id="sel-keytype" class="input" style="flex:1"><option value="단답형">기본 유형: 단답형</option><option value="객관식">기본 유형: 객관식</option></select>' +
+          '<button class="btn sm" data-act="keyBulk" style="flex:1">텍스트로 일괄 저장</button>' +
+        '</div>' +
+        '<div class="note" style="margin-top:8px">한 줄 = 한 문항. 유형을 안 적은 줄은 위 기본 유형으로 저장됩니다. 답에 쉼표가 필요하면 <b>5, 단답형, 1, 2</b> 처럼 적으세요. 저장하면 그 시험의 기존 정답지를 통째로 바꿉니다.</div>' +
+      '</div></div>';
+  }
+
+  function loadAnswerKey() {
+    var cur = S.adminExams.filter(function (e) { return e.id === S.adminExamId; })[0];
+    if (!S.adminToken || !cur || cur.mode !== '자동채점') { S.key = null; return Promise.resolve(); }
+    return call('apiAnswerKey', [S.adminToken, cur.id]).then(function (res) {
+      S.key = (res && res.ok) ? { examId: cur.id, total: cur.total, rows: res.key || [], filled: res.filled || 0 } : null;
+      if (S.screen === 'admin') render();
+    }).catch(function () { S.key = null; });
+  }
+
+  function saveAnswerKey() {
+    var cur = S.adminExams.filter(function (e) { return e.id === S.adminExamId; })[0];
+    if (!cur) return;
+    var rows = [];
+    for (var q = 1; q <= cur.total; q++) {
+      var t = fieldVal('key-type-' + q) || '단답형';
+      var a = fieldVal('key-ans-' + q).trim();
+      var p = fieldVal('key-pts-' + q).trim();
+      if (!a && t !== '서술형') continue;
+      rows.push({ q: q, type: t, answer: a, points: p });
+    }
+    if (!rows.length) { toast('정답을 먼저 입력해 주세요.'); return; }
+    if (rows.length < cur.total && window.confirm &&
+        !window.confirm(rows.length + '문항만 저장합니다.\n나머지 ' + (cur.total - rows.length) + '문항은 채점에서 빠집니다.\n계속할까요?')) return;
+    busy(true);
+    call('apiSaveAnswerKey', [S.adminToken, cur.id, JSON.stringify(rows), '', '']).then(function (res) {
+      busy(false);
+      if (!res.ok) { toast(res.message || '저장하지 못했어요.'); return; }
+      S.key = { examId: cur.id, total: cur.total, rows: res.key || [], filled: res.filled || 0 };
+      render();
+      toast(res.message || '정답지를 저장했어요.');
+    }).catch(function () { busy(false); toast('저장하지 못했어요. 다시 시도해 주세요.'); });
+  }
+
+  function keyBulkSave() {
+    var cur = S.adminExams.filter(function (e) { return e.id === S.adminExamId; })[0];
+    if (!cur) return;
+    var text = fieldVal('in-keytext');
+    var def = fieldVal('sel-keytype') || '단답형';
+    if (!text.trim()) { toast('정답지를 붙여 넣어 주세요.'); return; }
+    busy(true);
+    call('apiSaveAnswerKey', [S.adminToken, cur.id, '', text, def]).then(function (res) {
+      busy(false);
+      if (!res.ok) { toast(res.message || '저장하지 못했어요.'); return; }
+      S.key = { examId: cur.id, total: cur.total, rows: res.key || [], filled: res.filled || 0 };
+      render();
+      toast(res.message || '정답지를 저장했어요.');
+    }).catch(function () { busy(false); toast('저장하지 못했어요. 다시 시도해 주세요.'); });
+  }
+
   function adminBody(d) {
     var s = d.summary;
     var maxQ = d.questions.length ? d.questions[0].wrong : 1;
@@ -1426,6 +1954,21 @@
       S.perfectAt = res.perfectAt || '';
       S.selected = {};
       S.confirmPerfect = false;
+      S.questions = res.questions || [];
+      if (res.exam && res.exam.mode === '자동채점') {
+        var savedAuto = lsGet(autoKey((S.student || {}).id)) || {};
+        S.answers = savedAuto.answers || {};
+        S.essay = savedAuto.essay || {};
+        S.gradeResult = savedAuto.result || null;
+        if (S.tab !== 'check' && S.tab !== 'qna') S.tab = 'auto';
+        S.activeQ = S.gradeResult ? null : firstShortUnanswered();
+      } else {
+        S.answers = {};
+        S.essay = {};
+        S.gradeResult = null;
+        S.activeQ = null;
+        if (S.tab === 'auto') S.tab = 'grid';
+      }
       S.screen = 'main';
       render();
     }).catch(function (e) {
@@ -1590,6 +2133,7 @@
   function loadAdmin() {
     loadAdminStudents();
     loadAdminQuestions();
+    loadAnswerKey();
     if (!S.adminExamId) { S.admin = null; render(); return; }
     busy(true);
     call('apiAdminOverview', [S.adminToken, S.adminExamId]).then(function (res) {
@@ -1668,9 +2212,10 @@
   function addExam() {
     var nm = (document.getElementById('in-exname') || {}).value || '';
     var nq = (document.getElementById('in-extotal') || {}).value || '';
+    var md = fieldVal('in-exmode') || '오답체크';
     if (!nm.trim()) { toast('시험명을 적어 주세요.'); return; }
     busy(true);
-    call('apiAddExam', [S.adminToken, nm, nq]).then(function (res) {
+    call('apiAddExam', [S.adminToken, nm, nq, md]).then(function (res) {
       busy(false);
       if (!res.ok) { toast(res.message || '추가하지 못했어요.'); return; }
       toast(res.exam.name + ' 시험을 열었어요.');
@@ -1812,6 +2357,7 @@
       S.student = null; S.token = null; S.records = []; S.exams = []; S.exam = null;
       S.selected = {}; S.tab = 'grid'; S.last4 = ''; S.name = ''; S.loginMsg = ''; S.candidates = null;
       S.pwOpen = false; S.pwMsg = '';
+      S.questions = []; S.answers = {}; S.essay = {}; S.activeQ = null; S.gradeResult = null; S.key = null;
       window.__demoLogged = false;
       S.screen = 'login'; render();
     }
@@ -1822,6 +2368,20 @@
       if (S.tab === 'qna') loadMyQuestions();
     }
     else if (act === 'pickq') { toggleQ(Number(t.getAttribute('data-q'))); }
+    else if (act === 'autoSel') { selectQ(Number(t.getAttribute('data-q'))); }
+    else if (act === 'mc') { chooseMC(Number(t.getAttribute('data-q')), t.getAttribute('data-v')); }
+    else if (act === 'essay') { markEssay(Number(t.getAttribute('data-q')), t.getAttribute('data-v')); }
+    else if (act === 'kkey') { keyInput(t.getAttribute('data-k') || ''); }
+    else if (act === 'kdel') { keyInput('⌫'); }
+    else if (act === 'kclear') { if (S.activeQ) { S.answers[S.activeQ] = ''; saveAuto(); syncAnswerUi(); } }
+    else if (act === 'knext') {
+      var nxq = nextUnanswered(S.activeQ || 0);
+      if (nxq && (qMeta(nxq).type === '단답형' || qMeta(nxq).type === '')) { S.activeQ = nxq; render(); focusActiveRow(); }
+      else { S.activeQ = null; render(); toast('더 입력할 문항이 없어요. 채점하기를 눌러 주세요.'); }
+    }
+    else if (act === 'kpClose') { S.activeQ = null; render(); }
+    else if (act === 'gradeSubmit') { submitGrade(); }
+    else if (act === 'autoEdit') { autoEdit(); }
     else if (act === 'submit') { submitWrongs(); }
     else if (act === 'mark') { markStatus(Number(t.getAttribute('data-q')), t.getAttribute('data-st')); }
     else if (act === 'adminOpen') { openAdmin(); }
@@ -1843,6 +2403,9 @@
         Number(t.getAttribute('data-wrong') || 0), t.getAttribute('data-perfect') === '1');
     }
     else if (act === 'addExam') { addExam(); }
+    else if (act === 'keySave') { saveAnswerKey(); }
+    else if (act === 'keyBulk') { keyBulkSave(); }
+    else if (act === 'keyReload') { S.key = null; render(); loadAnswerKey(); }
     else if (act === 'toggleExam') { toggleExam(); }
     else if (act === 'syncAgg') { syncAgg(); }
     else if (act === 'ask') { askQuestion(); }
@@ -1929,7 +2492,7 @@
       if (view === 'admin') {
         window.__demoLogged = true;
         S.adminToken = 'demo:admin';
-        S.adminExams = demo.exams.map(function (e) { return { id: e.id, name: e.name, total: e.total, active: e.active, date: e.date }; });
+        S.adminExams = demo.exams.map(function (e) { return { id: e.id, name: e.name, total: e.total, active: e.active, mode: e.mode, date: e.date }; });
         S.adminExamId = S.adminExams[0].id;
         S.screen = 'admin';
         loadAdmin();
