@@ -1065,6 +1065,18 @@
     }
     return null;
   }
+  function nextShortUnanswered(afterQ) {
+    var total = S.exam ? S.exam.total : 0;
+    var order = [];
+    for (var q = afterQ + 1; q <= total; q++) order.push(q);
+    for (var q2 = 1; q2 <= afterQ; q2++) order.push(q2);
+    for (var i = 0; i < order.length; i++) {
+      var m = qMeta(order[i]);
+      if (!m.hasKey || (m.type !== '단답형' && m.type !== '')) continue;
+      if (!String(S.answers[order[i]] || '').trim()) return order[i];
+    }
+    return null;
+  }
   function firstShortUnanswered() {
     var total = S.exam ? S.exam.total : 0;
     for (var q = 1; q <= total; q++) {
@@ -2375,9 +2387,9 @@
     else if (act === 'kdel') { keyInput('⌫'); }
     else if (act === 'kclear') { if (S.activeQ) { S.answers[S.activeQ] = ''; saveAuto(); syncAnswerUi(); } }
     else if (act === 'knext') {
-      var nxq = nextUnanswered(S.activeQ || 0);
-      if (nxq && (qMeta(nxq).type === '단답형' || qMeta(nxq).type === '')) { S.activeQ = nxq; render(); focusActiveRow(); }
-      else { S.activeQ = null; render(); toast('더 입력할 문항이 없어요. 채점하기를 눌러 주세요.'); }
+      var nxq = nextShortUnanswered(S.activeQ || 0);
+      if (nxq) { S.activeQ = nxq; render(); focusActiveRow(); }
+      else { S.activeQ = null; render(); toast('단답형은 다 입력했어요. 채점하기를 눌러 주세요.'); }
     }
     else if (act === 'kpClose') { S.activeQ = null; render(); }
     else if (act === 'gradeSubmit') { submitGrade(); }
