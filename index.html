@@ -570,6 +570,8 @@
     apiChangePassword:{action: 'changePassword', params: ['token', 'current', 'next'] },
     apiResetPassword:{ action: 'resetPassword', params: ['token', 'student'] },
     apiAdminStudents:{ action: 'adminStudents', params: ['token'] },
+    apiAddStudent:   { action: 'addStudent',  params: ['token', 'name', 'grade', 'team', 'studentPhone', 'momPhone', 'school'] },
+    apiUpdateStudentTeam:{ action: 'updateStudentTeam', params: ['token', 'student', 'team'] },
     apiAddQuestion:  { action: 'addQuestion',   params: ['token', 'subject', 'content'] },
     apiMyQuestions:  { action: 'myQuestions',   params: ['token'] },
     apiAdminQuestions:{ action: 'adminQuestions', params: ['token', 'grade', 'student', 'status'] },
@@ -943,6 +945,7 @@
       '<div class="examrow"><div class="sel"><select id="sel-aexam">' + opts + '</select><span class="caret">▼</span></div>' + toggle + '</div>' +
       qnaAdminPanel() +
       body +
+      studentAdminPanel() +
       pwAdminPanel() +
       '<div class="panel">' +
         '<div class="hd"><h3>새 시험 열기</h3><span class="x">시험 목록에 추가</span></div>' +
@@ -956,6 +959,134 @@
       '</div>' +
       '<div class="stamp">디알레고매쓰랩 · 원장님 전용</div>' +
     '</div>';
+  }
+
+  /* ── 원장님: 🧑‍🎓 새 학생 등록 · 반/팀 변경 ── */
+  var GRADES = ['초6', '중1', '중2', '중3', '고1', '고2', '고3'];
+
+  function teamList() {
+    var seen = {}, out = [];
+    (S.adminStudents || []).forEach(function (s) {
+      var t = String(s.team || '').trim();
+      if (!t || seen[t]) return;
+      seen[t] = 1;
+      out.push(t);
+    });
+    out.sort();
+    return out;
+  }
+
+  function teamOptionsHtml() {
+    return teamList().map(function (t) {
+      return '<option value="' + esc(t) + '">' + esc(t) + '</option>';
+    }).join('');
+  }
+
+  /** 반/팀 고르기: 목록에서 고르거나 '__custom__'이면 직접 입력칸 값을 쓴다. */
+  function pickedTeam(selId, inputId) {
+    var sel = document.getElementById(selId);
+    var v = sel ? String(sel.value || '') : '';
+    if (v === '__custom__') return fieldVal(inputId).trim();
+    return v.trim();
+  }
+
+  function showTeamInput(selId, inputId) {
+    var sel = document.getElementById(selId);
+    var inp = document.getElementById(inputId);
+    if (!sel || !inp) return;
+    var custom = sel.value === '__custom__';
+    inp.style.display = custom ? 'block' : 'none';
+    if (custom) { try { inp.focus(); } catch (e) {} }
+  }
+
+  function studentAdminPanel() {
+    var list = S.adminStudents || [];
+    var gradeOpts = GRADES.map(function (g) { return '<option value="' + g + '">' + g + '</option>'; }).join('');
+    var teamOpts = teamOptionsHtml();
+    var studOpts = list.map(function (s) {
+      return '<option value="' + esc(s.id) + '">' + esc(s.name) + ' (' + esc(s.grade) + (s.team ? ' · ' + esc(s.team) : '') + ')</option>';
+    }).join('');
+    return '' +
+      '<div class="panel">' +
+        '<div class="hd"><h3>🧑‍🎓 새 학생 등록</h3><span class="x">명부 ' + list.length + '명</span></div>' +
+        '<div class="bd">' +
+          '<div class="formrow">' +
+            '<input id="in-stdname" class="input" type="text" placeholder="학생 이름" style="flex:1.15">' +
+            '<div class="sel" style="flex:1"><select id="sel-stdgrade">' + gradeOpts + '</select><span class="caret">▼</span></div>' +
+          '</div>' +
+          '<div class="sel" style="margin-bottom:9px"><select id="sel-stdteam">' +
+            '<option value="">반/팀 고르기 (나중에 정해도 됨)</option>' + teamOpts +
+            '<option value="__custom__">✏️ 직접 입력</option>' +
+          '</select><span class="caret">▼</span></div>' +
+          '<input id="in-stdteam" class="input" type="text" placeholder="새 반/팀 이름 (예: 화목7시)" style="margin-bottom:9px;display:none">' +
+          '<div class="formrow">' +
+            '<input id="in-stdphone" class="input" type="tel" inputmode="tel" placeholder="학생 전화번호">' +
+            '<input id="in-stdmom" class="input" type="tel" inputmode="tel" placeholder="어머님 전화번호">' +
+          '</div>' +
+          '<input id="in-stdschool" class="input" type="text" placeholder="학교 (선택)" style="margin-bottom:10px">' +
+          '<button class="btn sm" data-act="addStudent">학생 추가하기</button>' +
+          '<div class="note" style="margin-top:9px">학생ID는 <b>S042</b>처럼 자동으로 붙고, 로그인 비밀번호는 <b>학생 번호 뒤 4자리</b>(없으면 어머님 번호 뒤 4자리)가 됩니다. 번호는 한 칸만 넣어도 됩니다.</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="panel">' +
+        '<div class="hd"><h3>🔀 반/팀 변경</h3><span class="x">' + teamList().length + '개 반</span></div>' +
+        '<div class="bd">' +
+          '<div class="sel" style="margin-bottom:9px"><select id="sel-mvstudent">' + studOpts + '</select><span class="caret">▼</span></div>' +
+          '<div class="note" id="mv-current" style="margin:-2px 2px 9px">지금 반/팀: —</div>' +
+          '<div class="sel" style="margin-bottom:9px"><select id="sel-mvteam">' +
+            '<option value="">바꿀 반/팀 고르기</option>' + teamOpts +
+            '<option value="__custom__">✏️ 직접 입력 (새 반 만들기)</option>' +
+          '</select><span class="caret">▼</span></div>' +
+          '<input id="in-mvteam" class="input" type="text" placeholder="새 반/팀 이름" style="margin-bottom:10px;display:none">' +
+          '<button class="btn sm gold" data-act="moveTeam">반 변경</button>' +
+          '<div class="note" style="margin-top:9px">목록에 없는 반은 <b>✏️ 직접 입력</b>으로 새로 만들어 넣을 수 있어요. 바꾸면 학생 로그인·숙제·질문에도 바로 반영됩니다.</div>' +
+        '</div>' +
+      '</div>';
+  }
+
+  function currentTeamOf(id) {
+    var hit = (S.adminStudents || []).filter(function (s) { return s.id === id; })[0];
+    if (!hit) return '—';
+    return (String(hit.team || '').trim() || '반 없음') + (hit.grade ? ' · ' + hit.grade : '');
+  }
+
+  function addStudent() {
+    var nm = fieldVal('in-stdname').trim();
+    if (!nm) { toast('학생 이름을 적어 주세요.'); return; }
+    var grade = fieldVal('sel-stdgrade');
+    var team = pickedTeam('sel-stdteam', 'in-stdteam');
+    var sp = fieldVal('in-stdphone').trim();
+    var mp = fieldVal('in-stdmom').trim();
+    var school = fieldVal('in-stdschool').trim();
+    if (!sp.replace(/[^0-9]/g, '') && !mp.replace(/[^0-9]/g, '')) {
+      toast('학생 또는 어머님 전화번호를 넣어 주세요.');
+      return;
+    }
+    busy(true);
+    call('apiAddStudent', [S.adminToken, nm, grade, team, sp, mp, school]).then(function (res) {
+      busy(false);
+      if (!res.ok) { toast(res.message || '등록하지 못했어요.'); return; }
+      var st = res.student || {};
+      toast((st.name || nm) + ' 학생을 ' + (st.id || '') + '로 등록했어요. (로그인 뒤 ' + (st.last4 || '') + ')');
+      loadAdminStudents();
+    }).catch(function () { busy(false); toast('등록하지 못했어요. 다시 시도해 주세요.'); });
+  }
+
+  function moveTeam() {
+    var sid = fieldVal('sel-mvstudent');
+    if (!sid) { toast('학생을 골라 주세요.'); return; }
+    var team = pickedTeam('sel-mvteam', 'in-mvteam');
+    if (!team) { toast('바꿀 반/팀을 고르거나 직접 입력해 주세요.'); return; }
+    var cur = (S.adminStudents || []).filter(function (s) { return s.id === sid; })[0] || {};
+    if (String(cur.team || '').trim() === team) { toast(cur.name + ' 학생은 이미 ' + team + ' 이에요.'); return; }
+    busy(true);
+    call('apiUpdateStudentTeam', [S.adminToken, sid, team]).then(function (res) {
+      busy(false);
+      if (!res.ok) { toast(res.message || '바꾸지 못했어요.'); return; }
+      var st = res.student || {};
+      toast((st.name || sid) + ' 반을 ' + (res.before || '없음') + ' → ' + team + ' 으로 바꿨어요.');
+      loadAdminStudents();
+    }).catch(function () { busy(false); toast('바꾸지 못했어요. 다시 시도해 주세요.'); });
   }
 
   /* ── 원장님: 학생 비밀번호 관리 ── */
@@ -1521,6 +1652,8 @@
     }
     else if (act === 'pwSave') { savePassword(); }
     else if (act === 'pwReset') { resetStudentPw(t.getAttribute('data-id'), t.getAttribute('data-name')); }
+    else if (act === 'addStudent') { addStudent(); }
+    else if (act === 'moveTeam') { moveTeam(); }
     else if (act === 'addExam') { addExam(); }
     else if (act === 'toggleExam') { toggleExam(); }
     else if (act === 'syncAgg') { syncAgg(); }
@@ -1544,6 +1677,20 @@
       pickQuestionStudent(ev.target.value);
     } else if (ev.target && ev.target.id === 'chk-qpending') {
       togglePendingOnly(ev.target.checked);
+    } else if (ev.target && ev.target.id === 'sel-stdteam') {
+      showTeamInput('sel-stdteam', 'in-stdteam');
+    } else if (ev.target && ev.target.id === 'sel-mvteam') {
+      showTeamInput('sel-mvteam', 'in-mvteam');
+    } else if (ev.target && ev.target.id === 'sel-mvstudent') {
+      var curEl = document.getElementById('mv-current');
+      if (curEl) curEl.textContent = '지금 반/팀: ' + currentTeamOf(ev.target.value);
+      var tsel = document.getElementById('sel-mvteam');
+      var st = (S.adminStudents || []).filter(function (s) { return s.id === ev.target.value; })[0];
+      if (tsel && st && st.team) {
+        var has = false;
+        for (var oi = 0; oi < tsel.options.length; oi++) { if (tsel.options[oi].value === st.team) has = true; }
+        if (has) tsel.value = st.team;
+      }
     }
   });
 
