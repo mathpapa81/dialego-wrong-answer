@@ -146,6 +146,7 @@
   .legend i.n{background:#fff;border:1px solid var(--line)}
 
   .submitbar{position:sticky;bottom:0;padding:12px 0 2px;background:linear-gradient(180deg,rgba(244,241,233,.92),var(--bg) 38%);margin-top:16px}
+  .body.kopen .submitbar{display:none}
   .submitbar .note{text-align:center;font-size:12px;color:var(--muted);margin-bottom:8px}
 
   /* 2차 카드 */
@@ -291,6 +292,7 @@
   .kpad .keys button.span3{grid-column:span 3}
   .kpad .keys button.next{background:linear-gradient(180deg,#1B3057,#0F1B33);color:var(--gold-l);border-color:#0F1B33;font-size:14px}
   .kpad .ktop .kclose{background:#fff;border:1.5px solid var(--line);border-radius:9px;width:32px;height:34px;font-size:15px;font-weight:900;color:#6C7280;cursor:pointer;font-family:inherit}
+  .kpad .ktop .kgo{background:linear-gradient(180deg,#EBC979,#D2A856);color:#20180A;border:none;border-radius:9px;padding:0 12px;height:34px;font-size:12.5px;font-weight:900;font-family:inherit;cursor:pointer;white-space:nowrap}
   .scorecard{background:linear-gradient(160deg,#14243F,#0F1B33);border-radius:18px;padding:16px 16px;color:#fff;margin-bottom:13px;box-shadow:0 10px 24px rgba(15,27,51,.22)}
   .scorecard .row1{display:flex;align-items:flex-end;gap:6px}
   .scorecard .big{font-size:38px;font-weight:900;color:var(--gold-l);letter-spacing:-1.5px;line-height:1}
@@ -1149,7 +1151,7 @@
     var pctv = res.graded ? Math.round(res.correct / res.graded * 100) : 0;
     return '<div class="scorecard">' +
       '<div class="row1"><div class="big">' + res.correct + '</div><div class="of">/ ' + res.graded + '</div>' +
-      '<div class="rl">' + esc(res.at || '') + '<br>' + pctv + '%</div></div>' +
+      '<div class="rl">' + (pctv ? pctv + '%' : '') + '<br>' + esc(res.at || '') + '</div></div>' +
       '<div class="msg">' + (res.wrongCount
         ? '틀린 <b>' + res.wrongCount + '문항</b>을 오답노트에 자동으로 저장했어요. <b>2차 시도 체크</b>에서 다시 풀고 해결 표시해 주세요.'
         : '모든 문항을 맞혔어요! <b>만점</b>으로 기록했습니다.') +
@@ -1181,6 +1183,7 @@
       '<div class="ktop">' +
         '<div class="kq">' + q + '번</div>' +
         '<div class="expr" id="kp-expr">' + (cur ? esc(cur) : '<em>답을 입력하세요</em>') + '</div>' +
+        '<button class="kgo" data-act="gradeSubmit">채점</button>' +
         '<button class="kclose" data-act="kpClose">×</button>' +
       '</div>' +
       '<div class="keys">' + html + '</div>' +
