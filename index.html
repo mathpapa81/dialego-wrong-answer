@@ -94,11 +94,15 @@
   .mrow{display:flex;gap:8px;margin-top:8px}
   .mrow .btn{padding:13px 10px;font-size:15px}
   .pwtbl td.nm{text-align:left;padding-left:15px}
-  .pwtbl .btnreset{
+  .pwtbl .btnreset, table.t .btnreset{
     border-radius:9px;padding:6px 11px;font-size:11.5px;font-weight:800;font-family:inherit;cursor:pointer;
     border:1.5px solid #F2C9C5;background:var(--badbg);color:var(--bad);white-space:nowrap;
   }
   .pwtbl .btnreset[disabled]{opacity:.35;border-color:var(--line);background:#F4F1EA;color:#A9A498;cursor:default}
+  .dellabel{display:flex;align-items:flex-start;gap:9px;margin:2px 2px 11px;cursor:pointer;line-height:1.45}
+  .dellabel input{margin-top:2px;width:17px;height:17px;flex:0 0 auto;accent-color:#9C2B24}
+  .dellabel span{font-size:12.5px;font-weight:700;color:#6C7280}
+  .dellabel b{color:var(--bad)}
   .pill.set{background:var(--okbg);color:var(--ok)}
 
   /* ── 메인 ── */
@@ -526,6 +530,32 @@
         return { id: s.id, name: s.name, grade: s.grade, team: s.team, last4: s.last4, hasPw: !!s.pw };
       }) };
     },
+    apiDeleteExamStudent: function (token, exam, sid) {
+      var d = demoInit();
+      var before = d.recs.length;
+      d.recs = d.recs.filter(function (r) { return r.sid !== sid; });
+      d.perfects = (d.perfects || []).filter(function (p) { return p.sid !== sid; });
+      var s = demoStudent(sid) || {};
+      return { ok: true, deleted: { wrong: before - d.recs.length, perfect: 0 }, message: (s.name || sid) + ' 학생 기록을 지웠어요.' };
+    },
+    apiDeleteStudent: function (token, sid, records) {
+      var d = demoInit();
+      var i = -1;
+      DEMO_STUDENTS.forEach(function (s, k) { if (s.id === sid) i = k; });
+      if (i < 0) return { ok: false, code: 'no_student', message: '학생을 찾을 수 없습니다.' };
+      var who = DEMO_STUDENTS[i];
+      var dw = 0, dq = 0;
+      if (records) {
+        var before = d.recs.length;
+        d.recs = d.recs.filter(function (r) { return r.sid !== sid; });
+        dw = before - d.recs.length;
+        var bold = DEMO_QUESTIONS.length;
+        for (var k = DEMO_QUESTIONS.length - 1; k >= 0; k--) if (DEMO_QUESTIONS[k].studentId === sid) DEMO_QUESTIONS.splice(k, 1);
+        dq = bold - DEMO_QUESTIONS.length;
+      }
+      DEMO_STUDENTS.splice(i, 1);
+      return { ok: true, student: who, deleted: { roster: 1, wrong: dw, perfect: 0, questions: dq }, message: who.name + ' 학생을 명부에서 지웠어요.' };
+    },
     apiAddQuestion: function (token, subject, content) {
       var sid = String(token || '').replace('demo:', '');
       var s = demoStudent(sid) || { id: sid, name: '테스트', grade: '중3', team: '' };
@@ -592,6 +622,8 @@
     apiAdminStudents:{ action: 'adminStudents', params: ['token'] },
     apiAddStudent:   { action: 'addStudent',  params: ['token', 'name', 'grade', 'team', 'studentPhone', 'momPhone', 'school'] },
     apiUpdateStudentTeam:{ action: 'updateStudentTeam', params: ['token', 'student', 'team'] },
+    apiDeleteStudent:{ action: 'deleteStudent', params: ['token', 'student', 'records'] },
+    apiDeleteExamStudent:{ action: 'deleteExamStudent', params: ['token', 'exam', 'student'] },
     apiAddQuestion:  { action: 'addQuestion',   params: ['token', 'subject', 'content'] },
     apiMyQuestions:  { action: 'myQuestions',   params: ['token'] },
     apiAdminQuestions:{ action: 'adminQuestions', params: ['token', 'grade', 'student', 'status'] },
@@ -1087,6 +1119,17 @@
           '<button class="btn sm gold" data-act="moveTeam">반 변경</button>' +
           '<div class="note" style="margin-top:9px">목록에 없는 반은 <b>✏️ 직접 입력</b>으로 새로 만들어 넣을 수 있어요. 바꾸면 학생 로그인·숙제·질문에도 바로 반영됩니다.</div>' +
         '</div>' +
+      '</div>' +
+      '<div class="panel">' +
+        '<div class="hd"><h3>🗑 학생 명부에서 삭제</h3><span class="x">퇴원 · 잘못 등록 정리</span></div>' +
+        '<div class="bd">' +
+          '<div class="sel" style="margin-bottom:9px"><select id="sel-delstudent">' + studOpts + '</select><span class="caret">▼</span></div>' +
+          '<div class="note" id="del-current" style="margin:-2px 2px 9px">지금 반/팀: —</div>' +
+          '<label class="dellabel"><input type="checkbox" id="chk-delrecords">' +
+            '<span>이 학생의 <b>오답·만점·질문 기록도 함께</b> 삭제<br>(체크하지 않으면 지난 기록은 시트에 그대로 남습니다)</span></label>' +
+          '<button class="btn sm" data-act="delStudent">명부에서 삭제</button>' +
+          '<div class="note" style="margin-top:9px">명부에서 지우면 그 학생은 로그인할 수 없고 원장님 대시보드 목록에서도 빠집니다. <b>되돌릴 수 없으니</b> 퇴원·잘못 등록된 학생만 지워 주세요.</div>' +
+        '</div>' +
       '</div>';
   }
 
@@ -1133,6 +1176,52 @@
       toast((st.name || sid) + ' 반을 ' + (res.before || '없음') + ' → ' + team + ' 으로 바꿨어요.');
       loadAdminStudents();
     }).catch(function () { busy(false); toast('바꾸지 못했어요. 다시 시도해 주세요.'); });
+  }
+
+  /* ── 원장님: 삭제 (시험별 학생 기록 · 학생 명부) ── */
+  function deleteExamStudent(id, name, wrong, perfect) {
+    if (!id) return;
+    var ex = (S.admin && S.admin.exam) ? S.admin.exam : { id: S.adminExamId, name: S.adminExamId };
+    var hit = (S.adminStudents || []).filter(function (s) { return s.id === id; })[0] || {};
+    var nm = name || hit.name || id;
+    var what = [];
+    if (perfect) what.push('만점 기록 1건');
+    if (wrong) what.push('오답 ' + wrong + '건');
+    if (!what.length) what.push('기록 (오답 0건)');
+    var msg = nm + (hit.grade ? '(' + hit.grade + ')' : '') + ' 학생의 「' + ex.name + '」 기록을 삭제할까요?\n\n' +
+      '지워지는 기록: ' + what.join(' · ') + '\n' +
+      '다른 학생 기록과 이 학생의 다른 시험 기록은 그대로 남습니다.\n지운 기록은 되돌릴 수 없습니다.';
+    if (window.confirm && !window.confirm(msg)) return;
+    busy(true);
+    call('apiDeleteExamStudent', [S.adminToken, ex.id, id]).then(function (res) {
+      busy(false);
+      if (!res.ok) { toast(res.message || '삭제하지 못했어요.'); return; }
+      toast(res.message || (nm + ' 학생 기록을 지웠어요.'));
+      loadAdmin();
+    }).catch(function () { busy(false); toast('삭제하지 못했어요. 다시 시도해 주세요.'); });
+  }
+
+  function deleteStudentFromRoster() {
+    var sid = fieldVal('sel-delstudent');
+    if (!sid) { toast('학생을 골라 주세요.'); return; }
+    var st = (S.adminStudents || []).filter(function (s) { return s.id === sid; })[0] || {};
+    var chk = document.getElementById('chk-delrecords');
+    var withRecords = !!(chk && chk.checked);
+    var nm = st.name || sid;
+    var msg = nm + '(' + sid + (st.grade ? ' · ' + st.grade : '') + (st.team ? ' · ' + st.team : '') + ') 학생을 학생 명부에서 삭제할까요?\n\n' +
+      (withRecords
+        ? '이 학생의 오답·만점·질문 기록도 함께 지웁니다.'
+        : '오답 기록은 시트에 그대로 남기고 명부에서만 지웁니다.') +
+      '\n삭제한 뒤에는 되돌릴 수 없습니다.';
+    if (window.confirm && !window.confirm(msg)) return;
+    busy(true);
+    call('apiDeleteStudent', [S.adminToken, sid, withRecords ? 1 : 0]).then(function (res) {
+      busy(false);
+      if (!res.ok) { toast(res.message || '삭제하지 못했어요.'); return; }
+      toast(res.message || (nm + ' 학생을 명부에서 지웠어요.'));
+      loadAdminStudents();
+      loadAdmin();
+    }).catch(function () { busy(false); toast('삭제하지 못했어요. 다시 시도해 주세요.'); });
   }
 
   /* ── 원장님: 학생 비밀번호 관리 ── */
@@ -1251,10 +1340,12 @@
     var rows = d.students.map(function (st) {
       var rate = st.wrong ? Math.round(st.done / st.wrong * 100) : 0;
       var hi = st.pending > 0 && st.done === 0;
+      var delBtn = '<td><button class="btnreset" data-act="delExamStudent" data-id="' + esc(st.id) + '" data-name="' + esc(st.name) + '"' +
+        ' data-wrong="' + (st.perfect ? 0 : st.wrong) + '" data-perfect="' + (st.perfect ? 1 : 0) + '">삭제</button></td>';
       if (st.perfect) {
         return '<tr class="pf">' +
           '<td class="nm">' + esc(st.name) + ' <span class="pill done">만점</span></td>' +
-          '<td>0</td><td class="okc">—</td><td class="badc">0</td><td class="pendc">0</td><td>—</td>' +
+          '<td>0</td><td class="okc">—</td><td class="badc">0</td><td class="pendc">0</td><td>—</td>' + delBtn +
         '</tr>';
       }
       return '<tr class="' + (hi ? 'hi' : '') + '">' +
@@ -1263,9 +1354,9 @@
         '<td class="okc">' + st.done + '</td>' +
         '<td class="badc">' + st.fail + '</td>' +
         '<td class="pendc">' + st.pending + '</td>' +
-        '<td>' + rate + '%</td>' +
+        '<td>' + rate + '%</td>' + delBtn +
       '</tr>';
-    }).join('') || '<tr><td colspan="6" style="padding:18px;color:#6C7280">기록 없음</td></tr>';
+    }).join('') || '<tr><td colspan="7" style="padding:18px;color:#6C7280">기록 없음</td></tr>';
 
     return '' +
       '<div class="sum">' +
@@ -1285,9 +1376,10 @@
       '<div class="panel">' +
         '<div class="hd"><h3>학생별 2차 해결 현황</h3><span class="x">오답 많은 순</span></div>' +
         '<div class="bd" style="padding:0">' +
-          '<table class="t"><thead><tr><th style="text-align:left;padding-left:15px">이름</th><th>오답</th><th>해결</th><th>미해결</th><th>미시도</th><th>해결률</th></tr></thead>' +
+          '<table class="t"><thead><tr><th style="text-align:left;padding-left:15px">이름</th><th>오답</th><th>해결</th><th>미해결</th><th>미시도</th><th>해결률</th><th>관리</th></tr></thead>' +
           '<tbody>' + rows + '</tbody></table>' +
         '</div>' +
+        '<div class="note" style="padding:10px 15px 13px">[삭제]는 <b>이 시험에서 그 학생의 오답·만점 기록만</b> 지웁니다. 다른 학생·다른 시험 기록은 그대로입니다.</div>' +
       '</div>' +
       '<div class="note" style="text-align:center;margin:6px 0 4px">해결 ' + s.done + '건 · 미해결 ' + s.fail + '건 · 미시도 ' + s.pending + '건</div>';
   }
@@ -1745,6 +1837,11 @@
     else if (act === 'pwReset') { resetStudentPw(t.getAttribute('data-id'), t.getAttribute('data-name')); }
     else if (act === 'addStudent') { addStudent(); }
     else if (act === 'moveTeam') { moveTeam(); }
+    else if (act === 'delStudent') { deleteStudentFromRoster(); }
+    else if (act === 'delExamStudent') {
+      deleteExamStudent(t.getAttribute('data-id'), t.getAttribute('data-name'),
+        Number(t.getAttribute('data-wrong') || 0), t.getAttribute('data-perfect') === '1');
+    }
     else if (act === 'addExam') { addExam(); }
     else if (act === 'toggleExam') { toggleExam(); }
     else if (act === 'syncAgg') { syncAgg(); }
@@ -1782,6 +1879,9 @@
         for (var oi = 0; oi < tsel.options.length; oi++) { if (tsel.options[oi].value === st.team) has = true; }
         if (has) tsel.value = st.team;
       }
+    } else if (ev.target && ev.target.id === 'sel-delstudent') {
+      var delEl = document.getElementById('del-current');
+      if (delEl) delEl.textContent = '지금 반/팀: ' + currentTeamOf(ev.target.value);
     }
   });
 
