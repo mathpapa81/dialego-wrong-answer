@@ -1637,7 +1637,11 @@
       busy(false); S.ci.busy = false;
       if (!res || !res.ok) {
         render();
-        toast((res && res.message) || '올리지 못했어요. 잠시 뒤 다시 시도해 주세요.');
+        var msg = (res && res.message) || '올리지 못했어요. 잸시 뒤 다시 시도해 주세요.';
+        if (/권한|permission|authori[sz]/i.test(msg)) {
+          msg = '선생님 계정의 드라이브 권한 승인이 아직 안 됐어요. 선생님께 알려 주세요. (사진 없이 메모만으로는 지금도 저장됩니다)';
+        }
+        toast(msg);
         return;
       }
       S.ci.photo = ''; S.ci.kb = 0; S.ci.dim = ''; S.ci.memo = '';
