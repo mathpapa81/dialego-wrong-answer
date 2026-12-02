@@ -208,6 +208,47 @@
   .note{font-size:11.5px;color:var(--muted);line-height:1.6}
   .stamp{text-align:center;font-size:11px;color:#A9A498;margin-top:18px}
 
+  /* ── 매일 수학 인증 (2026-12-03) ── */
+  .tabs.tabs4 button{font-size:11.3px;padding:10px 2px;letter-spacing:-.45px;white-space:nowrap}
+  .tabs.tabs4 button .n{margin-left:2px;font-size:10px;padding:1px 5px}
+  .ci-hero{
+    display:flex;align-items:center;gap:13px;border-radius:16px;padding:14px 15px;margin-bottom:14px;
+    background:linear-gradient(150deg,#0F1B33,#22385F);color:#fff;border:1px solid rgba(217,179,102,.45);
+    box-shadow:0 8px 20px rgba(15,27,51,.22);
+  }
+  .ci-hero .fire{display:flex;align-items:baseline;gap:2px;flex:0 0 auto;color:var(--gold-l)}
+  .ci-hero .fire .e{font-size:20px;margin-right:2px}
+  .ci-hero .fire b{font-size:27px;line-height:1;font-weight:900;letter-spacing:-1px}
+  .ci-hero .fire span{font-size:11.5px;font-weight:800;color:#B9C6DD;margin-left:3px}
+  .ci-hero .hr{flex:1;min-width:0}
+  .ci-hero .hd{font-size:14px;font-weight:900;letter-spacing:-.2px}
+  .ci-hero .hs{font-size:11.5px;color:#B9C6DD;margin-top:3px;line-height:1.45}
+  .ci-label{font-size:12.5px;font-weight:800;color:var(--navy2);margin:0 0 7px}
+  .ci-chips{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:15px}
+  .ci-chip{
+    border:1.5px solid var(--line);background:#FCFBF7;border-radius:99px;padding:9px 13px;
+    font-size:13px;font-weight:800;color:#5E594D;font-family:inherit;cursor:pointer;
+  }
+  .ci-chip.on{background:linear-gradient(180deg,#1B3057,#0F1B33);border-color:#0F1B33;color:var(--gold-l);box-shadow:0 5px 12px rgba(15,27,51,.20)}
+  .ci-add{
+    width:100%;border:1.8px dashed var(--gold);border-radius:15px;background:#FBF7EA;color:var(--gold-d);
+    padding:20px 12px;font-size:13.5px;font-weight:800;font-family:inherit;cursor:pointer;line-height:1.5;
+  }
+  .ci-add .ic{display:block;font-size:26px;margin-bottom:6px}
+  .ci-add .sub{display:block;font-size:11px;font-weight:700;color:#9C8F6E;margin-top:5px}
+  .ci-pv{border:1.5px solid var(--line);border-radius:15px;padding:9px;background:#fff}
+  .ci-pv img{width:100%;max-height:280px;object-fit:contain;border-radius:10px;background:#F1EDE2;display:block}
+  .ci-pv .meta{font-size:11.5px;font-weight:800;color:var(--ok);margin:8px 2px 8px;text-align:center}
+  .ci-item{display:flex;gap:10px;border-radius:14px;border:1.5px solid var(--line);background:#fff;padding:9px;margin-bottom:9px;box-shadow:0 3px 10px rgba(15,27,51,.05)}
+  .ci-item .th{width:64px;height:64px;border-radius:10px;object-fit:cover;background:#F1EDE2;flex:0 0 auto}
+  .ci-item .th.no{display:flex;align-items:center;justify-content:center;font-size:20px;color:#B6B2A8}
+  .ci-item .bd{flex:1;min-width:0}
+  .ci-item .l1{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .ci-item .part{font-size:12.5px;font-weight:900;color:var(--navy)}
+  .ci-item .when{font-size:11px;color:var(--muted);font-weight:700}
+  .ci-item .mm{font-size:12.5px;color:#4A5162;margin-top:4px;line-height:1.5;word-break:break-all}
+  .ci-empty{border-radius:13px;background:#fff;border:1.5px dashed var(--line);padding:22px 14px;text-align:center;font-size:12.5px;color:var(--muted);line-height:1.6}
+
   /* ── 질문 (학생 · 원장님) ── */
   .tabs.tabs3 button{font-size:12.5px;padding:11px 3px;letter-spacing:-.3px}
   .tabs.tabs3 button .n{margin-left:3px}
@@ -779,7 +820,9 @@
     apiAddQuestion:  { action: 'addQuestion',   params: ['token', 'subject', 'content'] },
     apiMyQuestions:  { action: 'myQuestions',   params: ['token'] },
     apiAdminQuestions:{ action: 'adminQuestions', params: ['token', 'grade', 'student', 'status'] },
-    apiReplyQuestion:{ action: 'replyQuestion', params: ['token', 'qid', 'reply', 'status'] }
+    apiReplyQuestion:{ action: 'replyQuestion', params: ['token', 'qid', 'reply', 'status'] },
+    apiStudyCheckin: { action: 'studyCheckin',  params: ['token', 'part', 'minutes', 'memo', 'photo'] },
+    apiStudyCheckins:{ action: 'studyCheckins', params: ['token', 'pin', 'days'] }
   };
   var cbSeq = 0;
   function jsonpCall(url) {
@@ -828,6 +871,28 @@
     }
     return jsonpCall(url);
   }
+  /** 사진(Base64) 같이 보내는 POST — 주소 길이 제한이 없도록 본문으로 보낸다. */
+  function postCall(payload) {
+    if (IS_GAS) {
+      return gasCall('apiStudyCheckin', [payload.token, payload.part, payload.minutes, payload.memo, payload.photo]);
+    }
+    if (!IS_REMOTE) return mockCall('apiStudyCheckin', [payload.token, payload.part, payload.minutes, payload.memo, payload.photo]);
+    var ctrl = window.AbortController ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 45000) : null;
+    return fetch(API_BASE, {
+      method: 'POST',
+      credentials: 'omit',
+      redirect: 'follow',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload),
+      signal: ctrl ? ctrl.signal : undefined
+    }).then(function (r) {
+      if (timer) clearTimeout(timer);
+      return r.text();
+    }).then(function (t) {
+      try { return JSON.parse(t); } catch (e) { throw new Error('서버 응답을 읽지 못했어요.'); }
+    });
+  }
   function call(fn, args) {
     if (IS_GAS) return gasCall(fn, args);
     if (IS_REMOTE) return httpCall(fn, args);
@@ -845,6 +910,8 @@
     last4: '', name: '', candidates: null, loginMsg: '', loginMsgType: 'bad',
     pwOpen: false, pwMsg: '',
     adminToken: null, adminExams: [], adminExamId: '', admin: null, adminStudents: [], pin: '', busy: false,
+    ci: { part: '교재 풀이', minutes: 30, memo: '', photo: '', kb: 0, dim: '', busy: false,
+          recent: [], streak: 0, best: 0, todayCount: 0, total: 0, totalDays: 0 },
     questions: [], qAdmin: null, qGrade: '', qStudent: '', qPendingOnly: false, qReplyOpen: null
   };
 
@@ -949,19 +1016,23 @@
     var isAuto = !!(S.exam && S.exam.mode === '자동채점');
     var tabPane;
     if (S.tab === 'qna') tabPane = paneQna();
-    else if (!S.exam) tabPane = '<div class="card"><div class="empty"><div class="ic">📋</div>지금 열려 있는 시험이 없어요.<br>선생님이 시험을 열면 1·2차 입력을 할 수 있어요.<br>궁금한 문제는 <b>💬 질문 남기기</b>로 언제든 물어보세요.</div></div>';
+    else if (S.tab === 'daily') tabPane = paneDaily();
+    else if (!S.exam) tabPane = '<div class="card"><div class="empty"><div class="ic">📋</div>지금 열려 있는 시험이 없어요.<br>선생님이 시험을 열면 1·2차 입력을 할 수 있어요.<br>공부한 흔적은 <b>📸 매일 인증</b>에, 궁금한 문제는 <b>💬 질문</b>으로 남겨 주세요.</div></div>';
     else if (isAuto) tabPane = (S.tab === 'check') ? paneCheck(recs) : paneAuto(total, recs);
     else tabPane = S.tab === 'grid' ? paneGrid(total, recs) : paneCheck(recs);
+    var ciTab = '<button data-act="tab" data-tab="daily" class="' + (S.tab === 'daily' ? 'on' : '') + '">📸 매일 인증' +
+      (S.ci && S.ci.todayCount ? '<span class="n">✓</span>' : '') + '</button>';
+    var qTab = '<button data-act="tab" data-tab="qna" class="' + (S.tab === 'qna' ? 'on' : '') + '">💬 질문' + (qWaiting ? '<span class="n">' + qWaiting + '</span>' : '') + '</button>';
     var tabHtml = isAuto
-      ? '<div class="tabs tabs3">' +
+      ? '<div class="tabs tabs4">' +
           '<button data-act="tab" data-tab="auto" class="' + (S.tab === 'auto' ? 'on' : '') + '">✏️ 답안·채점</button>' +
-          '<button data-act="tab" data-tab="check" class="' + (S.tab === 'check' ? 'on' : '') + '">2차 시도 체크<span class="n">' + recs.length + '</span></button>' +
-          '<button data-act="tab" data-tab="qna" class="' + (S.tab === 'qna' ? 'on' : '') + '">💬 질문 남기기' + (qWaiting ? '<span class="n">' + qWaiting + '</span>' : '') + '</button>' +
+          '<button data-act="tab" data-tab="check" class="' + (S.tab === 'check' ? 'on' : '') + '">2차 시도<span class="n">' + recs.length + '</span></button>' +
+          ciTab + qTab +
         '</div>'
-      : '<div class="tabs tabs3">' +
-          '<button data-act="tab" data-tab="grid" class="' + (S.tab === 'grid' ? 'on' : '') + '">1차 오답 입력</button>' +
-          '<button data-act="tab" data-tab="check" class="' + (S.tab === 'check' ? 'on' : '') + '">2차 시도 체크<span class="n">' + recs.length + '</span></button>' +
-          '<button data-act="tab" data-tab="qna" class="' + (S.tab === 'qna' ? 'on' : '') + '">💬 질문 남기기' + (qWaiting ? '<span class="n">' + qWaiting + '</span>' : '') + '</button>' +
+      : '<div class="tabs tabs4">' +
+          '<button data-act="tab" data-tab="grid" class="' + (S.tab === 'grid' ? 'on' : '') + '">1차 오답</button>' +
+          '<button data-act="tab" data-tab="check" class="' + (S.tab === 'check' ? 'on' : '') + '">2차 시도<span class="n">' + recs.length + '</span></button>' +
+          ciTab + qTab +
         '</div>';
     var kOpen = isAuto && !S.gradeResult && !!S.activeQ;
 
@@ -1409,6 +1480,176 @@
     var c = document.getElementById('qna-count');
     if (c) c.textContent = qnaCountText(list);
     return true;
+  }
+
+  /* ─────────────── 매일 수학 인증 (학생 · 2026-12-03) ─────────────── */
+  var CI_PARTS = ['교재 풀이', '매쓰홀릭', '오답 정리', '개념 노트'];
+  var CI_MINS = [10, 20, 30, 45, 60, 90];
+
+  function ciBytes(dataUrl) {
+    var i = String(dataUrl).indexOf(',');
+    var b64 = i >= 0 ? dataUrl.slice(i + 1) : dataUrl;
+    return Math.round(b64.length * 0.75);
+  }
+  function ciKB(n) { return Math.max(1, Math.round(n / 1024)); }
+
+  /** 폰에서 찍은 사진을 가로 800px·JPEG 0.55 로 줄인다. 65KB가 넘으면 조금씩 더 줄인다. */
+  function ciCompress(file) {
+    return new Promise(function (resolve, reject) {
+      var img = new Image();
+      var url = (window.URL || window.webkitURL).createObjectURL(file);
+      img.onload = function () {
+        try {
+          var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+          if (!w || !h) throw new Error('사진 크기를 읽지 못했어요.');
+          var scale = Math.min(1, 800 / w, 1100 / h);
+          var q = 0.55, data = '', cv, ctx, cw, ch, size = 0;
+          for (var i = 0; i < 9; i++) {
+            cw = Math.max(1, Math.round(w * scale));
+            ch = Math.max(1, Math.round(h * scale));
+            cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
+            ctx = cv.getContext('2d');
+            ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, cw, ch);
+            ctx.drawImage(img, 0, 0, cw, ch);
+            data = cv.toDataURL('image/jpeg', q);
+            size = ciBytes(data);
+            if (size <= 65 * 1024) break;
+            if (q > 0.37) q -= 0.06; else scale *= 0.82;
+          }
+          try { (window.URL || window.webkitURL).revokeObjectURL(url); } catch (e) {}
+          resolve({ dataUrl: data, kb: ciKB(size), w: cw, h: ch });
+        } catch (err) { reject(err); }
+      };
+      img.onerror = function () {
+        try { (window.URL || window.webkitURL).revokeObjectURL(url); } catch (e) {}
+        reject(new Error('이 사진은 올릴 수 없어요. 한 번 더 찍거나 다른 사진을 골라 주세요.'));
+      };
+      img.src = url;
+    });
+  }
+
+  function paneDaily() {
+    var c = S.ci, done = (c.todayCount || 0) > 0;
+    var parts = CI_PARTS.map(function (p) {
+      return '<button class="ci-chip' + (c.part === p ? ' on' : '') + '" data-act="ciPart" data-v="' + esc(p) + '">' + esc(p) + '</button>';
+    }).join('');
+    var mins = CI_MINS.map(function (m) {
+      return '<button class="ci-chip' + (Number(c.minutes) === m ? ' on' : '') + '" data-act="ciMin" data-v="' + m + '">' + m + '분</button>';
+    }).join('');
+    var photo = c.photo
+      ? '<div class="ci-pv"><img src="' + c.photo + '" alt="첨부한 사진">' +
+        '<div class="meta">✓ ' + (c.kb || 0) + 'KB로 압축됨' + (c.dim ? ' · ' + esc(c.dim) : '') + '</div>' +
+        '<div class="mrow"><button class="btn line sm" data-act="ciRepick">다시 고르기</button>' +
+        '<button class="btn line sm" data-act="ciClear">사진 빼기</button></div></div>'
+      : '<button class="ci-add" data-act="ciPick"><span class="ic">📷</span>푼 흔적 사진 찍기 / 앨범에서 고르기' +
+        '<span class="sub">찍는 순간 자동으로 작게 줄여요 (보통 30~60KB)</span></button>';
+    var list = (c.recent || []).slice(0, 12);
+    var listHtml = list.length
+      ? list.map(function (r) {
+          var th = r.url
+            ? '<img class="th" src="' + esc(r.url) + '" alt="인증 사진" loading="lazy" data-act="ciZoom" data-src="' + esc(r.url) + '">'
+            : '<div class="th no">📝</div>';
+          return '<div class="ci-item">' + th +
+            '<div class="bd"><div class="l1"><span class="part">' + esc(r.part) + '</span>' +
+            '<span class="when">' + esc(String(r.date || '').slice(5).replace('-', '/')) +
+            (r.minutes ? ' · ' + r.minutes + '분' : '') + (r.kb ? ' · ' + r.kb + 'KB' : '') + '</span></div>' +
+            (r.memo ? '<div class="mm">' + esc(r.memo) + '</div>' : '') + '</div></div>';
+        }).join('')
+      : '<div class="ci-empty">아직 인증 기록이 없어요.<br>오늘 공부한 사진 한 장으로 시작해 보세요. 🔥</div>';
+    return '' +
+      '<div class="ci-hero">' +
+        '<div class="fire"><span class="e">🔥</span><b>' + (c.streak || 0) + '</b><span>일 연속</span></div>' +
+        '<div class="hr"><div class="hd">' + (done ? '오늘 인증 완료!' : '오늘 아직 인증 전이에요') + '</div>' +
+          '<div class="hs">' + (done ? '오늘 ' + c.todayCount + '번 · ' : '') +
+          '지금까지 ' + (c.totalDays || 0) + '일 인증' + (c.best ? ' · 최고 ' + c.best + '일' : '') + '</div></div>' +
+      '</div>' +
+      '<div class="card pad" style="margin-bottom:16px">' +
+        '<div class="ci-label">1. 무엇을 했나요?</div><div class="ci-chips">' + parts + '</div>' +
+        '<div class="ci-label">2. 얼마나 했나요?</div><div class="ci-chips">' + mins + '</div>' +
+        '<div class="field" style="margin-bottom:12px"><label>3. 오늘 푼 범위 · 한 줄 메모</label>' +
+          '<textarea id="ci-memo" class="input" maxlength="300" placeholder="예: 쎈 120~122쪽, 121쪽 5번 헷갈림">' + esc(c.memo || '') + '</textarea></div>' +
+        '<div class="ci-label">4. 푼 흔적 사진 <span style="color:#A9A498;font-weight:700">(있으면 좋아요)</span></div>' +
+        '<input type="file" id="ci-file" accept="image/*" capture="environment" style="display:none">' +
+        photo +
+        '<div style="height:14px"></div>' +
+        '<button class="btn gold" data-act="ciSubmit"' + (c.busy ? ' disabled' : '') + '>' +
+          (c.busy ? '올리는 중…' : (done ? '하나 더 인증하기' : '오늘 인증 남기기')) + '</button>' +
+        '<div class="hint">제출 시각은 <b>선생님 서버 시간</b>으로 적혀서, 나중에 몰아서 체크할 수 없어요. 사진은 구글 드라이브에 저장되고 선생님만 확인합니다.</div>' +
+      '</div>' +
+      '<div class="sechead"><h2>내 인증 기록</h2><span class="cnt">' + (c.total || 0) + '건</span></div>' +
+      listHtml +
+      '<div class="stamp">디알레고매쓰랩 · 매일 수학 인증</div>';
+  }
+
+  function ciReadForm() {
+    var m = document.getElementById('ci-memo');
+    if (m) S.ci.memo = m.value;
+    var n = document.getElementById('ci-mins');
+    if (n && String(n.value).trim()) S.ci.minutes = Number(n.value) || 0;
+  }
+
+  function loadDaily() {
+    if (!S.token) return Promise.resolve();
+    return call('apiStudyCheckins', [S.token, '', 30]).then(function (res) {
+      if (!res || !res.ok) return;
+      S.ci.recent = res.recent || [];
+      S.ci.streak = res.streak || 0;
+      S.ci.best = res.best || 0;
+      S.ci.todayCount = res.todayCount || 0;
+      S.ci.total = res.total || 0;
+      S.ci.totalDays = res.days || 0;
+      if (S.tab === 'daily') render();
+    }).catch(function () {});
+  }
+
+  function ciPickFile() {
+    var f = document.getElementById('ci-file');
+    if (f) f.click();
+  }
+
+  function ciOnFile(file) {
+    if (!file) return;
+    ciReadForm();
+    busy(true);
+    ciCompress(file).then(function (r) {
+      busy(false);
+      S.ci.photo = r.dataUrl; S.ci.kb = r.kb; S.ci.dim = r.w + '×' + r.h;
+      render();
+      toast(r.kb + 'KB로 압축했어요');
+    }).catch(function (err) {
+      busy(false);
+      toast(String(err && err.message || '사진을 읽지 못했어요.'));
+    });
+  }
+
+  function ciSubmit() {
+    if (S.ci.busy) return;
+    ciReadForm();
+    if (!S.ci.part) { toast('무엇을 했는지 골라 주세요.'); return; }
+    if (!S.ci.photo && !String(S.ci.memo || '').trim()) {
+      toast('푼 범위를 한 줄 적거나 사진을 올려 주세요.'); return;
+    }
+    S.ci.busy = true; busy(true); render();
+    postCall({
+      action: 'studyCheckin', token: S.token, part: S.ci.part,
+      minutes: S.ci.minutes || 0, memo: S.ci.memo || '', photo: S.ci.photo || ''
+    }).then(function (res) {
+      busy(false); S.ci.busy = false;
+      if (!res || !res.ok) {
+        render();
+        toast((res && res.message) || '올리지 못했어요. 잠시 뒤 다시 시도해 주세요.');
+        return;
+      }
+      S.ci.photo = ''; S.ci.kb = 0; S.ci.dim = ''; S.ci.memo = '';
+      S.ci.streak = res.streak || 0;
+      S.ci.best = res.best || 0;
+      S.ci.todayCount = res.todayCount || (S.ci.todayCount || 0) + 1;
+      toast(res.message || '인증 완료!');
+      loadDaily();
+    }).catch(function (err) {
+      busy(false); S.ci.busy = false; render();
+      toast('연결이 끊겼어요. 사진은 그대로 두었으니 다시 눌러 주세요.');
+    });
   }
 
   /* ── 학생 비밀번호 변경 모달 ── */
@@ -1975,7 +2216,7 @@
         S.answers = savedAuto.answers || {};
         S.essay = savedAuto.essay || {};
         S.gradeResult = savedAuto.result || null;
-        if (S.tab !== 'check' && S.tab !== 'qna') S.tab = 'auto';
+        if (S.tab !== 'check' && S.tab !== 'qna' && S.tab !== 'daily') S.tab = 'auto';
         S.activeQ = S.gradeResult ? null : firstShortUnanswered();
       } else {
         S.answers = {};
@@ -2373,6 +2614,8 @@
       S.selected = {}; S.tab = 'grid'; S.last4 = ''; S.name = ''; S.loginMsg = ''; S.candidates = null;
       S.pwOpen = false; S.pwMsg = '';
       S.questions = []; S.answers = {}; S.essay = {}; S.activeQ = null; S.gradeResult = null; S.key = null;
+      S.ci = { part: '교재 풀이', minutes: 30, memo: '', photo: '', kb: 0, dim: '', busy: false,
+               recent: [], streak: 0, best: 0, todayCount: 0, total: 0, totalDays: 0 };
       window.__demoLogged = false;
       S.screen = 'login'; render();
     }
@@ -2381,7 +2624,14 @@
       S.selected = {};
       render();
       if (S.tab === 'qna') loadMyQuestions();
+      if (S.tab === 'daily') loadDaily();
     }
+    else if (act === 'ciPart') { S.ci.part = t.getAttribute('data-v'); render(); }
+    else if (act === 'ciMin') { S.ci.minutes = Number(t.getAttribute('data-v')) || 0; render(); }
+    else if (act === 'ciPick' || act === 'ciRepick') { ciPickFile(); }
+    else if (act === 'ciClear') { S.ci.photo = ''; S.ci.kb = 0; S.ci.dim = ''; render(); }
+    else if (act === 'ciSubmit') { ciSubmit(); }
+    else if (act === 'ciZoom') { window.open(t.getAttribute('data-src'), '_blank'); }
     else if (act === 'pickq') { toggleQ(Number(t.getAttribute('data-q'))); }
     else if (act === 'autoSel') { selectQ(Number(t.getAttribute('data-q'))); }
     else if (act === 'mc') { chooseMC(Number(t.getAttribute('data-q')), t.getAttribute('data-v')); }
@@ -2443,6 +2693,11 @@
       pickQuestionStudent(ev.target.value);
     } else if (ev.target && ev.target.id === 'chk-qpending') {
       togglePendingOnly(ev.target.checked);
+    } else if (ev.target && ev.target.id === 'ci-file') {
+      ciOnFile(ev.target.files && ev.target.files[0]);
+      try { ev.target.value = ''; } catch (e3) {}
+    } else if (ev.target && ev.target.id === 'ci-mins') {
+      S.ci.minutes = Number(String(ev.target.value).replace(/[^0-9]/g, '')) || 0;
     } else if (ev.target && ev.target.id === 'sel-stdteam') {
       showTeamInput('sel-stdteam', 'in-stdteam');
     } else if (ev.target && ev.target.id === 'sel-mvteam') {
@@ -2461,6 +2716,10 @@
       var delEl = document.getElementById('del-current');
       if (delEl) delEl.textContent = '지금 반/팀: ' + currentTeamOf(ev.target.value);
     }
+  });
+
+  app.addEventListener('input', function (ev) {
+    if (ev.target && ev.target.id === 'ci-memo') S.ci.memo = ev.target.value;
   });
 
   app.addEventListener('keydown', function (ev) {
