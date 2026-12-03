@@ -3940,8 +3940,9 @@
   function xpScanExams() {
     var st = xpState();
     var todo = (S.exams || []).filter(function (e) { return !st.scan[e.id] && e.id !== S.examId; }).slice(0, 8);
-    todo.forEach(function (e) {
+    todo.forEach(function (e, idx) {
       st.scan[e.id] = 1; xpSave();
+      setTimeout(function () {
       call('apiStudentExam', [S.token, e.id]).then(function (res) {
         if (!res || !res.ok) return;
         var recs = res.records || [];
@@ -3953,6 +3954,7 @@
         if (res.perfect) xpAward('ex:' + e.id + ':perfect', XP_RULE.perfect, true);
         if (S.tab === 'game' || S.tab === 'grid' || S.tab === 'check') render();
       }).catch(function () { });
+      }, 900 * idx);
     });
   }
 
