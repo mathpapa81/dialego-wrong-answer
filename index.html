@@ -3937,23 +3937,29 @@
     if (!quiet && L.idx > beforeLv) S.v22up = L;
     if (!quiet) render();
   }
+  var XP_SCANNING = {};
   function xpScanExams() {
     var st = xpState();
-    var todo = (S.exams || []).filter(function (e) { return !st.scan[e.id] && e.id !== S.examId; }).slice(0, 8);
+    var todo = (S.exams || []).filter(function (e) {
+      return !st.scan[e.id] && e.id !== S.examId && !XP_SCANNING[e.id];
+    }).slice(0, 10);
     todo.forEach(function (e, idx) {
-      st.scan[e.id] = 1; xpSave();
+      XP_SCANNING[e.id] = 1;
       setTimeout(function () {
-      call('apiStudentExam', [S.token, e.id]).then(function (res) {
-        if (!res || !res.ok) return;
-        var recs = res.records || [];
-        if (recs.length || res.perfect) xpAward('ex:' + e.id + ':submit', XP_RULE.exam, true);
-        recs.forEach(function (r) {
-          if (r.status === ST_DONE) xpAward('ex:' + e.id + ':q' + r.q, XP_RULE.solve, true);
-          else if (r.status === ST_FAIL) xpAward('ex:' + e.id + ':q' + r.q + ':try', XP_RULE.tryfail, true);
-        });
-        if (res.perfect) xpAward('ex:' + e.id + ':perfect', XP_RULE.perfect, true);
-        lvRefresh();
-      }).catch(function () { });
+        call('apiStudentExam', [S.token, e.id]).then(function (res) {
+          if (res && res.ok) {
+            st.scan[e.id] = 1; xpSave();
+            var recs = res.records || [];
+            if (recs.length || res.perfect) xpRaise('ex:' + e.id + ':submit', XP_RULE.exam);
+            recs.forEach(function (r) {
+              if (r.status === ST_DONE) xpRaise('ex:' + e.id + ':q' + r.q, XP_RULE.solve);
+              else if (r.status === ST_FAIL) xpRaise('ex:' + e.id + ':q' + r.q + ':try', XP_RULE.tryfail);
+            });
+            if (res.perfect) xpRaise('ex:' + e.id + ':perfect', XP_RULE.perfect);
+          }
+          delete XP_SCANNING[e.id];
+          lvRefresh();
+        }).catch(function () { delete XP_SCANNING[e.id]; });
       }, 900 * idx);
     });
   }
