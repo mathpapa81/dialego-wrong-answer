@@ -1,0 +1,23 @@
+{
+  "name": "디알레고의 전사",
+  "short_name": "디알레고의 전사",
+  "description": "디알레고매쓰랩 학생 앱 — 오답 정리 · 매일 인증 · 디알레고노트 인증",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0F1B33",
+  "theme_color": "#0F1B33",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-192-maskable.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "📒 노트 인증", "short_name": "노트 인증", "url": "./?tab=note" },
+    { "name": "📸 매일 인증", "short_name": "매일 인증", "url": "./?tab=daily" }
+  ]
+}

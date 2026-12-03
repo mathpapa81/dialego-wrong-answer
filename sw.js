@@ -1,0 +1,48 @@
+/* 디알레고의 전사 — 서비스워커 (2026-12-03)
+   화면(index.html)은 항상 네트워크에서 새로 받고, 끊겼을 때만 저장본을 씁니다.
+   Apps Script(다른 도메인) 호출은 건드리지 않습니다.
+   화면을 크게 고치면 CACHE 이름의 버전을 올려 주세요. */
+var CACHE = 'dialego-warrior-v17-20261203';
+var ASSETS = ['./', './index.html', './manifest.webmanifest',
+              './icon-192.png', './icon-512.png', './apple-touch-icon.png',
+              './icon-192-maskable.png', './icon-512-maskable.png'];
+
+self.addEventListener('install', function (e) {
+  e.waitUntil(caches.open(CACHE).then(function (c) {
+    return Promise.all(ASSETS.map(function (u) {
+      return c.add(new Request(u, { cache: 'reload' })).catch(function () {});
+    }));
+  }).then(function () { return self.skipWaiting(); }));
+});
+
+self.addEventListener('activate', function (e) {
+  e.waitUntil(caches.keys().then(function (keys) {
+    return Promise.all(keys.filter(function (k) { return k !== CACHE; })
+      .map(function (k) { return caches.delete(k); }));
+  }).then(function () { return self.clients.claim(); }));
+});
+
+self.addEventListener('fetch', function (e) {
+  var req = e.request;
+  if (req.method !== 'GET') return;
+  var url;
+  try { url = new URL(req.url); } catch (err) { return; }
+  if (url.origin !== self.location.origin) return;   // Apps Script·드라이브는 그대로
+
+  if (req.mode === 'navigate') {
+    e.respondWith(fetch(req).then(function (r) {
+      var cp = r.clone();
+      caches.open(CACHE).then(function (c) { c.put('./index.html', cp); });
+      return r;
+    }).catch(function () {
+      return caches.match('./index.html').then(function (hit) {
+        return hit || caches.match('./');
+      });
+    }));
+    return;
+  }
+
+  e.respondWith(caches.match(req).then(function (hit) {
+    return hit || fetch(req);
+  }));
+});
