@@ -216,7 +216,8 @@
   /* ── 매일 수학 인증 (2026-12-03) ── */
   .tabs.tabs4 button{font-size:11.3px;padding:10px 2px;letter-spacing:-.45px;white-space:nowrap}
   .tabs.tabs4 button .n{margin-left:2px;font-size:10px;padding:1px 5px}
-  .tabs.tabs5 button{font-size:9.2px;padding:9px 0;letter-spacing:-.7px;white-space:nowrap;overflow:hidden}
+  .tabs.tabs5 button{font-size:10.6px;padding:11px 0;letter-spacing:-.6px;white-space:nowrap;overflow:hidden}
+  .tabs.tabs5 button .e{display:none}
   .tabs.tabs5 button .n{margin-left:0;font-size:8.6px;padding:0 2px}
   .ci-hero{
     display:flex;align-items:center;gap:13px;border-radius:16px;padding:14px 15px;margin-bottom:14px;
@@ -1061,10 +1062,10 @@
     else if (!S.exam) tabPane = '<div class="card"><div class="empty"><div class="ic">📋</div>지금 열려 있는 시험이 없어요.<br>선생님이 시험을 열면 1·2차 입력을 할 수 있어요.<br>공부한 흔적은 <b>📸 매일 인증</b>에, 궁금한 문제는 <b>💬 질문</b>으로 남겨 주세요.</div></div>';
     else if (isAuto) tabPane = (S.tab === 'check') ? paneCheck(recs) : paneAuto(total, recs);
     else tabPane = S.tab === 'grid' ? paneGrid(total, recs) : paneCheck(recs);
-    var ciTab = '<button data-act="tab" data-tab="daily" class="' + (S.tab === 'daily' ? 'on' : '') + '">📸 매일 인증' +
+    var ciTab = '<button data-act="tab" data-tab="daily" class="' + (S.tab === 'daily' ? 'on' : '') + '"><span class="e">📸</span> 매일 인증' +
       (S.ci && S.ci.todayCount ? '<span class="n">✓</span>' : '') + '</button>';
-    var ntTab = '<button data-act="tab" data-tab="note" class="' + (S.tab === 'note' ? 'on' : '') + '">📒 노트 인증</button>';
-    var qTab = '<button data-act="tab" data-tab="qna" class="' + (S.tab === 'qna' ? 'on' : '') + '">💬 질문' + (qWaiting ? '<span class="n">' + qWaiting + '</span>' : '') + '</button>';
+    var ntTab = '<button data-act="tab" data-tab="note" class="' + (S.tab === 'note' ? 'on' : '') + '"><span class="e">📒</span> 노트 인증</button>';
+    var qTab = '<button data-act="tab" data-tab="qna" class="' + (S.tab === 'qna' ? 'on' : '') + '"><span class="e">💬</span> 질문' + (qWaiting ? '<span class="n">' + qWaiting + '</span>' : '') + '</button>';
     var tabHtml = isAuto
       ? '<div class="tabs tabs5">' +
           '<button data-act="tab" data-tab="auto" class="' + (S.tab === 'auto' ? 'on' : '') + '">✏️ 답안·채점</button>' +
