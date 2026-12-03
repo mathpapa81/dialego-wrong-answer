@@ -616,6 +616,30 @@
         records: demoRecords(sid, examId), perfect: !wrong.length, perfectAt: '',
         added: added, skipped: skipped, exam: { id: ex.id, name: ex.name, total: ex.total, mode: ex.mode }, message: msg };
     },
+    apiGrade2: function (token, examId, answersJson) {
+      demoInit();
+      var sid = String(token || '').replace('demo:', '');
+      var answers = {};
+      try { answers = JSON.parse(answersJson || '{}') || {}; } catch (e1) { answers = {}; }
+      var recs = demoRecords(sid, examId) || [];
+      if (!recs.length) return { ok: false, code: 'no_records', message: '1차에서 틀린 문항이 없어 2차 재풀이가 필요 없어요.' };
+      var solved = [], unsolved = [];
+      recs.forEach(function (r) {
+        var k = DEMO_KEY.filter(function (x) { return x.q === r.q; })[0];
+        if (!k || k.type === '서술형') return;
+        var g = String(answers[r.q] == null ? '' : answers[r.q]).trim();
+        if (!g) return;
+        var ok = demoSame(g, k.answer);
+        r.status = ok ? ST_DONE : ST_FAIL;
+        r.checkedAt = '방금';
+        r.mine2 = g;
+        var item = { q: r.q, mine: g, answer: k.answer, points: k.points };
+        if (ok) solved.push(item); else unsolved.push(item);
+      });
+      return { ok: true, solved: solved, unsolved: unsolved, unentered: [], skipped: [],
+        gained: 0, score: null, maxScore: null, gradedCount: recs.length,
+        records: recs, message: '2차에서 ' + solved.length + '문항 해결, ' + unsolved.length + '문항은 아직 틀렸어요.' };
+    },
     apiSubmitWrongs: function (token, examId, numbers) {
       demoInit();
       var sid = String(token || '').replace('demo:', '');
@@ -831,6 +855,8 @@
     apiAnswerKey:    { action: 'answerKey',  params: ['token', 'exam'] },
     apiSaveAnswerKey:{ action: 'saveAnswerKey', params: ['token', 'exam', 'rows', 'text', 'defaultType'] },
     apiGradeExam:    { action: 'grade',      params: ['token', 'exam', 'answers', 'self'] },
+    apiGrade2:       { action: 'grade2',     params: ['token', 'exam', 'answers'] },
+    apiAutoScores:   { action: 'autoScores', params: ['token', 'exam', 'limit'] },
     apiSetExamActive:{ action: 'examActive', params: ['token', 'exam', 'active'] },
     apiSyncAggregate:{ action: 'sync',       params: ['token'] },
     apiChangePassword:{action: 'changePassword', params: ['token', 'current', 'next'] },
@@ -942,6 +968,7 @@
     exams: [], examId: '', exam: null, tab: 'grid',
     records: [], selected: {}, submitting: false, perfect: false, perfectAt: '', confirmPerfect: false,
     questions: [], answers: {}, essay: {}, activeQ: null, gradeResult: null,
+    answers2: {}, grade2: null, activeQ2: null, g2Submitting: false,
     key: null,
     last4: '', name: '', candidates: null, loginMsg: '', loginMsgType: 'bad',
     pwOpen: false, pwMsg: '',
@@ -1060,7 +1087,7 @@
     else if (S.tab === 'daily') tabPane = paneDaily();
     else if (S.tab === 'note') tabPane = paneNote();
     else if (!S.exam) tabPane = '<div class="card"><div class="empty"><div class="ic">📋</div>지금 열려 있는 시험이 없어요.<br>선생님이 시험을 열면 1·2차 입력을 할 수 있어요.<br>공부한 흔적은 <b>📸 매일 인증</b>에, 궁금한 문제는 <b>💬 질문</b>으로 남겨 주세요.</div></div>';
-    else if (isAuto) tabPane = (S.tab === 'check') ? paneCheck(recs) : paneAuto(total, recs);
+    else if (isAuto) tabPane = (S.tab === 'check') ? paneCheckAuto(recs) : paneAuto(total, recs);
     else tabPane = S.tab === 'grid' ? paneGrid(total, recs) : paneCheck(recs);
     var ciTab = '<button data-act="tab" data-tab="daily" class="' + (S.tab === 'daily' ? 'on' : '') + '"><span class="e">📸</span> 매일 인증' +
       (S.ci && S.ci.todayCount ? '<span class="n">✓</span>' : '') + '</button>';
@@ -1077,7 +1104,7 @@
           '<button data-act="tab" data-tab="check" class="' + (S.tab === 'check' ? 'on' : '') + '">2차 시도<span class="n">' + recs.length + '</span></button>' +
           ciTab + ntTab + qTab +
         '</div>';
-    var kOpen = isAuto && !S.gradeResult && !!S.activeQ;
+    var kOpen = isAuto && ((!S.gradeResult && !!S.activeQ) || (S.tab === 'check' && !S.grade2 && !!S.activeQ2));
 
     return topbar({
       title: '<div class="t">' + esc(st.name) + ' <span style="color:#B9C6DD;font-weight:600;font-size:12px">' + esc(st.grade) + '</span></div>' +
@@ -1262,12 +1289,15 @@
   }
 
   function gradeCard(res) {
-    var pctv = res.graded ? Math.round(res.correct / res.graded * 100) : 0;
+    var hasScore = (res.score != null && res.maxScore);
+    var big = hasScore ? res.score : res.correct;
+    var maxv = hasScore ? res.maxScore : res.graded;
+    var pctv = maxv ? Math.round(big / maxv * 100) : 0;
     return '<div class="scorecard">' +
-      '<div class="row1"><div class="big">' + res.correct + '</div><div class="of">/ ' + res.graded + '</div>' +
+      '<div class="row1"><div class="big">' + big + '</div><div class="of">/ ' + maxv + (hasScore ? '점' : '') + '</div>' +
       '<div class="rl">' + (pctv ? pctv + '%' : '') + '<br>' + esc(res.at || '') + '</div></div>' +
       '<div class="msg">' + (res.wrongCount
-        ? '틀린 <b>' + res.wrongCount + '문항</b>을 오답노트에 자동으로 저장했어요. <b>2차 시도 체크</b>에서 다시 풀고 해결 표시해 주세요.'
+        ? '틀린 <b>' + res.wrongCount + '문항</b>을 오답노트에 자동으로 저장했어요. <b>2차 재풀이</b>에서 답을 다시 넣으면 정답과 자동으로 비교해 드려요.'
         : '모든 문항을 맞혔어요! <b>만점</b>으로 기록했습니다.') +
         (res.unchecked && res.unchecked.length ? '<br>정답이 없는 ' + res.unchecked.length + '문항은 채점에서 뺐어요.' : '') +
         '</div></div>';
@@ -1285,6 +1315,7 @@
       ['1', ''], ['2', ''], ['3', ''], ['/', 'fn'],
       ['0', ''], ['.', ''], ['-', 'fn'], ['+', 'fn'],
       ['√', 'fn'], ['π', 'fn'], ['(', 'fn'], [')', 'fn'],
+      ['≤', 'fn'], ['≥', 'fn'], ['<', 'fn'], ['>', 'fn'],
       [',', 'fn']
     ];
     var html = keys.map(function (k) {
@@ -1459,6 +1490,190 @@
       '<div class="sechead"><h2>2차 풀이 체크</h2><span class="cnt">' + recs.length + '문항 중 ' + done + '개 해결</span></div>' +
       '<div class="qlist">' + cards + '</div>' +
       '<div class="stamp">맞히면 [해결 완료], 다시 틀리면 [아직 못 품]</div>';
+  }
+
+  /* ─────────────── 2차 재풀이 · 자동 채점 (2026-12-03 v18) ─────────────── */
+  // 1차에서 틀린 문항의 2차 답안을 정답지와 다시 비교해 해결(O)/미해결(X)을 자동 판정합니다.
+  function auto2Key(id) { return 'dil_auto2_' + id + '_' + S.examId; }
+  function saveAuto2() {
+    var id = (S.student || {}).id;
+    if (!id || !S.examId) return;
+    lsSet(auto2Key(id), { answers: S.answers2, result: S.grade2 });
+  }
+  function loadAuto2() {
+    var id = (S.student || {}).id;
+    if (!id || !S.examId) return;
+    var saved = lsGet(auto2Key(id)) || {};
+    S.answers2 = saved.answers || {};
+    S.grade2 = saved.result || null;
+  }
+  function auto2Type(q) {
+    var m = qMeta(q);
+    return (m && m.type) ? m.type : '단답형';
+  }
+  function auto2ResultFor(q) {
+    var r = S.grade2;
+    if (!r) return null;
+    var ok = (r.solved || []).filter(function (x) { return x.q === q; })[0];
+    if (ok) return { ok: true, item: ok };
+    var no = (r.unsolved || []).filter(function (x) { return x.q === q; })[0];
+    if (no) return { ok: false, item: no };
+    return null;
+  }
+  function auto2Card(rec) {
+    var q = rec.q;
+    var type = auto2Type(q);
+    var res = auto2ResultFor(q);
+    var mine = res ? String(res.item.mine || '') : String(S.answers2[q] || rec.mine2 || '');
+    var first = String(rec.mine || '');
+    var head = '<div class="num">' + q + '</div>';
+    var ty = '<div class="ty">' + (type === '객관식' ? '객관식' : '단답형') +
+      (res ? (res.ok ? ' · 해결' : ' · 미해결') : (S.activeQ2 === q ? ' · 입력중' : '')) + '</div>';
+    if (res) {
+      return '<div class="aq ' + (res.ok ? 'right' : 'wrong') + '" style="cursor:default"><div class="head">' + head +
+        '<div class="mid">' + ty + '<div class="av">내 2차 답: ' + (mine ? esc(mine) : '비움') + '</div></div>' +
+        '<div class="mk">' + (res.ok ? '✓' : '✗') + '</div></div>' +
+        '<div class="fixans">정답: ' + esc(res.item.answer || '') + ' · 1차 내 답: ' + (first ? esc(first) : '비움') + '</div></div>';
+    }
+    var body;
+    if (type === '객관식') {
+      var btns = '';
+      for (var i = 1; i <= 5; i++) {
+        btns += '<button data-act="mc2" data-q="' + q + '" data-v="' + i + '" class="' + (String(mine) === String(i) ? 'on' : '') + '">' + i + '</button>';
+      }
+      body = '<div class="mcrow">' + btns + '</div>';
+    } else {
+      body = '<div class="fixans">1차 내 답: ' + (first ? esc(first) : '비움') + '</div>';
+    }
+    return '<div class="aq' + (S.activeQ2 === q ? ' active' : '') + '" data-act="sel2" data-q="' + q + '"><div class="head">' + head +
+      '<div class="mid">' + ty + '<div class="av' + (mine ? '' : ' ph') + '" id="ans2-' + q + '">' +
+      (mine ? esc(mine) : (type === '객관식' ? '번호를 고르세요' : '눌러서 2차 답 입력')) + '</div></div></div>' + body + '</div>';
+  }
+  function keypad2Html() {
+    var q = S.activeQ2;
+    if (!q) return '';
+    if (auto2Type(q) === '객관식') return '';
+    var cur = String(S.answers2[q] || '');
+    var keys = [
+      ['7', ''], ['8', ''], ['9', ''], ['⌫', 'kdel fn'],
+      ['4', ''], ['5', ''], ['6', ''], ['초기화', 'kclear fn'],
+      ['1', ''], ['2', ''], ['3', ''], ['/', 'fn'],
+      ['0', ''], ['.', ''], ['-', 'fn'], ['+', 'fn'],
+      ['√', 'fn'], ['π', 'fn'], ['(', 'fn'], [')', 'fn'],
+      ['≤', 'fn'], ['≥', 'fn'], ['<', 'fn'], ['>', 'fn'],
+      [',', 'fn']
+    ];
+    var html = keys.map(function (k) {
+      var cls = k[1] ? k[1] : '';
+      var actName = cls.indexOf('kdel') >= 0 ? 'k2del' : (cls.indexOf('kclear') >= 0 ? 'k2clear' : 'k2key');
+      return '<button class="' + cls + '" data-act="' + actName + '"' + (actName === 'k2key' ? ' data-k="' + esc(k[0]) + '"' : '') + '>' + esc(k[0]) + '</button>';
+    }).join('');
+    html += '<button class="next span3" data-act="k2next">다음 문항 ▶</button>';
+    return '<div class="kpad"><div class="kp">' +
+      '<div class="ktop">' +
+        '<div class="kq">2차 · ' + q + '번</div>' +
+        '<div class="expr" id="kp2-expr">' + (cur ? esc(cur) : '<em>2차 답을 입력하세요</em>') + '</div>' +
+        '<button class="kgo" data-act="grade2">2차 채점</button>' +
+        '<button class="kclose" data-act="k2close">×</button>' +
+      '</div>' +
+      '<div class="keys">' + html + '</div>' +
+    '</div></div>';
+  }
+  function paneCheckAuto(recs) {
+    if (!recs.length) {
+      if (S.perfect) {
+        return '<div class="card"><div class="empty"><div class="ic">🎉</div><b style="font-size:16px">만점 제출 완료!</b><br>1차에서 틀린 문제가 없어 2차 재풀이가 필요 없어요.' +
+          (S.perfectAt ? '<div class="hint" style="margin-top:10px">' + esc(S.perfectAt) + ' 제출</div>' : '') + '</div></div>';
+      }
+      return '<div class="card"><div class="empty"><div class="ic">✅</div>아직 1차 채점 기록이 없어요.<br><b>✏️ 답안·채점</b>에서 답안을 내면 틀린 문항이 여기로 옮겨집니다.</div></div>';
+    }
+    var res = S.grade2;
+    var cards = recs.map(auto2Card).join('');
+    var filled = recs.filter(function (r) { return String(S.answers2[r.q] || '').trim(); }).length;
+    var top = '';
+    if (res) {
+      var solvedN = (res.solved || []).length;
+      var unsolvedN = (res.unsolved || []).length;
+      var hasScore = (res.score != null && res.maxScore);
+      top = '<div class="scorecard"><div class="row1">' +
+        '<div class="big">' + solvedN + '</div><div class="of">/ ' + recs.length + ' 해결</div>' +
+        '<div class="rl">' + (hasScore ? '<b style="font-size:15px;color:#0b2452">' + res.score + '</b> / ' + res.maxScore + '점' : (unsolvedN + '문항 남음')) + '<br>' + (res.gained ? '2차 +' + res.gained + '점' : '') + '</div></div>' +
+        '<div class="msg">' + esc(res.message || '') + '</div></div>';
+    }
+    var bar = res
+      ? '<div class="submitbar"><button class="btn line" data-act="g2Edit" style="margin-bottom:8px">2차 답안 고쳐서 다시 채점</button>' +
+        '<button class="btn gold" data-act="tab" data-tab="auto">1차 답안·해설 보기</button></div>'
+      : '<div class="submitbar"><div class="note">답을 넣지 않은 문항은 그대로 [미시도]로 남습니다.</div>' +
+        '<button class="btn gold" data-act="grade2">2차 채점하기 (' + filled + '/' + recs.length + ')</button></div>';
+    return top +
+      '<div class="sechead"><h2>2차 재풀이 · 자동 채점</h2><span class="cnt">틀린 ' + recs.length + '문항</span></div>' +
+      (res ? '' : '<div class="autohint">1차에서 틀린 문항이에요. 답을 다시 넣고 <b>2차 채점</b>을 누르면 정답과 자동으로 비교해 <b>해결(O)/미해결(X)</b>을 표시합니다.</div>') +
+      '<div class="aqlist">' + cards + '</div>' + bar +
+      (res ? '' : keypad2Html());
+  }
+  function selectQ2(q) {
+    if (auto2Type(q) === '객관식') return;
+    S.activeQ2 = q;
+    render();
+    setTimeout(function () { try { window.scrollTo(0, document.body.scrollHeight); } catch (e) { } }, 0);
+  }
+  function chooseMC2(q, v) {
+    S.answers2[q] = String(v);
+    saveAuto2();
+    render();
+  }
+  function key2(k) {
+    var q = S.activeQ2;
+    if (!q) return;
+    var cur = String(S.answers2[q] || '');
+    if (k === '⌫') cur = cur.slice(0, -1);
+    else if (cur.length >= 40) { toast('답은 40자까지 입력할 수 있어요.'); return; }
+    else cur += k;
+    S.answers2[q] = cur;
+    saveAuto2();
+    var el = document.getElementById('ans2-' + q);
+    if (el) { el.textContent = cur || '눌러서 2차 답 입력'; el.className = 'av' + (cur ? '' : ' ph'); }
+    var ex = document.getElementById('kp2-expr');
+    if (ex) ex.innerHTML = cur ? esc(cur) : '<em>2차 답을 입력하세요</em>';
+  }
+  function nextShort2() {
+    var recs = S.records || [];
+    var idx = -1;
+    for (var i = 0; i < recs.length; i++) if (recs[i].q === S.activeQ2) idx = i;
+    for (var j = idx + 1; j < recs.length; j++) {
+      if (auto2Type(recs[j].q) !== '객관식') { S.activeQ2 = recs[j].q; render(); return; }
+    }
+    S.activeQ2 = null; render();
+  }
+  function submitGrade2() {
+    if (!S.exam || S.g2Submitting) return;
+    var recs = S.records || [];
+    var filled = recs.filter(function (r) { return String(S.answers2[r.q] || '').trim(); }).length;
+    if (!filled) { toast('2차 답안을 먼저 넣어 주세요.'); return; }
+    S.g2Submitting = true;
+    busy(true);
+    call('apiGrade2', [S.token, S.examId, JSON.stringify(S.answers2)]).then(function (res) {
+      busy(false);
+      S.g2Submitting = false;
+      if (!res.ok) { toast(res.message || '2차 채점을 하지 못했어요.'); return; }
+      S.grade2 = res;
+      S.records = res.records || S.records;
+      S.activeQ2 = null;
+      saveAuto2();
+      render();
+      toast(res.message || '2차 채점했어요.');
+      try { window.scrollTo(0, 0); } catch (e) { }
+    }).catch(function () {
+      busy(false);
+      S.g2Submitting = false;
+      toast('2차 채점을 하지 못했어요. 다시 시도해 주세요.');
+    });
+  }
+  function auto2Edit() {
+    S.grade2 = null;
+    S.activeQ2 = null;
+    saveAuto2();
+    render();
   }
 
   /* ── 학생: 💬 질문 남기기 ── */
@@ -2565,6 +2780,8 @@
         S.answers = savedAuto.answers || {};
         S.essay = savedAuto.essay || {};
         S.gradeResult = savedAuto.result || null;
+        loadAuto2();
+        S.activeQ2 = null;
         if (S.tab !== 'check' && S.tab !== 'qna' && S.tab !== 'daily' && S.tab !== 'note') S.tab = 'auto';
         S.activeQ = S.gradeResult ? null : firstShortUnanswered();
       } else {
@@ -3008,6 +3225,15 @@
     }
     else if (act === 'kpClose') { S.activeQ = null; render(); }
     else if (act === 'gradeSubmit') { submitGrade(); }
+    else if (act === 'mc2') { chooseMC2(Number(t.getAttribute('data-q')), t.getAttribute('data-v')); }
+    else if (act === 'sel2') { selectQ2(Number(t.getAttribute('data-q'))); }
+    else if (act === 'k2key') { key2(t.getAttribute('data-k') || ''); }
+    else if (act === 'k2del') { key2('⌫'); }
+    else if (act === 'k2clear') { if (S.activeQ2) { S.answers2[S.activeQ2] = ''; saveAuto2(); render(); } }
+    else if (act === 'k2close') { S.activeQ2 = null; render(); }
+    else if (act === 'k2next') { nextShort2(); }
+    else if (act === 'grade2') { submitGrade2(); }
+    else if (act === 'g2Edit') { auto2Edit(); }
     else if (act === 'autoEdit') { autoEdit(); }
     else if (act === 'submit') { submitWrongs(); }
     else if (act === 'mark') { markStatus(Number(t.getAttribute('data-q')), t.getAttribute('data-st')); }
