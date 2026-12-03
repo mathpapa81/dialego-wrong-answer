@@ -2,7 +2,7 @@
    화면(index.html)은 항상 네트워크에서 새로 받고, 끊겼을 때만 저장본을 씁니다.
    Apps Script(다른 도메인) 호출은 건드리지 않습니다.
    화면을 크게 고치면 CACHE 이름의 버전을 올려 주세요. */
-var CACHE = 'dialego-warrior-v20-20261203';
+var CACHE = 'dialego-warrior-v21-20261203';
 var ASSETS = ['./', './index.html', './manifest.webmanifest',
               './icon-192.png', './icon-512.png', './apple-touch-icon.png',
               './icon-192-maskable.png', './icon-512-maskable.png'];
