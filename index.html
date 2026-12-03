@@ -644,6 +644,11 @@
   // GitHub Pages(정적 페이지)에서는 google.script.run 을 쓸 수 없어서, Apps Script 웹앱의 JSON API 를 JSONP 로 호출합니다.
   var API_BASE = 'https://script.google.com/macros/s/AKfycbyOtPUAWUt5WmQcsMvrht4PZ_Uiy2GfpRwT9S9W_UTVWZPJRt9-R2kqT3bWr6elsPN30g/exec';
   var IS_REMOTE = !!API_BASE && !IS_GAS;
+  /* 체험 계정(만점테스트 · 0000) — 시트 명부에는 만들지 않고,
+     이 브라우저 안의 연습용 데이터로만 동작합니다(시트에 아무것도 쓰지 않음). */
+  var DEMO_CODE = '0000';
+  function isDemoToken(t) { return /^demo:/.test(String(t || '')); }
+  function isDemo() { return !!(S.forceDemo || isDemoToken(S.token)); }
   var LS_KEY = 'dil_wrong_student_v1';
   var LS_ADMIN = 'dil_wrong_admin_v1';
   var ST_DONE = '해결완료', ST_FAIL = '미해결', ST_PEND = '미시도';
@@ -746,6 +751,10 @@
     return DEMO_QUESTIONS.filter(function (q) { return q.studentId === sid; });
   }
 
+  function demoToday() {
+    var d = new Date();
+    return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+  }
   var demo = null;
   function demoInit() {
     if (demo) return demo;
@@ -920,6 +929,39 @@
       hit.status = status;
       hit.checkedAt = status === ST_PEND ? '' : '방금';
       return { ok: true, record: { q: Number(q), status: status, checkedAt: hit.checkedAt } };
+    },
+    /* 체험 화면용: 매일 인증·노트 인증 (실제로는 저장하지 않음) */
+    apiStudyCheckins: function (token) {
+      demoInit();
+      var sid = String(token || '').replace('demo:', '');
+      var recs = (demo.ci || {})[sid] || [];
+      var today = recs.filter(function (r) { return r.date === demoToday(); }).length;
+      return { ok: true, recent: recs.slice(0, 30), streak: recs.length ? 1 : 0, best: 1,
+        todayCount: today, total: recs.length, days: recs.length ? 1 : 0 };
+    },
+    apiStudyCheckin: function (token, part, minutes, memo) {
+      demoInit();
+      var sid = String(token || '').replace('demo:', '');
+      demo.ci = demo.ci || {};
+      demo.ci[sid] = demo.ci[sid] || [];
+      demo.ci[sid].unshift({ date: demoToday(), part: part || '교재 풀이', minutes: Number(minutes) || 0,
+        memo: memo || '', url: '', kb: 0 });
+      return { ok: true, message: '체험 화면이라 저장되지 않았어요.' };
+    },
+    apiNoteCheckins: function (token) {
+      demoInit();
+      var sid = String(token || '').replace('demo:', '');
+      var recs = (demo.nt || {})[sid] || [];
+      return { ok: true, recent: recs.slice(0, 12), todayCount: recs.length, total: recs.length, convert: false };
+    },
+    apiNoteCheckin: function (token, title, page, memo) {
+      demoInit();
+      var sid = String(token || '').replace('demo:', '');
+      demo.nt = demo.nt || {};
+      demo.nt[sid] = demo.nt[sid] || [];
+      demo.nt[sid].unshift({ date: demoToday(), title: title || '', page: page || '', memo: memo || '',
+        url: '', kb: 0, status: '' });
+      return { ok: true, message: '체험 화면이라 저장되지 않았어요.' };
     },
     apiAdminLogin: function (pin) {
       if (String(pin || '').trim() !== '0717') return { ok: false, code: 'bad_pin', message: 'PIN이 맞지 않습니다.' };
@@ -1177,6 +1219,10 @@
   /** 사진(Base64) 같이 보내는 POST — 주소 길이 제한이 없도록 본문으로 보낸다. */
   function postCall(payload) {
     var act = payload.action || 'studyCheckin';
+    if (isDemo()) {   // 체험 계정: 시트·드라이브에 사진을 올리지 않음
+      if (act === 'noteCheckin') return mockCall('apiNoteCheckin', [payload.token, payload.title, payload.page, payload.memo]);
+      return mockCall('apiStudyCheckin', [payload.token, payload.part, payload.minutes, payload.memo]);
+    }
     if (IS_GAS) {
       if (act === 'noteCheckin') {
         return gasCall('apiNoteCheckin', [payload.token, payload.title, payload.page, payload.memo,
@@ -1205,6 +1251,7 @@
     });
   }
   function call(fn, args) {
+    if (isDemo()) return mockCall(fn, args);   // 체험 계정: 시트로 나가지 않음
     if (IS_GAS) return gasCall(fn, args);
     if (IS_REMOTE) return httpCall(fn, args);
     return mockCall(fn, args);
@@ -1219,7 +1266,7 @@
     questions: [], answers: {}, essay: {}, activeQ: null, gradeResult: null,
     answers2: {}, grade2: null, activeQ2: null, g2Submitting: false,
     key: null,
-    last4: '', name: '', candidates: null, loginMsg: '', loginMsgType: 'bad',
+    last4: '', name: '', candidates: null, loginMsg: '', loginMsgType: 'bad', forceDemo: false,
     pwOpen: false, pwMsg: '', v22up: null,
     adminToken: null, adminExams: [], adminExamId: '', admin: null, adminStudents: [], pin: '', busy: false,
     rec: { studentId: '', data: null, loading: false, err: '' },
@@ -1314,6 +1361,11 @@
             '<button class="btn" data-act="login" style="margin-top:6px">시작하기</button>' +
             alert +
             '<div class="hint">한 번 들어오면 이 폰에 기억되어, 다음부터는 링크만 열면 바로 시작됩니다.<br>번호가 바뀌었거나 안 되면 <b>선생님께</b> 말씀해 주세요.</div>' +
+            '<div class="hint" style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)">' +
+              '둘러보기용 <b>체험 계정</b> — 이름 <b>만점테스트</b> · 비번 <b>0000</b><br>' +
+              '체험으로 들어가면 연습용 화면이 열리고, 여기서 남긴 기록은 저장되지 않아요.' +
+              '<button class="btn line sm" data-act="demo" style="width:100%;margin-top:8px">체험 계정으로 둘러보기</button>' +
+            '</div>' +
           '</div>' +
         '</div>' +
         '<div class="stamp">디알레고매쓰랩 · 디알레고의 전사</div>' +
@@ -1359,7 +1411,9 @@
     var kOpen = isAuto && ((!S.gradeResult && !!S.activeQ) || (S.tab === 'check' && !S.grade2 && !!S.activeQ2));
 
     return topbar({
-      title: '<div class="t">' + esc(st.name) + ' <span style="color:#B9C6DD;font-weight:600;font-size:12px">' + esc(st.grade) + '</span></div>' +
+      title: '<div class="t">' + esc(st.name) + ' <span style="color:#B9C6DD;font-weight:600;font-size:12px">' + esc(st.grade) + '</span>' +
+             (isDemoToken(S.token) ? ' <span style="background:#F3E2AE;color:#6B4E12;font-size:10.5px;font-weight:800;border-radius:99px;padding:2px 7px;vertical-align:2px">체험</span>' : '') +
+             '</div>' +
              '<div class="s">' + (st.team ? esc(st.team) + ' · ' : '') + '오답 <b>' + recs.length + '</b> · 해결 <b>' + doneCnt + '</b></div>',
       action: '<button class="ghost" data-act="adminOpen">원장님</button>' +
               '<button class="ghost" data-act="logout">학생 변경</button>'
@@ -1372,6 +1426,7 @@
           '<div class="exammeta">' + (S.exam ? '총 ' + S.exam.total + '문항 · ' + (isAuto ? '자동채점 · ' : '') + (S.exam.active === false ? '지금은 마감' : '지금 입력 가능') : '') + '</div>'
         : '') +
       tabHtml + tabPane +
+      (isDemoToken(S.token) ? '<div class="hint" style="text-align:center">체험 계정 <b>만점테스트</b>로 보는 중이에요. 연습용 화면이라 여기서 남긴 기록은 저장되지 않습니다.</div>' : '') +
       '<div class="stamp">디알레고매쓰랩 · 디알레고의 전사</div>' +
     '</div>';
   }
@@ -3395,11 +3450,46 @@
     });
   }
 
+  /* 체험 계정(만점테스트 · 0000)으로 들어가기 — 서버 명부에 없는 계정이라
+     이 브라우저 안의 연습용 데이터로만 동작합니다. */
+  function enterDemo() {
+    S.forceDemo = true;
+    S.loginMsg = '';
+    S.candidates = null;
+    busy(true);
+    mockCall('apiLogin', [DEMO_CODE, '']).then(function (res) {
+      busy(false);
+      if (!res || !res.ok) {
+        S.forceDemo = false;
+        S.loginMsg = (res && res.message) || '체험 계정을 열지 못했어요.';
+        S.loginMsgType = 'bad';
+        render();
+        return;
+      }
+      S.token = res.token;
+      S.student = res.student;
+      S.examId = '';
+      S.loginMsg = '';
+      window.__demoLogged = true;
+      lsSet(LS_KEY, { token: res.token, name: res.student.name, id: res.student.id });
+      S.screen = 'main';
+      toast('체험 계정으로 들어왔어요. 기록은 저장되지 않아요.');
+      call('apiMe', [S.token]).then(function (me) {
+        if (me && me.ok) { applyMe(me); }
+        else { S.screen = 'login'; S.forceDemo = false; render(); toast('다시 시도해 주세요.'); }
+      });
+    });
+  }
+
   function doLogin() {
     var last4 = (document.getElementById('in-last4') || {}).value || S.last4;
     var name = (document.getElementById('in-name') || {}).value || '';
     S.last4 = last4;
     S.name = name;
+    var dg = String(last4 || '').replace(/[^0-9]/g, '');
+    if (dg.length > 4) dg = dg.slice(-4);
+    if (dg === DEMO_CODE) { enterDemo(); return; }
+    S.forceDemo = false;
     busy(true);
     call('apiLogin', [last4, name]).then(function (res) {
       busy(false);
@@ -4935,6 +5025,7 @@
     if (!t) return;
     var act = t.getAttribute('data-act');
     if (act === 'login') { doLogin(); }
+    else if (act === 'demo') { enterDemo(); }
     else if (act === 'pick') { pickCandidate(t.getAttribute('data-id'), t.getAttribute('data-name')); }
     else if (act === 'logout') {
       lsDel(LS_KEY);
@@ -4947,6 +5038,7 @@
       S.note = { title: '', memo: '', photo: '', kb: 0, dim: '', want: false, busy: false,
                  recent: [], todayCount: 0, total: 0 };
       window.__demoLogged = false;
+      S.forceDemo = false;
       XPS = null; GMS = null; GM.game = ''; GM.st = null; GM.ov = null;
       S.v22up = null;
       S.screen = 'login'; render();
@@ -5186,6 +5278,7 @@
     var saved = lsGet(LS_KEY);
     if (saved && saved.token) {
       S.token = saved.token;
+      if (isDemoToken(saved.token)) window.__demoLogged = true;   // 체험 계정은 새로 열어도 데모로
       busy(true);
       call('apiMe', [saved.token]).then(function (res) {
         busy(false);
