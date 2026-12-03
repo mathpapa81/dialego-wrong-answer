@@ -1448,6 +1448,11 @@
       if (!res.ok) { toast(res.message || '채점하지 못했어요.'); return; }
       S.gradeResult = res.result;
       S.records = res.records || [];
+      // 1차를 새로 채점하면 2차는 처음부터 다시 (지난 2차 결과·답안 지움) — v18d
+      S.grade2 = null;
+      S.answers2 = {};
+      S.activeQ2 = null;
+      saveAuto2();
       S.perfect = !!res.perfect;
       S.perfectAt = res.perfectAt || '';
       S.activeQ = null;
@@ -1497,6 +1502,7 @@
   }
 
   /* ─────────────── 2차 재풀이 · 자동 채점 (2026-12-03 v18) ─────────────── */
+  /* v18d: 지난 2차 기록 표시 · 새 1차 채점 시 2차 초기화 */
   // 1차에서 틀린 문항의 2차 답안을 정답지와 다시 비교해 해결(O)/미해결(X)을 자동 판정합니다.
   function auto2Key(id) { return 'dil_auto2_' + id + '_' + S.examId; }
   function saveAuto2() {
@@ -1528,6 +1534,9 @@
     var q = rec.q;
     var type = auto2Type(q);
     var res = auto2ResultFor(q);
+    if (!res && (rec.status === ST_DONE || rec.status === ST_FAIL)) {
+      res = { ok: rec.status === ST_DONE, item: { q: q, mine: rec.mine2 || '', answer: '' }, prev: true };
+    }
     var mine = res ? String(res.item.mine || '') : String(S.answers2[q] || rec.mine2 || '');
     var first = String(rec.mine || '');
     var head = '<div class="num">' + q + '</div>';
@@ -1537,7 +1546,8 @@
       return '<div class="aq ' + (res.ok ? 'right' : 'wrong') + '" style="cursor:default"><div class="head">' + head +
         '<div class="mid">' + ty + '<div class="av">내 2차 답: ' + (mine ? esc(mine) : '비움') + '</div></div>' +
         '<div class="mk">' + (res.ok ? '✓' : '✗') + '</div></div>' +
-        '<div class="fixans">정답: ' + esc(res.item.answer || '') + ' · 1차 내 답: ' + (first ? esc(first) : '비움') + '</div></div>';
+        '<div class="fixans">' + (res.item.answer ? '정답: ' + esc(res.item.answer) + ' · ' : '') +
+          '1차 내 답: ' + (first ? esc(first) : '비움') + (res.prev ? ' · 지난 2차 기록' : '') + '</div></div>';
     }
     var body;
     if (type === '객관식') {
@@ -1592,9 +1602,17 @@
       return '<div class="card"><div class="empty"><div class="ic">✅</div>아직 1차 채점 기록이 없어요.<br><b>✏️ 답안·채점</b>에서 답안을 내면 틀린 문항이 여기로 옮겨집니다.</div></div>';
     }
     var res = S.grade2;
+    var prevAny = recs.some(function (r) { return r.status && r.status !== '미시도'; });
+    var prevDone = recs.filter(function (r) { return r.status === ST_DONE; }).length;
     var cards = recs.map(auto2Card).join('');
     var filled = recs.filter(function (r) { return String(S.answers2[r.q] || '').trim(); }).length;
     var top = '';
+    if (!res && prevAny) {
+      top = '<div class="scorecard"><div class="row1">' +
+        '<div class="big">' + prevDone + '</div><div class="of">/ ' + recs.length + ' 해결</div>' +
+        '<div class="rl">지난 2차 기록<br>' + (recs.length - prevDone) + '문항 남음</div></div>' +
+        '<div class="msg">이 시험에 남아 있는 2차 채점 결과예요. 다시 풀려면 아래 <b>2차 다시 풀기</b>를 눌러 주세요.</div></div>';
+    }
     if (res) {
       var solvedN = (res.solved || []).length;
       var unsolvedN = (res.unsolved || []).length;
@@ -1604,14 +1622,20 @@
         '<div class="rl">' + (hasScore ? '<b style="font-size:15px;color:#0b2452">' + res.score + '</b> / ' + res.maxScore + '점' : (unsolvedN + '문항 남음')) + '<br>' + (res.gained ? '2차 +' + res.gained + '점' : '') + '</div></div>' +
         '<div class="msg">' + esc(res.message || '') + '</div></div>';
     }
-    var bar = res
-      ? '<div class="submitbar"><button class="btn line" data-act="g2Edit" style="margin-bottom:8px">2차 답안 고쳐서 다시 채점</button>' +
-        '<button class="btn gold" data-act="tab" data-tab="auto">1차 답안·해설 보기</button></div>'
-      : '<div class="submitbar"><div class="note">답을 넣지 않은 문항은 그대로 [미시도]로 남습니다.</div>' +
+    var bar;
+    if (res) {
+      bar = '<div class="submitbar"><button class="btn line" data-act="g2Edit" style="margin-bottom:8px">2차 답안 고쳐서 다시 채점</button>' +
+        '<button class="btn gold" data-act="tab" data-tab="auto">1차 답안·해설 보기</button></div>';
+    } else if (prevAny) {
+      bar = '<div class="submitbar"><button class="btn line" data-act="g2Edit" style="margin-bottom:8px">2차 다시 풀기</button>' +
+        '<button class="btn gold" data-act="tab" data-tab="auto">1차 답안·해설 보기</button></div>';
+    } else {
+      bar = '<div class="submitbar"><div class="note">답을 넣지 않은 문항은 그대로 [미시도]로 남습니다.</div>' +
         '<button class="btn gold" data-act="grade2">2차 채점하기 (' + filled + '/' + recs.length + ')</button></div>';
+    }
     return top +
       '<div class="sechead"><h2>2차 재풀이 · 자동 채점</h2><span class="cnt">틀린 ' + recs.length + '문항</span></div>' +
-      (res ? '' : '<div class="autohint">1차에서 틀린 문항이에요. 답을 다시 넣고 <b>2차 채점</b>을 누르면 정답과 자동으로 비교해 <b>해결(O)/미해결(X)</b>을 표시합니다.</div>') +
+      ((res || prevAny) ? '' : '<div class="autohint">1차에서 틀린 문항이에요. 답을 다시 넣고 <b>2차 채점</b>을 누르면 정답과 자동으로 비교해 <b>해결(O)/미해결(X)</b>을 표시합니다.</div>') +
       '<div class="aqlist">' + cards + '</div>' + bar +
       (res ? '' : keypad2Html());
   }
