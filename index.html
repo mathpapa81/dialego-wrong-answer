@@ -2820,6 +2820,8 @@
     var isAuto = d.exam.mode === '자동채점';
     var s1 = d.saved ? d.saved.score1 : null;
     var s2 = d.saved ? d.saved.score2 : null;
+    // 아직 이 시험을 풀지 않은 학생은 모든 문항을 '오답'으로 보여 주면 오해하므로 '미채점'으로 보여 줍니다.
+    var answered = !!(s1 || s2 || d.perfect || (s.wrong || 0) > 0);
     var sum = '<div class="recsum">';
     if (isAuto) {
       sum += '<div class="c">1차 <b>' + (s1 ? esc(s1.score) : '—') + '</b>' + (d.calc && d.calc.max ? ' / ' + d.calc.max : '') + '점</div>';
@@ -2847,7 +2849,8 @@
         if (r.answer) meta.push('정답 ' + esc(r.answer));
         if (r.points) meta.push(esc(r.points) + '점');
         var badge = !r.hasKey ? '<span class="pill">채점 제외</span>'
-          : (r.ok1 ? '<span class="pill done">정답</span>' : '<span class="pill fail">오답</span>');
+          : (!answered ? '<span class="pill">미채점</span>'
+            : (r.ok1 ? '<span class="pill done">정답</span>' : '<span class="pill fail">오답</span>'));
         var l1 = '<div class="rf"><span class="rl">1차</span>' +
           '<input id="in-rec1-' + r.q + '" class="rin" type="text" value="' + esc(r.mine) + '" placeholder="답안" autocomplete="off" autocapitalize="off" spellcheck="false">' +
           badge + '</div>';
@@ -2859,13 +2862,13 @@
             '<option value="맞음"' + (mo === '맞음' ? ' selected' : '') + '>맞게 씀 (정답)</option>' +
             '<option value="틀림"' + (mo === '틀림' ? ' selected' : '') + '>못 씀 (오답)</option></select>' +
             '</div>';
-        } else if (r.ok1 === false) {
+        } else if (answered && r.ok1 === false) {
           var stc = r.status === '해결완료' ? 'done' : (r.status === '미해결' ? 'fail' : '');
           l2 = '<div class="rf"><span class="rl">2차</span>' +
             '<input id="in-rec2-' + r.q + '" class="rin" type="text" value="' + esc(r.mine2) + '" placeholder="2차 답안(비우면 미시도)" autocomplete="off" autocapitalize="off" spellcheck="false">' +
             '<span class="pill ' + stc + '">' + esc(r.status || '미시도') + '</span></div>';
         }
-        return '<div class="rrow' + (r.ok1 === false ? ' bad' : '') + '"><div class="rn">' + r.q + '</div><div class="rb">' +
+        return '<div class="rrow' + (answered && r.ok1 === false ? ' bad' : '') + '"><div class="rn">' + r.q + '</div><div class="rb">' +
           '<div class="rm">' + (meta.length ? meta.join('<i>·</i>') : '정답지 없음') + '</div>' + l1 + l2 + '</div></div>';
       }).join('');
     } else {
@@ -2897,6 +2900,9 @@
       : '2차 상태와 답안을 고치고, 오답 문항을 넣거나 뺄 수 있습니다. 이 시험은 <b>오답체크</b> 방식이라 점수는 없고 오답 건수만 바뀝니다. ';
     var resetLbl = isAuto ? '🔄 이 학생 기록 전체 초기화 (처음부터 다시 풀기)' : '🔄 이 학생의 이 시험 기록 전체 지우기';
     return html + sum + '<div style="margin-bottom:9px">' + badges + '</div>' + whoLine +
+      (isAuto && !answered
+        ? '<div class="note" style="margin-bottom:9px">이 시험에 아직 <b>기록이 없습니다</b>. 학생이 이 시험을 풀고 제출하면 점수·답안이 여기에 나옵니다. 답안을 입력해 저장하면 원장님이 직접 채점 기록을 만들 수도 있습니다.</div>'
+        : '') +
       '<div style="margin-bottom:4px">' + rowsHtml + '</div>' + addRow +
       '<button class="btn sm" data-act="recSave" style="margin-top:11px">' + (isAuto ? '저장하고 점수 다시 계산' : '바뀐 문항 저장') + '</button>' +
       '<button class="btn sm line" data-act="recReset" style="margin-top:9px;background:#FBE9E7;border-color:#E2B7B0;color:#9C2B24">' + resetLbl + '</button>' +
