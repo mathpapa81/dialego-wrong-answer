@@ -349,6 +349,7 @@
   .kpad .ktop .kq{font-size:12px;font-weight:900;color:var(--navy);background:var(--gold-l);border-radius:8px;padding:5px 8px;white-space:nowrap}
   .kpad .expr{flex:1;background:#fff;border:1.5px solid var(--line);border-radius:10px;padding:6px 9px;font-size:17px;font-weight:900;color:var(--navy);min-height:34px;overflow-x:auto;white-space:nowrap;text-align:left}
   .kpad .expr em{color:#B6B2A8;font-style:normal;font-weight:600;font-size:12.5px}
+  .kpad input.expr{font-family:inherit;width:100%;box-sizing:border-box;outline:none;min-width:0}
   .kpad .keys{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
   .kpad .keys button{height:42px;border-radius:11px;border:1.5px solid var(--line);background:#fff;font-size:18px;font-weight:900;font-family:inherit;color:var(--navy2);cursor:pointer}
   .kpad .keys button:active{background:#EFEADD}
@@ -1327,7 +1328,7 @@
     return '<div class="kpad"><div class="kp">' +
       '<div class="ktop">' +
         '<div class="kq">' + q + '번</div>' +
-        '<div class="expr" id="kp-expr">' + (cur ? esc(cur) : '<em>답을 입력하세요</em>') + '</div>' +
+        '<input class="expr" id="kp-expr" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="답을 입력하세요 (키보드·키패드 둘 다)" value="' + esc(cur) + '">' +
         '<button class="kgo" data-act="gradeSubmit">채점</button>' +
         '<button class="kclose" data-act="kpClose">×</button>' +
       '</div>' +
@@ -1398,7 +1399,10 @@
       el.className = 'av' + (val ? '' : ' ph');
     }
     var ex = document.getElementById('kp-expr');
-    if (ex) ex.innerHTML = val ? esc(val) : '<em>답을 입력하세요</em>';
+    if (ex) {
+      if (ex.tagName === 'INPUT') ex.value = val;
+      else ex.innerHTML = val ? esc(val) : '<em>답을 입력하세요</em>';
+    }
     var pr = document.getElementById('auto-prog');
     if (pr) pr.textContent = answeredCount() + '/' + gradableCount() + ' 입력';
   }
@@ -1572,7 +1576,7 @@
     return '<div class="kpad"><div class="kp">' +
       '<div class="ktop">' +
         '<div class="kq">2차 · ' + q + '번</div>' +
-        '<div class="expr" id="kp2-expr">' + (cur ? esc(cur) : '<em>2차 답을 입력하세요</em>') + '</div>' +
+        '<input class="expr" id="kp2-expr" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="2차 답 (키보드·키패드)" value="' + esc(cur) + '">' +
         '<button class="kgo" data-act="grade2">2차 채점</button>' +
         '<button class="kclose" data-act="k2close">×</button>' +
       '</div>' +
@@ -1634,7 +1638,10 @@
     var el = document.getElementById('ans2-' + q);
     if (el) { el.textContent = cur || '눌러서 2차 답 입력'; el.className = 'av' + (cur ? '' : ' ph'); }
     var ex = document.getElementById('kp2-expr');
-    if (ex) ex.innerHTML = cur ? esc(cur) : '<em>2차 답을 입력하세요</em>';
+    if (ex) {
+      if (ex.tagName === 'INPUT') ex.value = cur;
+      else ex.innerHTML = cur ? esc(cur) : '<em>2차 답을 입력하세요</em>';
+    }
   }
   function nextShort2() {
     var recs = S.records || [];
@@ -3169,6 +3176,29 @@
   }
 
   /* ─────────────────────── 이벤트 ─────────────────────── */
+  /* v18b: 직접 입력 — 키패드 위 입력창에 폰 키보드로도 답을 쓸 수 있게 합니다. */
+  app.addEventListener('input', function (ev) {
+    var t = ev.target;
+    if (!t || !t.id) return;
+    if (t.id === 'kp-expr') {
+      var q = S.activeQ;
+      if (!q) return;
+      S.answers[q] = String(t.value || '').slice(0, 40);
+      saveAuto();
+      var el = document.getElementById('ans-' + q);
+      if (el) { el.textContent = S.answers[q] || '눌러서 답 입력'; el.className = 'av' + (S.answers[q] ? '' : ' ph'); }
+      var pr = document.getElementById('auto-prog');
+      if (pr) pr.textContent = answeredCount() + '/' + gradableCount() + ' 입력';
+    } else if (t.id === 'kp2-expr') {
+      var q2 = S.activeQ2;
+      if (!q2) return;
+      S.answers2[q2] = String(t.value || '').slice(0, 40);
+      saveAuto2();
+      var el2 = document.getElementById('ans2-' + q2);
+      if (el2) { el2.textContent = S.answers2[q2] || '눌러서 2차 답 입력'; el2.className = 'av' + (S.answers2[q2] ? '' : ' ph'); }
+    }
+  });
+
   app.addEventListener('click', function (ev) {
     var t = ev.target.closest ? ev.target.closest('[data-act]') : null;
     if (!t) return;
