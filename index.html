@@ -2811,6 +2811,13 @@
         S.answers = savedAuto.answers || {};
         S.essay = savedAuto.essay || {};
         S.gradeResult = savedAuto.result || null;
+        // 서버에 오답 기록이 없으면(원장님이 지운 경우 등) 남아 있던 1차 결과 캐시를 버린다 (v18e)
+        if (S.gradeResult && !(S.records || []).length && !S.perfect) {
+          S.gradeResult = null;
+          S.answers = {};
+          S.essay = {};
+          saveAuto();
+        }
         loadAuto2();
         S.activeQ2 = null;
         if (S.tab !== 'check' && S.tab !== 'qna' && S.tab !== 'daily' && S.tab !== 'note') S.tab = 'auto';
