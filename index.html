@@ -432,7 +432,7 @@
   .lvtxt .l2 b{color:#F3DFAE}
   .lvopen{background:rgba(255,255,255,.10);border:1px solid rgba(243,223,174,.4);color:#F3DFAE;border-radius:9px;
           font-size:11px;font-weight:800;padding:6px 9px;font-family:inherit;cursor:pointer;white-space:nowrap}
-  .lvbar2{position:relative;margin:13px 3px 2px;height:52px;z-index:1}
+  .lvbar2{position:relative;margin:20px 3px 2px;height:52px;z-index:1}
   .lvbar2 .line{position:absolute;left:9px;right:9px;top:14px;height:4px;background:rgba(255,255,255,.16);border-radius:3px}
   .lvbar2 .fill{position:absolute;left:9px;top:14px;height:4px;border-radius:3px;
                 background:linear-gradient(90deg,#E3C079,#FFE9A8);box-shadow:0 0 8px rgba(243,223,174,.6)}
@@ -4007,9 +4007,9 @@
         '<span class="lab">' + (t.max ? 'MAX' : 'Lv.' + t.lv) + '</span></div>';
     }).join('');
     var frac = L.max ? 1 : (L.idx + (L.pct / 100)) / (LV_T.length - 1);
-    var mark = '<img class="lvmark" src="' + charImg() + '" style="left:calc(12px + (100% - 24px) * ' + frac.toFixed(4) + ')" alt="">';
+    var mark = '<img class="lvmark" src="' + charImg() + '" style="left:min(calc(12px + (100% - 24px) * ' + frac.toFixed(4) + '), calc(100% - 14px))" alt="">';
     var foot = L.max
-      ? '<b>만렙 달성!</b> ' + L.note + ' 이제 빌런을 도와 친구들을 이끌어 주세요.'
+      ? '<b>만렙 달성!</b> 전설의 개념맨이 되었어요. 이제 친구들과 함께 빌런을 물리쳐요.'
       : '다음 <b>Lv.' + (L.lv + 1) + ' ' + LV_T[L.idx + 1].name + '</b>까지 <b>' + L.need + ' XP</b> · ' + L.note;
     return '<div class="lvcard">' +
       '<div class="lvtop">' +
@@ -4762,7 +4762,7 @@
     if (!moved) return;
     st.moves++;
     var q = sokoParse(st.rows), all = true;
-    for (var gk in q.goals) if (q.hasOwnProperty(gk) && !q.boxes[gk]) all = false;
+    for (var gk in q.goals) if (q.goals.hasOwnProperty(gk) && !q.boxes[gk]) all = false;
     if (all) { st.won = true; gmStageClear(); return; }
     render();
   }
