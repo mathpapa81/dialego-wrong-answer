@@ -3952,7 +3952,7 @@
           else if (r.status === ST_FAIL) xpAward('ex:' + e.id + ':q' + r.q + ':try', XP_RULE.tryfail, true);
         });
         if (res.perfect) xpAward('ex:' + e.id + ':perfect', XP_RULE.perfect, true);
-        if (S.tab === 'game' || S.tab === 'grid' || S.tab === 'check') render();
+        lvRefresh();
       }).catch(function () { });
       }, 900 * idx);
     });
@@ -4024,6 +4024,15 @@
         '<div class="lvnodes">' + nodes + '</div>' + mark + '</div>' +
       '<div class="lvfoot">' + foot + '</div>' +
     '</div>';
+  }
+
+  function lvRefresh() {
+    var el = document.querySelector('.lvcard');
+    if (!el || !el.parentNode) return;
+    var tmp = document.createElement('div');
+    tmp.innerHTML = lvCardHtml();
+    var fresh = tmp.firstChild;
+    if (fresh) el.parentNode.replaceChild(fresh, el);
   }
 
   function lvUpHtml() {
