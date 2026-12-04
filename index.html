@@ -643,6 +643,9 @@
   .hwdday.late{color:var(--bad)}
   .hwempty{padding:13px;font-size:12px;color:var(--muted);font-weight:700;text-align:center}
   .hwmore{display:block;width:100%;background:#FAF8F1;border:0;border-top:1px dashed var(--line);padding:9px;font-size:11.5px;font-weight:800;color:#2C4A78;cursor:pointer}
+  .hwrow{display:flex;gap:6px;margin-top:7px}
+  .hwrow .btn{width:auto;flex:0 0 auto;padding:8px 11px;font-size:12px;border-radius:11px;box-shadow:none;letter-spacing:0}
+  .hwrow .btn.main{flex:1 1 auto;min-width:0}
   /* v22-css:end */
 </style>
 </head>
@@ -1600,9 +1603,9 @@
       return '<div class="hwitem">' +
         '<div class="c">' + esc(x.content || '') + '</div>' +
         '<div class="hwmeta"><span>' + esc(x.team || '-') + '</span><span>' + when + '</span></div>' +
-        '<div style="display:flex;gap:6px;margin-top:7px">' +
-          '<button class="btn sm line" data-act="hwaToggle" data-id="' + esc(x.id) + '" data-st="완료" style="flex:1;padding:8px;font-size:12px">완료로 옮기기</button>' +
-          '<button class="btn sm line" data-act="hwaDel" data-id="' + esc(x.id) + '" style="padding:8px 12px;font-size:12px;color:var(--bad);border-color:#E5C7C3">삭제</button>' +
+        '<div class="hwrow">' +
+          '<button class="btn line main" data-act="hwaToggle" data-id="' + esc(x.id) + '" data-st="완료">완료로 옮기기</button>' +
+          '<button class="btn line" data-act="hwaDel" data-id="' + esc(x.id) + '" style="color:var(--bad);border-color:#E5C7C3">삭제</button>' +
         '</div>' +
       '</div>';
     }).join('');
@@ -1622,7 +1625,7 @@
           '<input id="in-hwteam" class="input" type="text" placeholder="반/팀 이름 직접 입력" style="display:none;margin-top:7px">' +
           '<textarea id="in-hwcontent" class="input" rows="3" placeholder="숙제 내용 (예: 쎈 76쪽까지 풀기)" style="margin-top:7px;resize:vertical"></textarea>' +
           '<div class="formrow" style="margin-top:7px"><input id="in-hwdue" class="input" type="date" style="flex:1">' +
-            '<button class="btn sm" data-act="hwaAdd" style="flex:0 0 auto">숙제 등록</button></div>' +
+            '<button class="btn sm" data-act="hwaAdd" style="width:auto;flex:0 0 auto;padding:11px 14px">숙제 등록</button></div>' +
           '<div class="note" style="margin-top:9px">학생은 자기 반의 <b>진행중</b> 숙제를 앱 첫 화면 <b>📚 우리 반 숙제</b>에서 봅니다. 반 이름은 괄호 앞까지로 맞춰지고, 이름을 늘어놓은 팀(예: 신세빈·음현진·음현수)은 그 학생에게도 보입니다. 사무실 대시보드 <b>📚 팀별 숙제</b> 탭에서도 넣을 수 있어요.</div>' +
         '</div>' +
       '</div>';
