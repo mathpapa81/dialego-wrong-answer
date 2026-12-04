@@ -385,6 +385,9 @@
   .krow select,.krow input{width:100%;border:1.5px solid var(--line);border-radius:9px;padding:8px 7px;font-size:13px;font-weight:700;font-family:inherit;color:var(--ink);background:#FCFBF7;outline:none}
   .krow select{font-size:11.5px;padding:8px 3px}
   .krow input:focus,.krow select:focus{border-color:var(--gold);background:#fff}
+  .pwag{margin-top:8px;background:#F4F8FF;border:1.5px solid #C9D8F2;border-radius:11px;padding:9px 10px;
+    font-size:11.5px;color:#27456F;font-weight:700;line-height:1.55}
+  .pwag .l{margin-bottom:3px}
   .kexp{width:calc(100% - 36px);margin:-1px 0 8px 36px;border:1.5px solid var(--line);border-radius:9px;padding:7px 8px;
     font-size:12px;font-weight:600;font-family:inherit;color:var(--ink);background:#FCFBF7;outline:none;display:block}
   .kexp:focus{border-color:var(--gold);background:#fff}
@@ -1341,7 +1344,7 @@
     reveal: false, revealAns: {}, revealNote: {},
     key: null,
     last4: '', name: '', candidates: null, loginMsg: '', loginMsgType: 'bad', forceDemo: false,
-    pwOpen: false, pwMsg: '', v22up: null,
+    pwOpen: false, pwMsg: '', v22up: null, pwaGuide: false,
     adminToken: null, adminExams: [], adminExamId: '', admin: null, adminStudents: [], pin: '', busy: false,
     rec: { studentId: '', data: null, loading: false, err: '' },
     ci: { part: '교재 풀이', minutes: 30, memo: '', photo: '', kb: 0, dim: '', busy: false,
@@ -1409,6 +1412,51 @@
       '</div>';
   }
 
+  /* ─────────── 📲 홈 화면에 앱으로 설치 (PWA · 2026-12-04 v25b) ─────────── */
+  var PWA_PROMPT = null;
+  function pwaStandalone() {
+    try {
+      if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) return true;
+      if (window.navigator && window.navigator.standalone === true) return true;
+    } catch (e) { }
+    return false;
+  }
+  window.addEventListener('beforeinstallprompt', function (e) {
+    try { e.preventDefault(); } catch (err) { }
+    PWA_PROMPT = e;
+    try { if (S && S.screen === 'login') render(); } catch (err2) { }
+  });
+  window.addEventListener('appinstalled', function () {
+    PWA_PROMPT = null;
+    try { render(); } catch (e) { }
+  });
+  function pwaInstallHtml() {
+    if (pwaStandalone()) return '';
+    var guide = '';
+    if (S.pwaGuide) {
+      guide = '<div class="pwag">' +
+        '<div class="l">아이폰(사파리): 아래 <b>공유 □↑</b> → <b>홈 화면에 추가</b></div>' +
+        '<div class="l">안드로이드(크롬): 오른쪽 위 <b>⋮</b> → <b>홈 화면에 추가</b></div>' +
+        '<button class="btn line sm" data-act="pwaGuide" style="width:100%;margin-top:8px">확인</button></div>';
+    }
+    return '<div style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)">' +
+      '<button class="btn line sm" data-act="installApp" style="width:100%">📲 폰 바탕화면에 앱으로 설치하기</button>' +
+      '<div class="hint" style="margin-top:6px;text-align:center">앱처럼 열면 주소창 없이 전체 화면으로 써요.</div>' +
+      guide + '</div>';
+  }
+  function installApp() {
+    var ev = PWA_PROMPT;
+    if (ev && typeof ev.prompt === 'function') {
+      PWA_PROMPT = null;
+      try { ev.prompt(); } catch (e) { }
+      S.pwaGuide = false;
+      render();
+      return;
+    }
+    S.pwaGuide = true;   // 아이폰 사파리 등: 설치 안내 2줄
+    render();
+  }
+
   function screenLogin() {
     var cands = '';
     if (S.candidates && S.candidates.length) {
@@ -1442,6 +1490,7 @@
               '체험으로 들어가면 연습용 화면이 열리고, 여기서 남긴 기록은 저장되지 않아요.' +
               '<button class="btn line sm" data-act="demo" style="width:100%;margin-top:8px">체험 계정으로 둘러보기</button>' +
             '</div>' +
+            pwaInstallHtml() +
           '</div>' +
         '</div>' +
         '<div class="stamp">디알레고매쓰랩 · 디알레고의 전사</div>' +
@@ -5611,6 +5660,8 @@
     var act = t.getAttribute('data-act');
     if (act === 'login') { doLogin(); }
     else if (act === 'demo') { enterDemo(); }
+    else if (act === 'installApp') { installApp(); }
+    else if (act === 'pwaGuide') { S.pwaGuide = false; render(); }
     else if (act === 'pick') { pickCandidate(t.getAttribute('data-id'), t.getAttribute('data-name')); }
     else if (act === 'logout') {
       lsDel(LS_KEY);
