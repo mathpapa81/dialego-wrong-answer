@@ -814,6 +814,57 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
   .skcell:active{transform:translateY(1px)}
 
   /* v22-css:end */
+  /* ── 🧠 기적의 암산법 (2026-12-05) ── */
+  .trtabs{display:flex;gap:5px;background:var(--surface3);border-radius:99px;padding:4px;margin:0 2px 10px}
+  .trtab{flex:1;text-align:center;border:0;background:transparent;border-radius:99px;padding:9px 6px;
+         font-size:12px;font-weight:900;color:var(--muted);font-family:inherit;cursor:pointer}
+  .trtab.on{background:linear-gradient(180deg,#2B3A5C,#17233C);color:#F3DFAE;box-shadow:0 3px 9px rgba(15,27,51,.22)}
+  .trbanner{display:flex;align-items:center;gap:11px;width:100%;text-align:left;
+            background:linear-gradient(135deg,#1E3252,#0F1B33);border:1.5px solid var(--gold);
+            border-radius:16px;padding:13px;margin-bottom:14px;font-family:inherit;cursor:pointer;
+            box-shadow:0 8px 20px rgba(15,27,51,.2)}
+  .trbanner .em{font-size:26px;line-height:1}
+  .trbanner .tx{flex:1;min-width:0}
+  .trbanner .tx b{display:block;color:#F3DFAE;font-size:14.5px;font-weight:900;letter-spacing:-.3px}
+  .trbanner .tx i{display:block;font-style:normal;color:#9FB0CC;font-size:11px;font-weight:700;margin-top:2px}
+  .trbanner .ar{color:var(--gold);font-size:22px;font-weight:900}
+  .trhead{display:flex;align-items:center;gap:8px;margin:0 2px 10px}
+  .trhead .trback{background:var(--white);border:1.5px solid var(--line);border-radius:10px;padding:7px 11px;
+                  font-size:12px;font-weight:800;color:var(--navy2);font-family:inherit;cursor:pointer;white-space:nowrap}
+  .trhead .tt{flex:1;font-size:14px;font-weight:900;letter-spacing:-.3px;color:var(--navy);min-width:0}
+  .trhead .cnt{font-size:11px;font-weight:900;color:var(--gold-d);white-space:nowrap}
+  .trintro{background:var(--surface3);border-radius:12px;padding:10px 12px;font-size:11.5px;
+           font-weight:700;color:var(--muted);line-height:1.55;margin-bottom:10px}
+  .trintro b{color:var(--gold-d)}
+  .trall{display:block;width:100%;background:linear-gradient(180deg,#2B3A5C,#17233C);color:#F3DFAE;border:0;
+         border-radius:13px;padding:13px;font-size:13px;font-weight:900;font-family:inherit;cursor:pointer;
+         margin-bottom:12px;box-shadow:0 5px 14px rgba(15,27,51,.2)}
+  .trcard{background:var(--white);border:1.5px solid var(--line);border-radius:15px;padding:12px;margin-bottom:10px;
+          box-shadow:0 3px 10px rgba(15,27,51,.05)}
+  .trcard .trh{display:flex;gap:9px;align-items:flex-start}
+  .trcard .trh .em{font-size:21px;line-height:1.1}
+  .trcard .nm{font-size:13.5px;font-weight:900;color:var(--navy);letter-spacing:-.3px}
+  .trcard .fm{font-size:11px;font-weight:800;color:var(--gold-d);margin-top:2px;line-height:1.4}
+  .trcard .ex{background:var(--surface3);border-radius:9px;padding:8px 10px;margin-top:8px;font-size:12px;
+              font-weight:800;color:var(--navy);line-height:1.45;word-break:break-all}
+  .trcard .trgo{display:block;width:100%;margin-top:9px;background:transparent;border:1.5px solid var(--gold);
+                border-radius:11px;padding:10px;font-size:12px;font-weight:900;color:var(--gold-d);
+                font-family:inherit;cursor:pointer}
+  .gmopts.tr button{font-size:16px;letter-spacing:-.3px}
+  .trbar{height:7px;border-radius:99px;background:var(--surface3);margin:0 2px 11px;overflow:hidden}
+  .trbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--gold),var(--gold-l));
+           transition:width .2s}
+  .trtip{background:rgba(255,255,255,.55);border-radius:9px;padding:8px 10px;margin-top:8px;font-size:12px;
+         font-weight:800;color:var(--navy);line-height:1.5;word-break:break-all}
+  .trnext{width:100%;margin-top:10px;padding:13px;font-size:14px}
+  .trfoot{text-align:center;font-size:11px;font-weight:800;color:var(--muted);margin-top:10px}
+  .trsum{background:var(--white);border:1.5px solid var(--gold);border-radius:18px;padding:22px 16px;
+         text-align:center;box-shadow:0 10px 26px rgba(15,27,51,.12)}
+  .trsum .big{font-size:34px;font-weight:900;color:var(--navy);letter-spacing:-1px}
+  .trsum .t1{font-size:14px;font-weight:900;color:var(--gold-d);margin-top:4px}
+  .trsum .t2{font-size:11.5px;font-weight:700;color:var(--muted);margin:4px 0 14px}
+  .trsum .btn{width:100%;margin-top:8px;padding:13px}
+
 </style>
 </head>
 <body>
@@ -1185,6 +1236,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
 
   /* ── 게임 목록 ── */
   function paneGame() {
+    if (GM.trick) return gmTrickHtml();
     if (GM.game) return gmPlayHtml();
     return gmListHtml();
   }
@@ -1240,7 +1292,11 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
       '<div class="gmsec"><h3>함께 싸울 캐릭터</h3><span class="x">' + (L.max ? '만렙 개념맨 합체!' : '내가 고른 캐릭터') + '</span></div>' +
       '<div class="chars">' + chars + '</div>' +
       '<div style="font-size:10.5px;color:var(--muted);font-weight:700;margin:0 2px 14px">고른 캐릭터와 함께 빌런을 물리쳐요. 만렙이 되면 전설의 개념맨으로 진화!</div>' +
-      '<div class="gmsec"><h3>오늘의 출동</h3><span class="x">' + gs.grade + ' · ' + gs.diff + '</span></div>' +
+            '<div class="gmsec" style="margin-top:16px"><h3>🧠 기적의 암산법</h3><span class="x">10가지 비법 · 골라서 연습</span></div>' +
+      '<button class="trbanner" data-gm="trick"><span class="em">🧠</span>' +
+        '<span class="tx"><b>기적의 암산법 10종</b><i>19단·크로스·9빼기… 외우면 3초 암산</i></span>' +
+        '<span class="ar">›</span></button>' +
+'<div class="gmsec"><h3>오늘의 출동</h3><span class="x">' + gs.grade + ' · ' + gs.diff + '</span></div>' +
       '<div class="gmgrid">' + cards + '</div>' +
       '<div class="gmsec" style="margin-top:14px"><h3>내 배지</h3><span class="x">끝판왕을 잡으면 배지</span></div>' +
       '<div class="gmbadges">' + badges + '</div>' +
@@ -1259,6 +1315,8 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     var vil = villainFor(GM.game, st.stage || 0);
     var head = '<div class="gpback"><button data-gm="list">← 목록</button><div class="tt">' + g.emoji + ' ' + g.name + '</div>' +
       '<span style="font-size:10.5px;font-weight:800;color:var(--muted)">' + gmState().grade + ' · ' + gmState().diff + '</span></div>';
+    if (GM.game === 'mental') head += '<div class="trtabs"><span class="trtab on">⚡ 일반 스피드</span>'
+      + '<button class="trtab" data-gm="trick">🧠 기적의 암산법</button></div>';
     var bar = '', mini = '';
     var vimg = vil.id === 'boss' ? art('boss') : art(vil.id);
 
@@ -2061,7 +2119,13 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     var g = el ? (el.getAttribute('data-g') || '') : '';
     if (act === 'grade' || act === 'diff' || act === 'char') { gmPick(act, v); return; }
     if (act === 'start') { gmStart(g); return; }
-    if (act === 'list') { gmStopTimer(); sokoCancelAuto(); GM.game = ''; GM.st = null; GM.ov = null; render(); return; }
+    if (act === 'trick') { trOpen(false); return; }
+    if (act === 'trpractice') { trOpen(true, v || 'all'); return; }
+    if (act === 'trspeed') { GM.trick = null; gmStart('mental'); return; }
+    if (act === 'trretry') { trOpen(true, GM.trick ? GM.trick.tech : 'all'); return; }
+    if (act === 'trans') { trAnswer(v); return; }
+    if (act === 'trnext') { trNext(); return; }
+    if (act === 'list') { gmStopTimer(); sokoCancelAuto(); GM.game = ''; GM.st = null; GM.ov = null; GM.trick = null; render(); return; }
     if (act === 'skpick') { var sstt = GM.st; if (sstt) { sstt.sel = !sstt.sel; render(); } return; }
     if (act === 'skstart') { sokoCancelAuto(); gmSokoStart(Number(v)); render(); return; }
     if (act === 'next') {
@@ -2150,6 +2214,324 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
       else if (GM.game === 'soko') sokoMove(dir);
     }, { passive: true });
   })();
+  /* ══════════ 🧠 기적의 암산법 (2026-12-05) ══════════
+     10가지 암산 비법 도감 + 비법별 연습 모드.
+     시트·API 호출 없이 브라우저 안에서만 동작하고, XP는 기존 게임 XP 통에만 쌓인다. */
+  var TR_HAS_XP = (typeof xpAward === 'function');
+  var TR_TOTAL = 10;
+  var TR_SUP = ['', '¹', '²', '³', '⁴', '⁵', '⁶', '⁷', '⁸', '⁹', '¹⁰'];
+
+  function trRender() { if (TR_HAS_XP) render(); else gmRender(); }
+  function trFmt(x) { return String(Math.round(x * 1000) / 1000); }
+  function trNumOpts(ans) {
+    var set = [ans], deltas = [1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 10, -10, 20, -20];
+    if (ans >= 60) deltas.push(100, -100);
+    shuffle(deltas);
+    for (var i = 0; i < deltas.length && set.length < 4; i++) {
+      var v = ans + deltas[i];
+      if (v > 0 && set.indexOf(v) < 0) set.push(v);
+    }
+    while (set.length < 4) set.push(ans + (set.length + 1) * 3);
+    return shuffle(set).map(String);
+  }
+  function trOpts(ans, cands) {
+    var set = [String(ans)];
+    for (var i = 0; i < cands.length && set.length < 4; i++) {
+      var c = String(cands[i]);
+      if (set.indexOf(c) < 0) set.push(c);
+    }
+    return shuffle(set);
+  }
+
+  function trGenIndian() {
+    var a = rint(11, 19), b = rint(11, 19), x = a % 10, y = b % 10, ans = a * b;
+    return { t: a + ' × ' + b, a: String(ans),
+      tip: '(' + a + ' + ' + y + ')×10 + ' + x + '×' + y + ' = ' + (a + y) + '0 + ' + (x * y) + ' = ' + ans,
+      o: trNumOpts(ans) };
+  }
+  function trGenCross() {
+    var a = rint(21, 49), b = rint(13, 39), ans = a * b;
+    var p1 = Math.floor(a / 10) * Math.floor(b / 10);
+    var cr = Math.floor(a / 10) * (b % 10) + (a % 10) * Math.floor(b / 10);
+    var p2 = (a % 10) * (b % 10);
+    return { t: a + ' × ' + b, a: String(ans),
+      tip: '앞×앞 ' + p1 + ' · 크로스 ' + cr + ' · 뒤×뒤 ' + p2 + ' → ' + ans,
+      o: trNumOpts(ans) };
+  }
+  function trGenNine() {
+    var m = pickOne([9, 99, 999]);
+    var a = m === 9 ? rint(12, 98) : (m === 99 ? rint(12, 98) : rint(102, 898));
+    var ans = a * m;
+    return { t: a + ' × ' + m, a: String(ans),
+      tip: a + '×' + m + ' = ' + a + '×' + (m + 1) + ' − ' + a + ' = ' + (a * (m + 1)) + ' − ' + a + ' = ' + ans,
+      o: trNumOpts(ans) };
+  }
+  function trGenDivide() {
+    var ty = rint(1, 3);
+    if (ty === 1) {
+      var k = rint(3, 19), n = k * 5;
+      return { t: n + ' ÷ 5', a: String(k),
+        tip: '÷5는 ×2÷10 → ' + n + '×2 = ' + (n * 2) + ' → ÷10 = ' + k,
+        o: trNumOpts(k) };
+    }
+    if (ty === 2) {
+      var j = rint(1, 7), ans8 = trFmt(j / 8);
+      return { t: j + ' ÷ 8', a: ans8,
+        tip: '1/8 = 0.125 → ' + j + '/8 = 0.125×' + j + ' = ' + ans8,
+        o: trOpts(ans8, ['0.125', '0.25', '0.375', '0.5', '0.625', '0.75', '0.875']) };
+    }
+    var cyc = ['142857', '285714', '428571', '571428', '714285', '857142'];
+    var kk = rint(1, 6), ans7 = '0.' + cyc[kk - 1] + '…';
+    return { t: kk + '/7 = ? (소수)', a: ans7,
+      tip: '1/7 = 0.142857… 순환마디가 ' + kk + '번째부터 → ' + ans7,
+      o: trOpts(ans7, cyc.filter(function (c) { return c !== cyc[kk - 1]; }).slice(0, 3).map(function (c) { return '0.' + c + '…'; })) };
+  }
+  function trGenMult() {
+    var m = pickOne([3, 4, 8, 9, 11]);
+    var base = rint(13, 90) * m;
+    var opts = [base], guard = 0;
+    while (opts.length < 4 && guard++ < 300) {
+      var d = base + pickOne([-13, -11, -9, -7, -5, -4, -3, -2, 2, 3, 4, 5, 7, 9, 11, 13]);
+      if (d > m && d % m !== 0 && opts.indexOf(d) < 0) opts.push(d);
+    }
+    var rules = {
+      3: '3의 배수: 모든 자리 숫자의 합이 3의 배수',
+      4: '4의 배수: 끝 두 자리가 4의 배수',
+      8: '8의 배수: 끝 세 자리가 8의 배수',
+      9: '9의 배수: 모든 자리 숫자의 합이 9의 배수',
+      11: '11의 배수: 홀수 자리 합 − 짝수 자리 합 = 0 또는 11의 배수'
+    };
+    return { t: '다음 중 ' + m + '의 배수는?', a: String(base),
+      tip: rules[m] + ' → ' + base + ' = ' + m + '×' + Math.round(base / m),
+      o: shuffle(opts.map(String)) };
+  }
+  function trGenAvg() {
+    var L = pickOne([3, 4, 5, 6, 7]), mid = rint(11, 49), st = mid - Math.floor(L / 2), arr = [], sum = 0, i;
+    for (i = 0; i < L; i++) { arr.push(st + i); sum += st + i; }
+    var avg = sum / L;
+    return { t: arr.join(' + '), a: String(sum),
+      tip: '평균 ' + trFmt(avg) + ' × ' + L + '개 = ' + sum,
+      o: trNumOpts(sum) };
+  }
+  function trGenSquare() {
+    var ty = rint(1, 3), n, ans, k, root;
+    if (ty === 1) {
+      n = rint(11, 25); ans = n * n;
+      var tip = n + '² = ' + n + '×' + n + ' = ' + ans;
+      if (n % 5 === 0) {
+        var aa = Math.floor(n / 10);
+        tip = n + '² = ' + aa + '×' + (aa + 1) + ' = ' + (aa * (aa + 1)) + ' 뒤에 25 → ' + ans;
+      } else if (n >= 11 && n <= 19) {
+        tip = n + '² = (' + n + '−' + (n - 10) + ')... 11²~19²는 외워 두면 즉답: ' + n + '² = ' + ans;
+      }
+      return { t: n + '²', a: String(ans), tip: tip, o: trNumOpts(ans) };
+    }
+    if (ty === 2) {
+      n = rint(11, 25); ans = n * n;
+      return { t: '√' + ans, a: String(n),
+        tip: n + '² = ' + ans + ' → √' + ans + ' = ' + n,
+        o: trNumOpts(n) };
+    }
+    do { k = rint(30, 200); root = Math.floor(Math.sqrt(k)); } while (root * root === k);
+    return { t: '√' + k + '는 어느 사이?', a: root + '~' + (root + 1) + ' 사이',
+      tip: root + '² = ' + (root * root) + ' < ' + k + ' < ' + (root + 1) + '² = ' + ((root + 1) * (root + 1)) +
+        ' → √' + k + ' ≈ ' + trFmt(Math.round(Math.sqrt(k) * 100) / 100),
+      o: trOpts(root + '~' + (root + 1) + ' 사이', [
+        (root - 1) + '~' + root + ' 사이',
+        (root + 1) + '~' + (root + 2) + ' 사이',
+        root + '~' + (root + 3) + ' 사이']) };
+  }
+  function trGenPercent() {
+    var a = pickOne([12, 16, 20, 24, 28, 32, 36, 40, 44, 48]);
+    var b = pickOne([25, 50, 75]);
+    var ans = a * b / 100;
+    return { t: a + '의 ' + b + '% = ?', a: String(ans),
+      tip: 'A의 B% = B의 A% → ' + a + '의 ' + b + '% = ' + b + '의 ' + a + '% = ' + b + '×' + a + '÷100 = ' + ans,
+      o: trNumOpts(ans) };
+  }
+  function trGenPow() {
+    var ty = rint(1, 3), n, ans, k;
+    if (ty === 1) {
+      n = rint(4, 10); ans = Math.pow(2, n);
+      return { t: '2' + TR_SUP[n], a: String(ans),
+        tip: '2¹⁰=1024 · 2⁹=512 · 2⁸=256 · 2⁷=128 · 2⁶=64 · 2⁵=32 → 2' + TR_SUP[n] + ' = ' + ans,
+        o: trNumOpts(ans) };
+    }
+    if (ty === 2) {
+      n = rint(2, 5); ans = Math.pow(3, n);
+      return { t: '3' + TR_SUP[n], a: String(ans),
+        tip: '3ⁿ: 3, 9, 27, 81, 243 → 3' + TR_SUP[n] + ' = ' + ans,
+        o: trNumOpts(ans) };
+    }
+    k = rint(2, 10); ans = k * k * k;
+    return { t: k + '³', a: String(ans),
+      tip: k + '³ = ' + k + '×' + k + '×' + k + ' = ' + ans,
+      o: trNumOpts(ans) };
+  }
+  function trGenPyth() {
+    var tri = pickOne([[3, 4, 5], [5, 12, 13], [8, 15, 17], [7, 24, 25]]), k = rint(1, 3);
+    var a = tri[0] * k, b = tri[1] * k, c = tri[2] * k;
+    if (rint(1, 2) === 1) {
+      return { t: '직각삼각형 두 변 ' + a + ', ' + b + ' → 빗변', a: String(c),
+        tip: '(' + tri.join(',') + ') × ' + k + ' = (' + a + ',' + b + ',' + c + ') → 빗변 ' + c,
+        o: trNumOpts(c) };
+    }
+    return { t: '빗변 ' + c + ', 한 변 ' + a + ' → 다른 변', a: String(b),
+      tip: '(' + tri.join(',') + ') × ' + k + ' = (' + a + ',' + b + ',' + c + ') → 다른 변 ' + b,
+      o: trNumOpts(b) };
+  }
+
+  var TR_TECHS = [
+    { id: 'indian', emoji: '🔥', name: '19단 인도식 암산',
+      formula: '(앞수 + 뒷수 일의 자리)×10 + 일×일',
+      ex: '14×17 → (14+7)×10 + 4×7 = 210+28 = 238', gen: trGenIndian },
+    { id: 'cross', emoji: '🦋', name: '만능 두 자리 크로스 곱셈',
+      formula: '앞×앞 | 크로스합 | 뒤×뒤',
+      ex: '34×21 → 6 | 11 | 4 = 714', gen: trGenCross },
+    { id: 'nine', emoji: '🔄', name: '9·99·999 빼기 마법',
+      formula: 'a×99 = a×100 − a',
+      ex: '47×99 → 4700 − 47 = 4653', gen: trGenNine },
+    { id: 'divide', emoji: '➗', name: '5·8·7 나눗셈·소수 암산',
+      formula: '÷5 = ×2÷10 · 1/8 = 0.125 · 1/7 = 0.142857…',
+      ex: '65÷5 → 130÷10 = 13 · 3/8 = 0.375', gen: trGenDivide },
+    { id: 'mult', emoji: '🔍', name: '3·4·8·9·11 배수 판정',
+      formula: '자리합·끝자리·교대합으로 3초 판정',
+      ex: '819 → 8+1+9=18 → 3과 9의 배수', gen: trGenMult },
+    { id: 'avg', emoji: '🔢', name: '등차·연속수 평균×개수',
+      formula: '연속수의 합 = 평균 × 개수',
+      ex: '17+18+19+20+21 = 19×5 = 95', gen: trGenAvg },
+    { id: 'square', emoji: '📏', name: '11²~25² 완전제곱 & 제곱근',
+      formula: '11²~25² 외우기 · √는 가까운 제곱수 사이',
+      ex: '18² = 324 · √50 ≈ 7.07 (7과 8 사이)', gen: trGenSquare },
+    { id: 'percent', emoji: '💯', name: '퍼센트(%) 자리 바꾸기',
+      formula: 'A의 B% = B의 A%',
+      ex: '25의 16% = 16의 25% = 4', gen: trGenPercent },
+    { id: 'pow', emoji: '🧊', name: '2ⁿ·3ⁿ·세제곱수 감각',
+      formula: '2¹⁰=1024 · 3⁵=243 · 7³=343',
+      ex: '2⁸ = 256 · 6³ = 216', gen: trGenPow },
+    { id: 'pyth', emoji: '🔺', name: '피타고라스 수·특수각 비',
+      formula: '(3,4,5)·(5,12,13)·(8,15,17)·(7,24,25)의 배수',
+      ex: '6, 8, ? → 10 (= 2×3,4,5)', gen: trGenPyth }
+  ];
+
+  function trTech(id) {
+    for (var i = 0; i < TR_TECHS.length; i++) if (TR_TECHS[i].id === id) return TR_TECHS[i];
+    return null;
+  }
+  function trNewQ() {
+    var s = GM.trick; if (!s) return;
+    var th = (s.tech === 'all') ? pickOne(TR_TECHS) : trTech(s.tech);
+    if (!th) { s.tech = 'all'; th = pickOne(TR_TECHS); }
+    var q = th.gen();
+    q.tech = th.id; q.emoji = th.emoji; q.name = th.name;
+    s.q = q; s.picked = '';
+  }
+  function trAward(key, amt) {
+    if (!TR_HAS_XP) return 0;
+    try { return xpAward(key, amt, false); } catch (e) { return 0; }
+  }
+  function trOpen(practice, tech) {
+    gmStopTimer();
+    GM.game = ''; GM.st = null; GM.ov = null; GM.journey = false;
+    GM.trick = practice
+      ? { view: 'practice', tech: tech || 'all', qi: 0, correct: 0, xp: 0, q: null, picked: '', done: false }
+      : { view: 'guide' };
+    if (practice) trNewQ();
+    trRender();
+  }
+  function trAnswer(v) {
+    var s = GM.trick;
+    if (!s || s.view !== 'practice' || s.picked !== '' || s.done) return;
+    var q = s.q; if (!q) return;
+    s.picked = v;
+    if (v === q.a) {
+      s.correct++;
+      s.xp += trAward('tr:' + q.tech + ':' + s.qi, 10);
+    }
+    trRender();
+  }
+  function trNext() {
+    var s = GM.trick;
+    if (!s || s.view !== 'practice') return;
+    if (s.qi + 1 >= TR_TOTAL) {
+      s.done = true;
+      s.xp += trAward('tr:done:' + s.tech, 20);
+      trRender(); return;
+    }
+    s.qi++;
+    trNewQ();
+    trRender();
+  }
+
+  function trTabs(cur) {
+    return '<div class="trtabs">' +
+      (cur === 'speed' ? '<span class="trtab on">⚡ 일반 스피드</span>' : '<button class="trtab" data-gm="trspeed">⚡ 일반 스피드</button>') +
+      (cur === 'trick' ? '<span class="trtab on">🧠 기적의 암산법</span>' : '<button class="trtab" data-gm="trick">🧠 기적의 암산법</button>') +
+      '</div>';
+  }
+
+  function trGuideHtml() {
+    var cards = TR_TECHS.map(function (t) {
+      return '<div class="trcard">' +
+        '<div class="trh"><span class="em">' + t.emoji + '</span><div>' +
+        '<div class="nm">' + t.name + '</div><div class="fm">' + esc(t.formula) + '</div></div></div>' +
+        '<div class="ex">' + esc(t.ex) + '</div>' +
+        '<button class="trgo" data-gm="trpractice" data-v="' + t.id + '">이 비법 바로 연습하기 →</button>' +
+        '</div>';
+    }).join('');
+    return trTabs('trick') +
+      '<div class="trhead"><button class="trback" data-gm="list">← 목록</button>' +
+      '<div class="tt">📖 기적의 암산법 도감</div><span class="cnt">10가지</span></div>' +
+      '<div class="trintro"><b>외우면 3초.</b> 비법을 골라 바로 연습해 보세요. 문제마다 풀이 한 줄이 붙어요.</div>' +
+      '<button class="trall" data-gm="trpractice" data-v="all">🎲 10가지 랜덤 연습 (10문제)</button>' +
+      cards;
+  }
+
+  function trPracticeHtml() {
+    var s = GM.trick, q = s.q;
+    if (!q) { trNewQ(); q = s.q; }
+    var th = trTech(s.tech);
+    var tit = (s.tech === 'all') ? '🎲 랜덤 연습' : (th ? th.emoji + ' ' + th.name : '연습');
+    var opts = q.o.map(function (v) {
+      var cls = '';
+      if (s.picked !== '') {
+        if (v === q.a) cls = ' ok';
+        else if (v === s.picked) cls = ' no';
+      }
+      return '<button class="' + cls + '" data-gm="trans" data-v="' + esc(v) + '">' + esc(v) + '</button>';
+    }).join('');
+    var fb = '';
+    if (s.picked !== '') {
+      var ok = s.picked === q.a;
+      fb = '<div class="gmfb ' + (ok ? 'ok' : 'no') + '">' + (ok ? '정답!' : '아쉬워요 · 정답은 ' + esc(q.a)) +
+        '<div class="trtip">💡 ' + esc(q.tip) + '</div></div>' +
+        '<button class="btn gold trnext" data-gm="trnext">' + (s.qi + 1 >= TR_TOTAL ? '결과 보기' : '다음 문제 →') + '</button>';
+    }
+    return trTabs('trick') +
+      '<div class="trhead"><button class="trback" data-gm="trick">📖 도감</button>' +
+      '<div class="tt">' + tit + '</div><span class="cnt">' + (s.qi + 1) + '/' + TR_TOTAL + '</span></div>' +
+      '<div class="trbar"><i style="width:' + Math.round((s.qi + (s.picked !== '' ? 1 : 0)) / TR_TOTAL * 100) + '%"></i></div>' +
+      '<div class="gpq' + (q.t.length > 14 ? ' small' : '') + '">' + esc(q.t) + '</div>' +
+      '<div class="gmopts tr">' + opts + '</div>' + fb +
+      '<div class="trfoot">정답 ' + s.correct + '개' + (TR_HAS_XP && s.xp ? ' · +' + s.xp + ' XP' : '') + '</div>';
+  }
+
+  function trSummaryHtml() {
+    var s = GM.trick, pct = Math.round(s.correct / TR_TOTAL * 100);
+    return trTabs('trick') +
+      '<div class="trsum"><div class="big">' + s.correct + '/' + TR_TOTAL + '</div>' +
+      '<div class="t1">' + (pct >= 90 ? '비법 완전 정복! 🏆' : (pct >= 60 ? '좋아요, 감이 왔어요! 🔥' : '한 번 더 하면 빨라져요 💪')) + '</div>' +
+      '<div class="t2">정답률 ' + pct + '%' + (TR_HAS_XP && s.xp ? ' · +' + s.xp + ' XP' : '') + '</div>' +
+      '<button class="btn gold" data-gm="trretry">한 번 더 풀기</button>' +
+      '<button class="btn line" data-gm="trick">도감으로</button></div>';
+  }
+
+  function gmTrickHtml() {
+    var s = GM.trick;
+    if (s.view === 'practice') return s.done ? trSummaryHtml() : trPracticeHtml();
+    return trGuideHtml();
+  }
+
 
 
   /* ── 테마 ── */
