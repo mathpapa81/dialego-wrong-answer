@@ -1923,7 +1923,7 @@
       if (res) {
         return '<div class="' + cls + '" style="cursor:default"><div class="head"><div class="num">' + q + '</div>' +
           '<div class="mid"><div class="ty">객관식</div><div class="av' + (isUnknown(mine) ? ' unk' : '') + '">' + (mine ? mcAnsText(mine) : '답 없음') + '</div></div>' + mk + '</div>' +
-          fixAns(r, q) + '</div>';
+          fixAns(r, q) + noteLine(q, r) + '</div>';
       }
       var btns = '';
       for (var i = 1; i <= 5; i++) {
@@ -1941,7 +1941,8 @@
       var cur = esm ? esm.marked : (S.essay[q] || '맞음');
       if (res) {
         return '<div class="' + cls + '" style="cursor:default"><div class="head"><div class="num">' + q + '</div>' +
-          '<div class="mid"><div class="ty">서술형 · 스스로 채점</div><div class="av">' + esc(cur) + '</div></div>' + mk + '</div></div>';
+          '<div class="mid"><div class="ty">서술형 · 스스로 채점</div><div class="av">' + esc(cur) + '</div></div>' + mk + '</div>' +
+          noteLine(q, r) + '</div>';
       }
       var eb = '<div class="esrow">' +
         '<button data-act="essay" data-q="' + q + '" data-v="맞음" class="' + (cur === '맞음' ? 'on y' : '') + '">맞게 썼어요</button>' +
@@ -1955,7 +1956,7 @@
     return '<div class="' + cls + '" data-act="autoSel" data-q="' + q + '"><div class="head"><div class="num">' + q + '</div>' +
       '<div class="mid"><div class="ty">단답형' + (S.activeQ === q && !res ? ' · 입력중' : '') + '</div>' +
       '<div class="av' + (mine ? (isUnknown(mine) ? ' unk' : '') : ' ph') + '" id="ans-' + q + '">' + (mine ? esc(mine) : '눌러서 답 입력') + '</div></div>' + mk +
-      (res ? '' : unkBtn(q, 'unk', isUnknown(mine), 'unkchip')) + '</div>' + fixAns(r, q) + '</div>';
+      (res ? '' : unkBtn(q, 'unk', isUnknown(mine), 'unkchip')) + '</div>' + fixAns(r, q) + noteLine(q, r) + '</div>';
   }
 
   function gradeCard(res) {
@@ -2407,6 +2408,18 @@
     var mine = res ? String(res.item.mine || '') : String(S.answers3[q] || '');
     var first = String(rec.mine || ''), second = String(rec.mine2 || '');
     var prev = '1차 ' + (first ? esc(first) : '비움') + (second ? ' · 2차 ' + esc(second) : '');
+    // 3차를 마친 뒤에는 3차에 답하지 않은 문항도 정답·해설을 보여 줍니다 (v25c)
+    if (!res && mode === 'result' && S.reveal) {
+      var aOnly = ansOf(q, null);
+      if (aOnly) {
+        return '<div class="aq" style="cursor:default"><div class="head">' +
+          '<div class="num">' + q + '</div>' +
+          '<div class="mid"><div class="ty">' + (type === '객관식' ? '객관식' : '단답형') + ' · 미시도</div>' +
+          '<div class="av" style="color:#8C8677">3차 답: 비움</div></div>' +
+          '<div class="mk" style="color:#B6B2A8">·</div></div>' +
+          '<div class="fixans">정답: ' + esc(aOnly) + ' · ' + prev + '</div>' + noteLine(q, null) + '</div>';
+      }
+    }
     if (res) {
       var a = ansOf(q, res.item);
       return '<div class="aq ' + (res.ok ? 'right' : 'wrong') + '" style="cursor:default"><div class="head">' +
@@ -2504,6 +2517,9 @@
     var bar;
     if (mode === 'result') {
       bar = '<div class="submitbar"><button class="btn line" data-act="g3back" style="margin-bottom:8px">2차 결과 보기</button>' +
+        (remain3(recs).length
+          ? '<button class="btn line" data-act="g3open" style="margin-bottom:8px">3차 한 번 더 풀기 (' + remain3(recs).length + '문항)</button>'
+          : '') +
         '<button class="btn gold" data-act="tab" data-tab="auto">1차 답안·정답 보기</button></div>';
     } else {
       bar = '<div class="submitbar">' +
