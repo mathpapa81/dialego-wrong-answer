@@ -627,6 +627,22 @@
   .gmov .lvup .t1{color:#F3DFAE}
   .gmov .lvup .t2{color:#fff}
   .gmov .lvup .t3{color:#B9C6DD}
+  /* v24: 📚 우리 반 숙제 */
+  .hwcard{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);margin-bottom:11px;overflow:hidden}
+  .hwcard .hh{display:flex;align-items:center;gap:7px;padding:10px 13px;background:#FCFBF6;border-bottom:1px solid var(--line)}
+  .hwcard .hh .em{font-size:14px;line-height:1}
+  .hwcard .hh h3{margin:0;font-size:13.5px;font-weight:900;letter-spacing:-.2px;color:var(--navy)}
+  .hwcard .hwcount{font-size:10.5px;font-weight:900;color:#6B4E12;background:#F3E2AE;border-radius:99px;padding:2px 7px}
+  .hwcard .hwrefresh{margin-left:auto;background:none;border:0;color:var(--muted);font-size:15px;font-weight:900;padding:2px 5px;cursor:pointer;line-height:1}
+  .hwitem{padding:9px 13px}
+  .hwitem + .hwitem{border-top:1px dashed var(--line)}
+  .hwitem .c{font-size:12.8px;line-height:1.55;color:var(--ink);font-weight:700;white-space:pre-line;word-break:break-word}
+  .hwmeta{display:flex;flex-wrap:wrap;gap:8px;margin-top:5px;font-size:11px;color:var(--muted);font-weight:700}
+  .hwdday{color:#2C4A78}
+  .hwdday.soon{color:#8A5B09}
+  .hwdday.late{color:var(--bad)}
+  .hwempty{padding:13px;font-size:12px;color:var(--muted);font-weight:700;text-align:center}
+  .hwmore{display:block;width:100%;background:#FAF8F1;border:0;border-top:1px dashed var(--line);padding:9px;font-size:11.5px;font-weight:800;color:#2C4A78;cursor:pointer}
   /* v22-css:end */
 </style>
 </head>
@@ -676,6 +692,11 @@
     {id:'T900',name:'자동채점 시범 (객관식·분수·루트)',total:8,active:true,date:'2026-12-01',mode:'자동채점'}
   ];
   /* 자동채점 데모 정답지 (로컬 미리보기 전용) */
+  /* 체험 계정에서 보이는 샘플 숙제 (시트를 부르지 않음) */
+  var DEMO_HOMEWORKS = [
+    { id: 'HW-DEMO-01', team: '목·토반', assignedDate: '2026-12-01',
+      content: '고쟁이 491번까지\n마플 243쪽까지', dueDate: '2026-12-05', status: '진행중' }
+  ];
   var DEMO_KEY = [
     {q:1,type:'객관식',answer:'3',points:'4'},
     {q:2,type:'객관식',answer:'5',points:'4'},
@@ -797,6 +818,11 @@
     });
   }
   var mockApi = {
+    apiTeamHomeworks: function (token, pin, team) {
+      var t = String(team || '').trim();
+      var list = DEMO_HOMEWORKS.filter(function (h) { return !t || t === '전체' || h.team === t; });
+      return { ok: true, scope: 'demo', team: (S.student || {}).team || '목·토반', homeworks: list, count: list.length };
+    },
     apiLogin: function (last4, name) {
       demoInit();
       var d = String(last4 || '').replace(/[^0-9]/g, '');
@@ -1167,7 +1193,12 @@
     apiNoteCheckins:{ action: 'noteCheckins', params: ['token', 'pin', 'days'] },
     apiNoteSetStatus:{ action: 'noteSetStatus', params: ['token', 'pin', 'id', 'status'] },
     apiNoteSettings:{ action: 'noteSettings', params: ['token', 'pin', 'enabled'] },
-    apiNoteDelete:{ action: 'noteDelete',   params: ['token', 'pin', 'id'] }
+    apiNoteDelete:{ action: 'noteDelete',   params: ['token', 'pin', 'id'] },
+    apiTeamHomeworks:{ action: 'teamHomeworks', params: ['token', 'pin', 'team'] },
+    apiSaveTeamHomework:{ action: 'saveTeamHomework',
+      params: ['token', 'pin', 'id', 'team', 'assignedDate', 'content', 'dueDate', 'status', 'note'] },
+    apiToggleTeamHomework:{ action: 'toggleTeamHomework', params: ['token', 'pin', 'id', 'status'] },
+    apiDeleteTeamHomework:{ action: 'deleteTeamHomework', params: ['token', 'pin', 'id'] }
   };
   var cbSeq = 0;
   function jsonpCall(url) {
@@ -1277,6 +1308,8 @@
     noteCfg: { convert: false },
     noteAdmin: { records: [], roster: [], summary: {}, title: '', memo: '', photo: '', kb: 0, dim: '', busy: false },
     noteAdminSel: '',
+    hw: { list: null, team: '', err: '', loading: false, open: false },
+    hwAdmin: { list: null, err: '', team: '전체' },
     questions: [], qAdmin: null, qGrade: '', qStudent: '', qPendingOnly: false, qReplyOpen: null
   };
 
@@ -1421,6 +1454,7 @@
     '<div class="body' + (kOpen ? ' kopen' : '') + '">' +
       lvCardHtml() +
       '<div class="quickbar"><button class="tiny" data-act="pwOpen">🔑 비번 변경</button></div>' +
+      hwCardHtml() +
       (S.exams.length
         ? '<div class="examrow"><div class="sel"><select id="sel-exam">' + opts + '</select><span class="caret">▼</span></div></div>' +
           '<div class="exammeta">' + (S.exam ? '총 ' + S.exam.total + '문항 · ' + (isAuto ? '자동채점 · ' : '') + (S.exam.active === false ? '지금은 마감' : '지금 입력 가능') : '') + '</div>'
@@ -1429,6 +1463,207 @@
       (isDemoToken(S.token) ? '<div class="hint" style="text-align:center">체험 계정 <b>만점테스트</b>로 보는 중이에요. 연습용 화면이라 여기서 남긴 기록은 저장되지 않습니다.</div>' : '') +
       '<div class="stamp">디알레고매쓰랩 · 디알레고의 전사</div>' +
     '</div>';
+  }
+
+  /* ─────────────── 📚 우리 반 숙제 (v24) ─────────────── */
+  function kstToday() {
+    var d = new Date(Date.now() + 9 * 3600000);   // 기기 시간대와 상관없이 한국 날짜
+    return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+  }
+  function ddayOf(due) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(due || ''));
+    if (!m) return null;
+    return Math.round((Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])) - kstToday()) / 86400000);
+  }
+  function ddayLabel(n) {
+    if (n === null || n === undefined) return '';
+    if (n < 0) return 'D+' + (-n);
+    if (n === 0) return 'D-day';
+    return 'D-' + n;
+  }
+  function mdLabel(ymd) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(ymd || ''));
+    return m ? (Number(m[2]) + '/' + Number(m[3])) : String(ymd || '');
+  }
+  function sortHomeworks(list) {
+    return (list || []).slice().sort(function (a, b) {
+      var ad = a.dueDate || '9999-12-31', bd = b.dueDate || '9999-12-31';
+      if (ad !== bd) return ad < bd ? -1 : 1;
+      return String(b.assignedDate || '').localeCompare(String(a.assignedDate || ''));
+    });
+  }
+  function loadHomeworks() {
+    S.hw.err = '';
+    if (isDemo()) {   // 체험 계정: 시트를 부르지 않고 샘플 1건
+      S.hw.list = DEMO_HOMEWORKS.slice();
+      S.hw.team = (S.student || {}).team || '';
+      S.hw.loading = false;
+      if (S.screen === 'main') render();
+      return Promise.resolve();
+    }
+    if (!S.token) { S.hw.list = []; return Promise.resolve(); }
+    S.hw.loading = true;
+    return call('apiTeamHomeworks', [S.token, '', '']).then(function (res) {
+      S.hw.loading = false;
+      if (res && res.ok) {
+        S.hw.list = sortHomeworks(res.homeworks || []);
+        S.hw.team = res.team || '';
+        S.hw.err = '';
+      } else {
+        S.hw.list = null;
+        S.hw.err = (res && res.message) || '숙제를 불러오지 못했어요.';
+      }
+      if (S.screen === 'main') render();
+    }).catch(function () {
+      S.hw.loading = false;
+      S.hw.list = null;
+      S.hw.err = '숙제를 불러오지 못했어요.';
+      if (S.screen === 'main') render();
+    });
+  }
+  function hwItemHtml(h) {
+    var n = ddayOf(h.dueDate);
+    var dd = ddayLabel(n);
+    var cls = n === null ? '' : (n < 0 ? ' late' : (n <= 1 ? ' soon' : ''));
+    var meta = '<span>배부 ' + esc(mdLabel(h.assignedDate) || '-') + '</span>';
+    if (h.dueDate) {
+      meta += '<span>마감 ' + esc(mdLabel(h.dueDate)) +
+        (dd ? ' <b class="hwdday' + cls + '">' + dd + '</b>' : '') + '</span>';
+    }
+    return '<div class="hwitem">' +
+      '<div class="c">' + esc(h.content || '') + '</div>' +
+      '<div class="hwmeta">' + meta + '</div>' +
+    '</div>';
+  }
+  function hwCardHtml() {
+    var hw = S.hw || {};
+    var list = hw.list;
+    var inner;
+    if (hw.err) {
+      inner = '<div class="hwempty">' + esc(hw.err) + '<br><button class="hwmore" data-act="hwReload">다시 불러오기</button></div>';
+    } else if (list === null) {
+      inner = '<div class="hwempty">숙제를 불러오는 중…</div>';
+    } else if (!list.length) {
+      inner = '<div class="hwempty">현재 등록된 숙제가 없어요 ✨</div>';
+    } else {
+      var shown = list.slice();
+      var rest = 0;
+      if (!hw.open && list.length > 2) { shown = list.slice(0, 2); rest = list.length - 2; }
+      inner = shown.map(hwItemHtml).join('');
+      if (rest > 0) inner += '<button class="hwmore" data-act="hwToggle">' + rest + '건 더 보기 ▾</button>';
+      else if (hw.open && list.length > 2) inner += '<button class="hwmore" data-act="hwToggle">접기 ▴</button>';
+    }
+    var cnt = (list && list.length) ? '<span class="hwcount">' + list.length + '</span>' : '';
+    return '<div class="hwcard">' +
+      '<div class="hh"><span class="em">📚</span><h3>우리 반 숙제</h3>' + cnt +
+        '<button class="hwrefresh" data-act="hwReload" title="새로고침">↻</button></div>' +
+      inner +
+    '</div>';
+  }
+
+  /* ─────────────── 원장님: 📚 팀별 숙제 (조회 · 등록 · 완료) ─────────────── */
+  function loadAdminHomeworks() {
+    if (!S.adminToken) return Promise.resolve();
+    return call('apiTeamHomeworks', [S.adminToken, '', '']).then(function (res) {
+      if (res && res.ok) {
+        S.hwAdmin.list = res.homeworks || [];
+        S.hwAdmin.err = '';
+      } else {
+        S.hwAdmin.list = null;
+        S.hwAdmin.err = (res && res.message) || '불러오지 못했어요.';
+      }
+      if (S.screen === 'admin') render();
+    }).catch(function () {
+      S.hwAdmin.list = null;
+      S.hwAdmin.err = '숙제를 불러오지 못했어요.';
+      if (S.screen === 'admin') render();
+    });
+  }
+  function homeworkAdminPanel() {
+    var hw = S.hwAdmin || {};
+    var all = hw.list || [];
+    var open = all.filter(function (x) { return String(x.status) !== '완료'; });
+    var counts = {};
+    open.forEach(function (x) { var t = x.team || '팀 미지정'; counts[t] = (counts[t] || 0) + 1; });
+    var filter = hw.team || '전체';
+    var teams = Object.keys(counts).sort();
+    var chips = '<button class="chip' + (filter === '전체' ? ' on' : '') + '" data-act="hwaFilter" data-team="전체">전체 <span class="n">' + open.length + '</span></button>' +
+      teams.map(function (t) {
+        return '<button class="chip' + (filter === t ? ' on' : '') + '" data-act="hwaFilter" data-team="' + esc(t) + '">' +
+          esc(t) + ' <span class="n">' + counts[t] + '</span></button>';
+      }).join('');
+    var list = open.filter(function (x) { return filter === '전체' || (x.team || '팀 미지정') === filter; });
+    var rows = list.map(function (x) {
+      var n = ddayOf(x.dueDate);
+      var when = '배부 ' + esc(mdLabel(x.assignedDate) || '-') +
+        (x.dueDate ? ' · 마감 ' + esc(mdLabel(x.dueDate)) + (n === null ? '' : ' (' + ddayLabel(n) + ')') : '');
+      return '<div class="hwitem">' +
+        '<div class="c">' + esc(x.content || '') + '</div>' +
+        '<div class="hwmeta"><span>' + esc(x.team || '-') + '</span><span>' + when + '</span></div>' +
+        '<div style="display:flex;gap:6px;margin-top:7px">' +
+          '<button class="btn sm line" data-act="hwaToggle" data-id="' + esc(x.id) + '" data-st="완료" style="flex:1;padding:8px;font-size:12px">완료로 옮기기</button>' +
+          '<button class="btn sm line" data-act="hwaDel" data-id="' + esc(x.id) + '" style="padding:8px 12px;font-size:12px;color:var(--bad);border-color:#E5C7C3">삭제</button>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+    var body;
+    if (hw.err) body = '<div class="hwempty">' + esc(hw.err) + '</div>';
+    else if (hw.list === null) body = '<div class="hwempty">불러오는 중…</div>';
+    else if (!rows) body = '<div class="hwempty">' + (filter === '전체' ? '진행중인 숙제가 없어요.' : '이 반에 진행중인 숙제가 없어요.') + '</div>';
+    else body = rows;
+    return '' +
+      '<div class="panel">' +
+        '<div class="hd"><h3>📚 팀별 숙제</h3><span class="x">진행중 ' + open.length + '건</span></div>' +
+        '<div class="bd">' +
+          '<div class="chips" style="margin-bottom:10px">' + chips + '</div>' +
+          body +
+          '<div class="formrow" style="margin-top:11px"><select id="sel-hwteam" class="input" style="flex:1">' +
+            teamOptionsHtml() + '<option value="__custom__">✏️ 직접 입력</option></select></div>' +
+          '<input id="in-hwteam" class="input" type="text" placeholder="반/팀 이름 직접 입력" style="display:none;margin-top:7px">' +
+          '<textarea id="in-hwcontent" class="input" rows="3" placeholder="숙제 내용 (예: 쎈 76쪽까지 풀기)" style="margin-top:7px;resize:vertical"></textarea>' +
+          '<div class="formrow" style="margin-top:7px"><input id="in-hwdue" class="input" type="date" style="flex:1">' +
+            '<button class="btn sm" data-act="hwaAdd" style="flex:0 0 auto">숙제 등록</button></div>' +
+          '<div class="note" style="margin-top:9px">학생은 자기 반의 <b>진행중</b> 숙제를 앱 첫 화면 <b>📚 우리 반 숙제</b>에서 봅니다. 반 이름은 괄호 앞까지로 맞춰지고, 이름을 늘어놓은 팀(예: 신세빈·음현진·음현수)은 그 학생에게도 보입니다. 사무실 대시보드 <b>📚 팀별 숙제</b> 탭에서도 넣을 수 있어요.</div>' +
+        '</div>' +
+      '</div>';
+  }
+  function hwaAdd() {
+    var team = pickedTeam('sel-hwteam', 'in-hwteam');
+    var content = fieldVal('in-hwcontent').trim();
+    var due = fieldVal('in-hwdue').trim();
+    if (!team) { toast('반(팀)을 골라 주세요.'); return; }
+    if (!content) { toast('숙제 내용을 적어 주세요.'); return; }
+    busy(true);
+    call('apiSaveTeamHomework', [S.adminToken, '', '', team, '', content, due, '진행중', '']).then(function (res) {
+      busy(false);
+      if (!res || !res.ok) { toast((res && res.message) || '등록하지 못했어요.'); return; }
+      toast(team + ' 숙제를 등록했어요.');
+      if (res.homeworks) S.hwAdmin.list = res.homeworks;
+      render();
+    }).catch(function () { busy(false); toast('등록하지 못했어요. 다시 시도해 주세요.'); });
+  }
+  function hwaToggle(id, status) {
+    if (!id) return;
+    busy(true);
+    call('apiToggleTeamHomework', [S.adminToken, '', id, status || '완료']).then(function (res) {
+      busy(false);
+      if (!res || !res.ok) { toast((res && res.message) || '바꾸지 못했어요.'); return; }
+      toast('숙제를 완료로 옮겼어요.');
+      if (res.homeworks) S.hwAdmin.list = res.homeworks;
+      render();
+    }).catch(function () { busy(false); toast('바꾸지 못했어요. 다시 시도해 주세요.'); });
+  }
+  function hwaDelete(id) {
+    if (!id) return;
+    if (window.confirm && !window.confirm('이 숙제를 지울까요?\n지운 숙제는 되돌릴 수 없습니다.')) return;
+    busy(true);
+    call('apiDeleteTeamHomework', [S.adminToken, '', id]).then(function (res) {
+      busy(false);
+      if (!res || !res.ok) { toast((res && res.message) || '지우지 못했어요.'); return; }
+      toast('숙제를 지웠어요.');
+      if (res.homeworks) S.hwAdmin.list = res.homeworks;
+      render();
+    }).catch(function () { busy(false); toast('지우지 못했어요. 다시 시도해 주세요.'); });
   }
 
   function paneGrid(total, recs) {
@@ -2672,6 +2907,7 @@
       ntAdminPanel() +
       studentAdminPanel() +
       pwAdminPanel() +
+      homeworkAdminPanel() +
       '<div class="panel">' +
         '<div class="hd"><h3>새 시험 열기</h3><span class="x">시험 목록에 추가</span></div>' +
         '<div class="bd">' +
@@ -3398,6 +3634,7 @@
     loadMyQuestions();
     loadNote();
     loadDaily();
+    loadHomeworks();
     XPS = null; GMS = null;
     if (!S.exams.length) { S.examId = ''; S.records = []; S.perfect = false; S.perfectAt = ''; S.confirmPerfect = false; S.screen = 'main'; render(); return Promise.resolve(); }
     var found = S.exams.filter(function (e) { return e.id === S.examId; })[0];
@@ -3641,6 +3878,7 @@
 
   function loadAdmin() {
     loadAdminStudents();
+    loadAdminHomeworks();
     loadAdminQuestions();
     loadAnswerKey();
     loadNoteAdmin();
@@ -5063,6 +5301,12 @@
     else if (act === 'ntSubmit') { ntSubmit(); }
     else if (act === 'ntZoom') { ntZoom(t.getAttribute('data-src')); }
     else if (act === 'ntToggleConvert') { ntToggleConvert(); }
+    else if (act === 'hwToggle') { S.hw.open = !S.hw.open; render(); }
+    else if (act === 'hwReload') { loadHomeworks(); }
+    else if (act === 'hwaFilter') { S.hwAdmin.team = t.getAttribute('data-team') || '전체'; render(); }
+    else if (act === 'hwaToggle') { hwaToggle(t.getAttribute('data-id'), t.getAttribute('data-st')); }
+    else if (act === 'hwaDel') { hwaDelete(t.getAttribute('data-id')); }
+    else if (act === 'hwaAdd') { hwaAdd(); }
     else if (act === 'ntSetStatus') { ntSetStatus(t.getAttribute('data-id'), t.getAttribute('data-st') || ''); }
     else if (act === 'ntDel') { ntDelete(t.getAttribute('data-id')); }
     else if (act === 'ntAPick') { ntAdminPick(); }
@@ -5185,6 +5429,8 @@
       S.ci.minutes = Number(String(ev.target.value).replace(/[^0-9]/g, '')) || 0;
     } else if (ev.target && ev.target.id === 'sel-stdteam') {
       showTeamInput('sel-stdteam', 'in-stdteam');
+    } else if (ev.target && ev.target.id === 'sel-hwteam') {
+      showTeamInput('sel-hwteam', 'in-hwteam');
     } else if (ev.target && ev.target.id === 'sel-mvteam') {
       showTeamInput('sel-mvteam', 'in-mvteam');
     } else if (ev.target && ev.target.id === 'sel-mvstudent') {
