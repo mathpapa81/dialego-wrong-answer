@@ -1,9 +1,9 @@
-/* 디알레고의 전사 — 서비스워커 (2026-12-05)
+/* 디알레고의 전사 — 서비스워커 (2026-12-06)
    화면(index.html)은 항상 네트워크에서 새로 받고, 끊겼을 때만 저장본을 씁니다.
    Apps Script(다른 도메인) 호출은 건드리지 않습니다.
    v29: 틀린 문항 문제 사진(qimg/T###/qNN.jpg)을 처음 볼 때만 받아 저장합니다(미리 받지 않음).
    화면을 크게 고치면 CACHE 이름의 버전을 올려 주세요. */
-var CACHE = 'dialego-warrior-v30-20261205';
+var CACHE = 'dialego-warrior-v31-20261206';
 var ASSETS = ['./', './index.html', './game.html', './manifest.webmanifest',
               './icon-192.png', './icon-512.png', './apple-touch-icon.png',
               './icon-192-maskable.png', './icon-512-maskable.png'];

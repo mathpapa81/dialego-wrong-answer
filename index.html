@@ -3176,18 +3176,19 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     } catch (e) { return null; }
   }
 
-  /** 폰이 본 사진 등급 — bad 는 올리기 전에 막고, warn 은 '선생님이 한 번 더 확인'으로 넘깁니다. */
+  /**
+   * 폰이 본 사진 등급 (v31 · 2026-12-06 원장 지시 '올리면 그냥 승인')
+   *  bad 만 올리기 전에 막습니다: 새까만 사진 / 하얀 빈 사진 / 글씨가 거의 없음 / 심하게 흐림 / 너무 작음.
+   *  그 밖에는 모두 통과 — 서버가 그대로 자동 승인합니다. (사람이 한 번 더 보는 단계 없음)
+   */
   function ntPhotoGrade(m) {
-    if (!m) return { g: 'warn', msg: '' };
+    if (!m) return { g: 'good', msg: '' };
     var lg = Math.max(m.w || 0, m.h || 0);
     if (m.b < 50) return { g: 'bad', msg: '사진이 너무 어두워요. 밝은 곳에서 다시 찍어 주세요.' };
     if (m.b > 246 && m.edge < 0.01) return { g: 'bad', msg: '사진이 하얗게 나왔어요. 노트가 화면에 꽉 차게 다시 찍어 주세요.' };
     if (m.edge < 0.012) return { g: 'bad', msg: '글씨가 거의 안 보여요. 노트가 화면에 꽉 차게 다시 찍어 주세요.' };
     if (m.sh < 45) return { g: 'bad', msg: '사진이 흐려서 글씨가 잘 안 보여요. 폰을 고정하고 한 번 더 찍어 주세요.' };
     if (lg && lg < 800) return { g: 'bad', msg: '사진이 너무 작아요. 다시 찍어 주세요.' };
-    if (m.b < 70 || m.b > 238 || m.edge < 0.035 || m.sh < 160 || lg < 1000) {
-      return { g: 'warn', msg: '조금 흐리거나 어두운 사진이에요. 이대로 올리면 선생님이 한 번 더 확인해요.' };
-    }
     return { g: 'good', msg: '' };
   }
   /* 확인용 손잡이(읽기 전용) — 배포 뒤 지표·등급을 그대로 들여다볼 수 있게 */
@@ -3370,12 +3371,11 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
   var NT_STATUS = ['요청됨', '승인', '보류·반려', '제작완료'];
   var NT_MAX_PHOTOS = 5;   // 한 번에 올릴 수 있는 사진 장수 (NoteCheckin.gs 의 NT_MAX_PHOTOS 와 같아야 함)
 
-  /** 인증 판정 배지 (v30) — 자동승인·원장승인은 '인증 완료', 확인필요는 '선생님 확인 중' */
+  /** 인증 판정 배지 (v31) — 승인은 '인증 완료', 판정이 아직 도착하지 않은 순간만 '접수됨' */
   function ntVerifyBadge(v) {
-    if (!v) return '';
     if (v === '자동승인' || v === '원장승인') return '<span class="nt-badge ok">인증 완료</span>';
     if (v === '원장반려') return '<span class="nt-badge hold">다시 인증 필요</span>';
-    return '<span class="nt-badge ask">선생님 확인 중</span>';
+    return '<span class="nt-badge ask">접수됨</span>';
   }
   function ntBadge(st) {
     if (!st) return '';
@@ -3485,7 +3485,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
         '<div style="height:14px"></div>' +
         '<button class="btn gold" data-act="ntSubmit"' + (c.busy || c.job ? ' disabled' : '') + '>' +
           (c.busy ? '올리는 중…' : (shots.length > 1 ? '노트 인증 ' + shots.length + '장 올리기' : '노트 인증 올리기')) + '</button>' +
-        '<div class="hint">사진은 구글 드라이브에 저장되고 <b>선생님만</b> 확인해요. 여러 장은 앨범에서 한 번에 고르면 돼요. 글씨가 읽히도록 <b>고화질(150~250KB)</b>로 올라갑니다.</div>' +
+        '<div class="hint">사진은 구글 드라이브에 저장되고 <b>선생님만</b> 확인해요. 여러 장은 앨범에서 한 번에 고르면 돼요. 글씨가 읽히도록 <b>고화질(150~250KB)</b>로 올라가고, <b>올리면 바로 인증 완료</b>돼요.</div>' +
       '</div>' +
       '<div class="sechead"><h2>내 노트 인증</h2><span class="cnt">' + (c.total || 0) + '장</span></div>' +
       listHtml +
@@ -3525,7 +3525,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     var room = NT_MAX_PHOTOS - (S.note.photos || []).length;
     if (room <= 0) { toast('사진은 한 번에 ' + NT_MAX_PHOTOS + '장까지 올릴 수 있어요.'); return; }
     var use = arr.slice(0, room), skipped = arr.length - use.length;
-    var i = 0, fail = 0, bad = 0, badMsg = '', warnN = 0;
+    var i = 0, fail = 0, bad = 0, badMsg = '';
     function step() {
       if (i >= use.length) {
         S.note.job = '';
@@ -3534,7 +3534,6 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
         if (bad) toast(badMsg || '사진을 다시 찍어 주세요.');
         else if (fail) toast('사진 ' + fail + '장은 열지 못했어요. 다른 사진으로 다시 골라 주세요.');
         else if (skipped) toast('사진은 ' + NT_MAX_PHOTOS + '장까지예요. ' + skipped + '장은 넣지 않았어요.');
-        else if (warnN) toast('사진 ' + warnN + '장은 조금 흐리거나 어두워 보여요. 이대로 올리면 선생님이 한 번 더 확인해요.');
         else toast(n + '장 준비 완료 — ' + (n > 1 ? '한 번에 올릴 수 있어요.' : '이제 올리면 돼요.'));
         return;
       }
@@ -3543,9 +3542,8 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
       imgCompress(use[i], { maxPx: 1500, q: 0.80, targetKB: 250, metrics: true }).then(function (r) {
         var g = ntPhotoGrade(r.m);
         if (g.g === 'bad') { bad++; badMsg = badMsg || g.msg; i++; step(); return; }
-        if (g.g === 'warn') warnN++;
         S.note.photos = S.note.photos || [];
-        S.note.photos.push({ dataUrl: r.dataUrl, kb: r.kb, dim: r.w + '×' + r.h, m: r.m || null, warn: g.g === 'warn' });
+        S.note.photos.push({ dataUrl: r.dataUrl, kb: r.kb, dim: r.w + '×' + r.h, m: r.m || null, warn: false });
         i++; step();
       }).catch(function (err) {
         fail++; i++;
