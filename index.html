@@ -442,6 +442,15 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
   .aq .mk{font-size:16px;font-weight:900;flex:0 0 auto}
   .aq.right .mk{color:var(--ok)} .aq.wrong .mk{color:var(--bad)}
   .aq .fixans{font-size:12px;color:var(--bad);font-weight:800;margin-top:5px;background:var(--badbg);border-radius:8px;padding:5px 8px}
+  /* v29: 틀린 문항 문제 사진 (2026-12-05) */
+  .qimgwrap{position:relative;margin:8px 0 0;border:1px solid #E6E1D3;border-radius:10px;background:#FCFBF7;overflow:hidden;cursor:zoom-in}
+  .qimgwrap img{display:block;width:100%;height:auto;max-height:210px;object-fit:contain;object-position:top center;background:#fff}
+  .qimgwrap.open img{max-height:none}
+  .qimgwrap.hasmore:not(.open) img{-webkit-mask-image:linear-gradient(180deg,#000 78%,rgba(0,0,0,.35));mask-image:linear-gradient(180deg,#000 78%,rgba(0,0,0,.35))}
+  .qimgmore{display:none;position:relative;z-index:2;width:100%;height:30px;border:0;border-top:1px dashed #E6E1D3;background:#F7F4EC;font-family:inherit;font-size:11.5px;font-weight:900;color:#6B6455;cursor:pointer}
+  .qimgwrap.hasmore .qimgmore{display:block}
+  .qimgzoom{position:absolute;right:7px;top:7px;z-index:2;pointer-events:none;font-size:10.5px;font-weight:800;color:#6B6455;background:rgba(255,255,255,.88);border:1px solid #E6E1D3;border-radius:8px;padding:2px 6px}
+  .qimgwrap.open .qimgzoom{display:none}
   .mcrow{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:8px}
   .mcrow button{height:44px;border-radius:11px;border:1.5px solid var(--line);background:var(--surface2);font-size:17px;font-weight:900;color:var(--navy2);font-family:inherit;cursor:pointer}
   .mcrow button.on{background:linear-gradient(180deg,var(--top2),var(--top1));border-color:#0F1B33;color:var(--gold-l)}
@@ -2545,6 +2554,48 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     if (no) return { ok: false, item: no };
     return null;
   }
+  /* ─────────────── 틀린 문항 문제 사진 (2026-12-05 v29) ───────────────
+     시험지 PDF에서 잘라 둔 qimg/{시험ID}/q01.jpg 를 2·3차 시도 카드에 보여 줍니다.
+     · 사진이 없는 시험(T001 등)은 onerror 로 조용히 감춥니다(깨진 아이콘 없음).
+     · 탭하면 ntZoom 으로 크게 보고, 세로로 긴 문항은 카드에서 210px 로 잘라 '펼치기'로 엽니다. */
+  function qImgUrl(q) {
+    var id = String(S.examId || '').toUpperCase();
+    var n = Number(q);
+    if (!/^T\d{3}$/.test(id)) return '';
+    if (!(n >= 1 && n <= 99)) return '';
+    return 'qimg/' + id + '/q' + ('0' + n).slice(-2) + '.jpg';
+  }
+  function qImgHtml(q) {
+    var src = qImgUrl(q);
+    if (!src) return '';
+    return '<div class="qimgwrap" data-act="qimg" data-src="' + src + '">' +
+      '<img class="qimg" src="' + src + '" loading="lazy" decoding="async" alt="' + q + '번 문제 사진" ' +
+      'onload="qimgFit(this)" onerror="qimgHide(this)">' +
+      '<span class="qimgzoom">탭하면 크게 🔍</span>' +
+      '<button type="button" class="qimgmore" data-act="qimgmore">펼치기 ▾</button></div>';
+  }
+  function qimgFit(img) {
+    var w = (img && img.closest) ? img.closest('.qimgwrap') : null;
+    if (!w) return;
+    var nw = img.naturalWidth || 0, nh = img.naturalHeight || 0;
+    var bw = img.clientWidth || w.clientWidth || 0;
+    if (nw && bw && Math.round(nh * bw / nw) > 212) w.classList.add('hasmore');
+    else { w.classList.remove('hasmore'); w.classList.remove('open'); }
+    var btn = w.querySelector('.qimgmore');
+    if (btn) btn.textContent = w.classList.contains('open') ? '접기 ▴' : '펼치기 ▾';
+  }
+  function qimgHide(img) {
+    var w = (img && img.closest) ? img.closest('.qimgwrap') : null;
+    if (w) w.style.display = 'none';
+  }
+  function qimgToggle(btn) {
+    var w = (btn && btn.closest) ? btn.closest('.qimgwrap') : null;
+    if (!w) return;
+    w.classList.toggle('open');
+    btn.textContent = w.classList.contains('open') ? '접기 ▴' : '펼치기 ▾';
+  }
+  window.qimgFit = qimgFit; window.qimgHide = qimgHide;   // 사진 onload/onerror 에서 부름
+
   function auto2Card(rec) {
     var q = rec.q;
     var type = auto2Type(q);
@@ -2560,7 +2611,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     if (res) {
       return '<div class="aq ' + (res.ok ? 'right' : 'wrong') + '" style="cursor:default"><div class="head">' + head +
         '<div class="mid">' + ty + '<div class="av">내 2차 답: ' + (mine ? esc(mine) : '비움') + '</div></div>' +
-        '<div class="mk">' + (res.ok ? '✓' : '✗') + '</div></div>' +
+        '<div class="mk">' + (res.ok ? '✓' : '✗') + '</div></div>' + qImgHtml(q) +
         '<div class="fixans">내 2차 답: ' + (mine ? esc(mine) : '비움') +
           ' · 1차 내 답: ' + (first ? esc(first) : '비움') + (res.prev ? ' · 지난 2차 기록' : '') + '</div>' +
         (S.reveal ? '<div class="fixans">정답: ' + (ansOf(q, res.item) ? esc(ansOf(q, res.item)) : '—') + '</div>' + noteLine(q, res.item) : '') +
@@ -2580,7 +2631,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     return '<div class="aq' + (S.activeQ2 === q ? ' active' : '') + '" data-act="sel2" data-q="' + q + '"><div class="head">' + head +
       '<div class="mid">' + ty + '<div class="av' + (mine ? (isUnknown(mine) ? ' unk' : '') : ' ph') + '" id="ans2-' + q + '">' +
       (mine ? esc(mine) : (type === '객관식' ? '번호를 고르세요' : '눌러서 2차 답 입력')) + '</div></div>' +
-      unkBtn(q, 'unk2', isUnknown(mine), 'unkchip') + '</div>' + body + '</div>';
+      unkBtn(q, 'unk2', isUnknown(mine), 'unkchip') + '</div>' + qImgHtml(q) + body + '</div>';
   }
   function keypad2Html() {
     var q = S.activeQ2;
@@ -2718,7 +2769,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
           '<div class="num">' + q + '</div>' +
           '<div class="mid"><div class="ty">' + (type === '객관식' ? '객관식' : '단답형') + ' · 미시도</div>' +
           '<div class="av" style="color:#8C8677">3차 답: 비움</div></div>' +
-          '<div class="mk" style="color:#B6B2A8">·</div></div>' +
+          '<div class="mk" style="color:#B6B2A8">·</div></div>' + qImgHtml(q) +
           '<div class="fixans">정답: ' + esc(aOnly) + ' · ' + prev + '</div>' + noteLine(q, null) + '</div>';
       }
     }
@@ -2729,7 +2780,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
         '<div class="mid"><div class="ty">' + (type === '객관식' ? '객관식' : '단답형') +
           (res.ok ? ' · 3차 해결' : ' · 미해결') + '</div>' +
           '<div class="av">내 3차 답: ' + (mine ? esc(mine) : '비움') + '</div></div>' +
-        '<div class="mk">' + (res.ok ? '✓' : '✗') + '</div></div>' +
+        '<div class="mk">' + (res.ok ? '✓' : '✗') + '</div></div>' + qImgHtml(q) +
         '<div class="fixans">정답: ' + (a ? esc(a) : '—') + ' · ' + prev + '</div>' +
         noteLine(q, res.item) + '</div>';
     }
@@ -2751,7 +2802,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     return '<div class="aq' + (S.activeQ3 === q ? ' active' : '') + '" data-act="sel3" data-q="' + q + '"><div class="head">' + head +
       '<div class="mid">' + ty + '<div class="av' + (mine ? (isUnknown(mine) ? ' unk' : '') : ' ph') + '" id="ans3-' + q + '">' +
       (mine ? esc(mine) : (type === '객관식' ? '번호를 고르세요' : '눌러서 3차 답 입력')) + '</div></div>' +
-      unkBtn(q, 'unk3', isUnknown(mine), 'unkchip') + '</div>' + body + '</div>';
+      unkBtn(q, 'unk3', isUnknown(mine), 'unkchip') + '</div>' + qImgHtml(q) + body + '</div>';
   }
   function keypad3Html() {
     var q = S.activeQ3;
@@ -6618,6 +6669,8 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     else if (act === 'ntARm') { ntAdminRemoveShot(t.getAttribute('data-i')); }
     else if (act === 'ntSubmit') { ntSubmit(); }
     else if (act === 'ntZoom') { ntZoom(t.getAttribute('data-src')); }
+    else if (act === 'qimg') { ntZoom(t.getAttribute('data-src')); }
+    else if (act === 'qimgmore') { qimgToggle(t); }
     else if (act === 'ntToggleConvert') { ntToggleConvert(); }
     else if (act === 'hwToggle') { S.hw.open = !S.hw.open; render(); }
     else if (act === 'hwReload') { loadHomeworks(); }

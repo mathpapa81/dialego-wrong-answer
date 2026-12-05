@@ -1,8 +1,9 @@
-/* 디알레고의 전사 — 서비스워커 (2026-12-03)
+/* 디알레고의 전사 — 서비스워커 (2026-12-05)
    화면(index.html)은 항상 네트워크에서 새로 받고, 끊겼을 때만 저장본을 씁니다.
    Apps Script(다른 도메인) 호출은 건드리지 않습니다.
+   v29: 틀린 문항 문제 사진(qimg/T###/qNN.jpg)을 처음 볼 때만 받아 저장합니다(미리 받지 않음).
    화면을 크게 고치면 CACHE 이름의 버전을 올려 주세요. */
-var CACHE = 'dialego-warrior-v28-20261205';
+var CACHE = 'dialego-warrior-v29-20261205';
 var ASSETS = ['./', './index.html', './game.html', './manifest.webmanifest',
               './icon-192.png', './icon-512.png', './apple-touch-icon.png',
               './icon-192-maskable.png', './icon-512-maskable.png'];
@@ -37,6 +38,21 @@ self.addEventListener('fetch', function (e) {
     }).catch(function () {
       return caches.match('./index.html').then(function (hit) {
         return hit || caches.match('./');
+      });
+    }));
+    return;
+  }
+
+  // 문제 사진은 처음 볼 때만 받아 저장하고, 다음부터는 저장본을 씁니다. (7MB 전체 미리 받기 방지)
+  if (/\/qimg\/T\d{3}\/q\d{2}\.jpg$/.test(url.pathname)) {
+    e.respondWith(caches.match(req).then(function (hit) {
+      if (hit) return hit;
+      return fetch(req).then(function (r) {
+        if (r && r.ok) {
+          var cp = r.clone();
+          caches.open(CACHE).then(function (c) { c.put(req, cp); });
+        }
+        return r;
       });
     }));
     return;
