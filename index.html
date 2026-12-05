@@ -364,6 +364,8 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
   .nt-adminrow button{border:1.2px solid var(--line);background:var(--white);color:#4A5162;font-family:inherit;font-size:11px;font-weight:800;border-radius:8px;padding:6px 8px;cursor:pointer}
   .nt-adminrow button.on{background:#0F1B33;border-color:#0F1B33;color:#F3DFAE}
   /* ── 📒 노트 인증 · 사진 여러 장 (2026-12-04 v26) ── */
+  .nt-cell .chk{position:absolute;left:4px;bottom:4px;font-size:8.6px;font-weight:900;color:#2B1B00;
+    background:#F0C86A;border-radius:6px;padding:1px 4px;}
   .nt-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:4px 0 10px}
   .nt-grid.empty{grid-template-columns:1fr}
   .nt-cell{position:relative;border-radius:12px;overflow:hidden;border:1.5px solid var(--line);background:#F7F4EC;aspect-ratio:3/4}
@@ -1266,9 +1268,10 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
       var batch = 'demo-' + Date.now();
       for (var i = 0; i < n; i++) {
         demo.nt[sid].unshift({ id: batch + '-' + i, date: demoToday(), title: title || '', page: page || '',
-          memo: memo || '', url: '', kb: 0, conv: '', batch: batch });
+          memo: memo || '', url: '', kb: 0, conv: '', batch: batch, verdict: '자동승인' });
       }
-      return { ok: true, count: n, batch: batch, message: '체험 화면이라 저장되지 않았어요. (사진 ' + n + '장)' };
+      return { ok: true, count: n, batch: batch, verdict: '자동승인', why: '체험',
+        message: '체험 화면이라 저장되지 않았어요. (사진 ' + n + '장)' };
     },
     apiAdminLogin: function (pin) {
       if (String(pin || '').trim() !== '0717') return { ok: false, code: 'bad_pin', message: 'PIN이 맞지 않습니다.' };
@@ -1471,7 +1474,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     apiReplyQuestion:{ action: 'replyQuestion', params: ['token', 'qid', 'reply', 'status'] },
     apiStudyCheckin: { action: 'studyCheckin',  params: ['token', 'part', 'minutes', 'memo', 'photo'] },
     apiStudyCheckins:{ action: 'studyCheckins', params: ['token', 'pin', 'days'] },
-    apiNoteCheckin:{ action: 'noteCheckin',  params: ['token', 'title', 'page', 'memo', 'photo', 'want', 'student', 'pin'] },
+    apiNoteCheckin:{ action: 'noteCheckin',  params: ['token', 'title', 'page', 'memo', 'photo', 'want', 'student', 'pin', 'q'] },
     apiNoteCheckins:{ action: 'noteCheckins', params: ['token', 'pin', 'days'] },
     apiNoteSetStatus:{ action: 'noteSetStatus', params: ['token', 'pin', 'id', 'status'] },
     apiNoteSettings:{ action: 'noteSettings', params: ['token', 'pin', 'enabled'] },
@@ -1539,7 +1542,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     if (IS_GAS) {
       if (act === 'noteCheckin') {
         return gasCall('apiNoteCheckin', [payload.token, payload.title, payload.page, payload.memo,
-          payload.photo, payload.want, payload.student || '', payload.pin || '']);
+          payload.photo, payload.want, payload.student || '', payload.pin || '', payload.q || '']);
       }
       return gasCall('apiStudyCheckin', [payload.token, payload.part, payload.minutes, payload.memo, payload.photo]);
     }
@@ -3123,6 +3126,73 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
    *  · 목표(targetKB)보다 크면 품질을 조금씩(0.66까지) 낮추고, 그래도 크면 크기를 줄인다
    *  · 매일 인증·노트 인증 모두 이 함수를 쓴다 (작은 손글씨·수식이 읽히는 화질)
    */
+  /* ── v30: 폰 사진 점검 ── */
+  /**
+   * 사진 한 장의 지표를 폰에서 잽니다. 긴 변 480px 로 줄여서 재므로 폰 성능과 무관하게 같은 잣대입니다.
+   *  b   밝기(평균 휘도 0~255)
+   *  c   대비(휘도 표준편차)
+   *  ink 잉크 비율(어두운 픽셀 비율)
+   *  edge 윤곽 밀도(라플라시안이 큰 픽셀 비율 — 글씨·선이 얼마나 있는지)
+   *  sh  선명도(라플라시안 분산)
+   *  w,h 원본 해상도
+   */
+  function ntMetricsOf(img) {
+    try {
+      var long = 480;
+      var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+      if (!w || !h) return null;
+      var sc = Math.min(1, long / Math.max(w, h));
+      var cw = Math.max(1, Math.round(w * sc)), ch = Math.max(1, Math.round(h * sc));
+      var cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
+      var ctx = cv.getContext('2d');
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, cw, ch);
+      ctx.drawImage(img, 0, 0, cw, ch);
+      var px = ctx.getImageData(0, 0, cw, ch).data;
+      var n = cw * ch, L = new Float32Array(n), i, o, sum = 0;
+      for (i = 0; i < n; i++) {
+        o = i * 4;
+        var l = 0.299 * px[o] + 0.587 * px[o + 1] + 0.114 * px[o + 2];
+        L[i] = l; sum += l;
+      }
+      var mean = sum / n, v = 0, ink = 0, d;
+      for (i = 0; i < n; i++) { d = L[i] - mean; v += d * d; if (L[i] < 160) ink++; }
+      var edge = 0, lapSum = 0, lapSq = 0, cnt = 0, lp;
+      for (var y = 1; y < ch - 1; y++) {
+        for (var x = 1; x < cw - 1; x++) {
+          var k = y * cw + x;
+          lp = L[k - cw] + L[k + cw] + L[k - 1] + L[k + 1] - 4 * L[k];
+          lapSum += lp; lapSq += lp * lp; cnt++;
+          if (lp > 24 || lp < -24) edge++;
+        }
+      }
+      var lm = cnt ? lapSum / cnt : 0;
+      var sharp = cnt ? Math.max(0, lapSq / cnt - lm * lm) : 0;
+      return {
+        b: Math.round(mean * 10) / 10, c: Math.round(Math.sqrt(v / n) * 10) / 10,
+        ink: Math.round(ink / n * 10000) / 10000,
+        edge: cnt ? Math.round(edge / cnt * 10000) / 10000 : 0,
+        sh: Math.round(sharp * 10) / 10, w: w, h: h, flag: ''
+      };
+    } catch (e) { return null; }
+  }
+
+  /** 폰이 본 사진 등급 — bad 는 올리기 전에 막고, warn 은 '선생님이 한 번 더 확인'으로 넘깁니다. */
+  function ntPhotoGrade(m) {
+    if (!m) return { g: 'warn', msg: '' };
+    var lg = Math.max(m.w || 0, m.h || 0);
+    if (m.b < 50) return { g: 'bad', msg: '사진이 너무 어두워요. 밝은 곳에서 다시 찍어 주세요.' };
+    if (m.b > 246 && m.edge < 0.01) return { g: 'bad', msg: '사진이 하얗게 나왔어요. 노트가 화면에 꽉 차게 다시 찍어 주세요.' };
+    if (m.edge < 0.012) return { g: 'bad', msg: '글씨가 거의 안 보여요. 노트가 화면에 꽉 차게 다시 찍어 주세요.' };
+    if (m.sh < 45) return { g: 'bad', msg: '사진이 흐려서 글씨가 잘 안 보여요. 폰을 고정하고 한 번 더 찍어 주세요.' };
+    if (lg && lg < 800) return { g: 'bad', msg: '사진이 너무 작아요. 다시 찍어 주세요.' };
+    if (m.b < 70 || m.b > 238 || m.edge < 0.035 || m.sh < 160 || lg < 1000) {
+      return { g: 'warn', msg: '조금 흐리거나 어두운 사진이에요. 이대로 올리면 선생님이 한 번 더 확인해요.' };
+    }
+    return { g: 'good', msg: '' };
+  }
+  /* 확인용 손잡이(읽기 전용) — 배포 뒤 지표·등급을 그대로 들여다볼 수 있게 */
+  try { window.__ntCheck = { metrics: ntMetricsOf, grade: ntPhotoGrade }; } catch (e) {}
+
   function imgCompress(file, opt) {
     opt = opt || {};
     var maxPx = opt.maxPx || 1500, q0 = opt.q || 0.80;
@@ -3149,7 +3219,8 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
             if (q > 0.66) q = Math.max(0.66, q - 0.04); else scale *= 0.9;
           }
           try { (window.URL || window.webkitURL).revokeObjectURL(url); } catch (e) {}
-          resolve({ dataUrl: data, kb: ciKB(size), w: cw, h: ch });
+          var mx = opt.metrics ? ntMetricsOf(img) : null;
+          resolve({ dataUrl: data, kb: ciKB(size), w: cw, h: ch, m: mx });
         } catch (err) { reject(err); }
       };
       img.onerror = function () {
@@ -3299,6 +3370,13 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
   var NT_STATUS = ['요청됨', '승인', '보류·반려', '제작완료'];
   var NT_MAX_PHOTOS = 5;   // 한 번에 올릴 수 있는 사진 장수 (NoteCheckin.gs 의 NT_MAX_PHOTOS 와 같아야 함)
 
+  /** 인증 판정 배지 (v30) — 자동승인·원장승인은 '인증 완료', 확인필요는 '선생님 확인 중' */
+  function ntVerifyBadge(v) {
+    if (!v) return '';
+    if (v === '자동승인' || v === '원장승인') return '<span class="nt-badge ok">인증 완료</span>';
+    if (v === '원장반려') return '<span class="nt-badge hold">다시 인증 필요</span>';
+    return '<span class="nt-badge ask">선생님 확인 중</span>';
+  }
   function ntBadge(st) {
     if (!st) return '';
     var cls = st === '승인' ? 'ok' : (st === '보류·반려' ? 'hold' : (st === '제작완료' ? 'done' : 'ask'));
@@ -3330,7 +3408,8 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
         '<img src="' + p.dataUrl + '" alt="노트 사진 ' + (i + 1) + '">' +
         '<span class="no">' + (i + 1) + '</span>' +
         '<button class="x" data-act="' + (opt.rmAct || 'ntRm') + '" data-i="' + i + '" aria-label="이 사진 빼기">×</button>' +
-        '<span class="kb">' + (p.kb || 0) + 'KB</span></div>';
+        '<span class="kb">' + (p.kb || 0) + 'KB</span>' +
+        (p.warn ? '<span class="chk">점검 필요</span>' : '') + '</div>';
     }).join('');
     if (list.length < NT_MAX_PHOTOS) {
       cells += '<button class="ci-add nt-addmore" data-act="' + (opt.pickAct || 'ntPick') + '">' +
@@ -3376,7 +3455,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     var listHtml = groups.length
       ? groups.map(function (g) {
           var r = g[0];
-          var body = '<div class="l1"><span class="part">' + esc(r.title || '내 노트') + '</span>' + ntBadge(r.conv) +
+          var body = '<div class="l1"><span class="part">' + esc(r.title || '내 노트') + '</span>' + ntVerifyBadge(r.verdict) + ntBadge(r.conv) +
             (g.length > 1 ? '<span class="nt-cnt">사진 ' + g.length + '장</span>' : '') +
             '<span class="when">' + esc(String(r.date || '').slice(5).replace('-', '/')) +
             (g.length === 1 && r.kb ? ' · ' + r.kb + 'KB' : '') + '</span></div>' +
@@ -3446,22 +3525,27 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     var room = NT_MAX_PHOTOS - (S.note.photos || []).length;
     if (room <= 0) { toast('사진은 한 번에 ' + NT_MAX_PHOTOS + '장까지 올릴 수 있어요.'); return; }
     var use = arr.slice(0, room), skipped = arr.length - use.length;
-    var i = 0, fail = 0;
+    var i = 0, fail = 0, bad = 0, badMsg = '', warnN = 0;
     function step() {
       if (i >= use.length) {
         S.note.job = '';
         render();
         var n = (S.note.photos || []).length;
-        if (fail) toast('사진 ' + fail + '장은 열지 못했어요. 다른 사진으로 다시 골라 주세요.');
+        if (bad) toast(badMsg || '사진을 다시 찍어 주세요.');
+        else if (fail) toast('사진 ' + fail + '장은 열지 못했어요. 다른 사진으로 다시 골라 주세요.');
         else if (skipped) toast('사진은 ' + NT_MAX_PHOTOS + '장까지예요. ' + skipped + '장은 넣지 않았어요.');
+        else if (warnN) toast('사진 ' + warnN + '장은 조금 흐리거나 어두워 보여요. 이대로 올리면 선생님이 한 번 더 확인해요.');
         else toast(n + '장 준비 완료 — ' + (n > 1 ? '한 번에 올릴 수 있어요.' : '이제 올리면 돼요.'));
         return;
       }
       S.note.job = '사진 준비 중 ' + (i + 1) + '/' + use.length + '…';
       render();
-      imgCompress(use[i], { maxPx: 1500, q: 0.80, targetKB: 250 }).then(function (r) {
+      imgCompress(use[i], { maxPx: 1500, q: 0.80, targetKB: 250, metrics: true }).then(function (r) {
+        var g = ntPhotoGrade(r.m);
+        if (g.g === 'bad') { bad++; badMsg = badMsg || g.msg; i++; step(); return; }
+        if (g.g === 'warn') warnN++;
         S.note.photos = S.note.photos || [];
-        S.note.photos.push({ dataUrl: r.dataUrl, kb: r.kb, dim: r.w + '×' + r.h });
+        S.note.photos.push({ dataUrl: r.dataUrl, kb: r.kb, dim: r.w + '×' + r.h, m: r.m || null, warn: g.g === 'warn' });
         i++; step();
       }).catch(function (err) {
         fail++; i++;
@@ -3503,7 +3587,8 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
       action: 'noteCheckin', token: S.token, title: S.note.title, page: '',
       memo: S.note.memo,
       photo: shots.length === 1 ? shots[0] : JSON.stringify(shots),   // 여러 장은 배열로 (NoteCheckin v26)
-      want: S.note.want ? '1' : ''
+      want: S.note.want ? '1' : '',
+      q: JSON.stringify((S.note.photos || []).map(function (p) { return p.m || {}; }))   // v30 사진 지표
     }).then(function (res) {
       S.note.busy = false; S.note.job = '';
       if (!res || !res.ok) { render(); toast(ntErrorText(res)); return; }
