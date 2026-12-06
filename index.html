@@ -178,7 +178,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
   .alert.ok{background:var(--okbg);color:var(--ok)}
 
   /* ── 비밀번호 ── */
-  .quickbar{display:flex;justify-content:flex-end;margin:-2px 0 10px}
+  .quickbar{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin:-2px 0 10px}
   .tiny{
     background:var(--white);border:1.5px solid var(--gold);color:var(--gold-d);border-radius:99px;
     padding:7px 13px;font-size:12px;font-weight:800;font-family:inherit;cursor:pointer;
@@ -507,7 +507,11 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
   .krow input:focus,.krow select:focus{border-color:var(--gold);background:var(--white)}
   .pwag{margin-top:8px;background:#F4F8FF;border:1.5px solid #C9D8F2;border-radius:11px;padding:9px 10px;
     font-size:11.5px;color:#27456F;font-weight:700;line-height:1.55}
-  .pwag .l{margin-bottom:3px}
+  .pwag .l{margin-bottom:4px}
+  .pwag .l.on{background:#FFF5D6;border:1.5px solid #E7C468;border-radius:9px;padding:6px 8px;margin-bottom:5px;color:#5C4310}
+  .pwag .now{display:inline-block;background:#8A6A16;color:#FFFFFF;border-radius:99px;padding:1px 7px;font-size:10px;font-weight:800;margin-right:5px;vertical-align:1px}
+  .pwag .ib{background:#FFF0EE;border:1.5px solid #EFBDB7;border-radius:9px;padding:6px 8px;margin-bottom:6px;color:#8C2F26}
+  .pwag .pwrap{margin-top:2px;display:flex;gap:6px;flex-wrap:wrap}
   .kexp{width:calc(100% - 36px);margin:-1px 0 8px 36px;border:1.5px solid var(--line);border-radius:9px;padding:7px 8px;
     font-size:12px;font-weight:600;font-family:inherit;color:var(--ink);background:var(--surface2);outline:none;display:block}
   .kexp:focus{border-color:var(--gold);background:var(--white)}
@@ -1784,19 +1788,83 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     PWA_PROMPT = null;
     try { render(); } catch (e) { }
   });
+  /* 지금 열려 있는 환경(브라우저·인앱) 판별 — v33f */
+  function pwaEnv() {
+    var ua = '';
+    try { ua = String(navigator.userAgent || ''); } catch (e) { }
+    var inapp = /KAKAOTALK|Instagram|FBAN|FBAV|FB_IAB|Line\/|NAVER\(inapp|DaumApps|everytimeApp|Twitter|WhatsApp/i.test(ua);
+    var android = /Android/i.test(ua);
+    var ios = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && (navigator.maxTouchPoints || 0) > 1);
+    var samsung = /SamsungBrowser/i.test(ua);
+    var chrome = android && !samsung && /Chrome\//i.test(ua) && !/EdgA|OPR|Whale|NAVER\(inapp/i.test(ua);
+    var which = 'etc';
+    if (inapp) which = 'inapp';
+    else if (samsung) which = 'samsung';
+    else if (ios) which = 'safari';
+    else if (chrome) which = 'chrome';
+    return { ua: ua, inapp: inapp, ios: ios, samsung: samsung, chrome: chrome, which: which };
+  }
+  /* 설치 안내 — 지금 쓰는 환경을 맨 위에 강조하고, 인앱 브라우저면 그 안내를 맨 위로 (v33f) */
+  function pwaGuideHtml() {
+    if (pwaStandalone()) return '';
+    var env = pwaEnv();
+    var steps = {
+      chrome: '<b>안드로이드 크롬</b>: 오른쪽 위 <b>⋮</b> → <b>홈 화면에 추가</b> (또는 앱 설치)',
+      samsung: '<b>안드로이드 삼성 인터넷</b>: 아래 <b>≡</b> → <b>현재 페이지 추가</b> → <b>홈 화면</b>',
+      safari: '<b>아이폰 사파리</b>: 아래 <b>공유 □↑</b> → <b>홈 화면에 추가</b>'
+    };
+    var order = env.samsung ? ['samsung', 'chrome', 'safari']
+      : (env.ios ? ['safari', 'chrome', 'samsung'] : ['chrome', 'samsung', 'safari']);
+    var rows = order.map(function (k) {
+      var on = (env.which === k);
+      return '<div class="l' + (on ? ' on' : '') + '">' +
+        (on ? '<span class="now">지금 쓰는 앱</span>' : '') + steps[k] + '</div>';
+    }).join('');
+    var head = '';
+    if (env.inapp) {
+      head = '<div class="ib"><b>지금은 카카오톡·인스타그램 같은 앱 안에서 열려 있어요.</b><br>' +
+        '이 화면에서는 홈 화면 추가가 막혀요. 아래 <b>주소 복사</b>를 눌러 <b>크롬</b> 주소창에 붙여 넣어 열어 주세요.</div>';
+    }
+    return '<div class="pwag">' + head + rows +
+      '<div class="l" style="margin-top:5px;color:#7A4A44">' +
+        '<b>카카오톡·인스타그램</b> 안에서 연 링크는 설치가 막혀요. <b>크롬</b>에서 주소를 직접 열어 주세요.</div>' +
+      '<div class="pwrap"><button class="btn line sm" data-act="pwaCopyUrl">🔗 주소 복사</button></div>' +
+      '<button class="btn line sm" data-act="pwaGuide" style="width:100%;margin-top:8px">확인</button></div>';
+  }
   function pwaInstallHtml() {
     if (pwaStandalone()) return '';
-    var guide = '';
-    if (S.pwaGuide) {
-      guide = '<div class="pwag">' +
-        '<div class="l">아이폰(사파리): 아래 <b>공유 □↑</b> → <b>홈 화면에 추가</b></div>' +
-        '<div class="l">안드로이드(크롬): 오른쪽 위 <b>⋮</b> → <b>홈 화면에 추가</b></div>' +
-        '<button class="btn line sm" data-act="pwaGuide" style="width:100%;margin-top:8px">확인</button></div>';
-    }
     return '<div style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)">' +
       '<button class="btn line sm" data-act="installApp" style="width:100%">📲 폰 바탕화면에 앱으로 설치하기</button>' +
       '<div class="hint" style="margin-top:6px;text-align:center">앱처럼 열면 주소창 없이 전체 화면으로 써요.</div>' +
-      guide + '</div>';
+      (S.pwaGuide ? pwaGuideHtml() : '') + '</div>';
+  }
+  /* 주소 복사 — 인앱 브라우저에서 크롬으로 옮겨 열 때 (v33f) */
+  function copyPwaUrl() {
+    var url = '';
+    try { url = String(location.href || '').split('#')[0]; } catch (e) { }
+    var okMsg = '주소를 복사했어요. 크롬 주소창에 붙여 넣어 열어 주세요.';
+    var fail = function () {
+      try { window.prompt('이 주소를 복사해 크롬에서 열어 주세요.', url); } catch (e) { }
+    };
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(function () { toast(okMsg); }, fail);
+        return;
+      }
+    } catch (e) { }
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = url;
+      ta.setAttribute('readonly', 'readonly');
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      var done = document.execCommand && document.execCommand('copy');
+      document.body.removeChild(ta);
+      if (done) { toast(okMsg); return; }
+    } catch (e) { }
+    fail();
   }
   function installApp() {
     var ev = PWA_PROMPT;
@@ -1807,7 +1875,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
       render();
       return;
     }
-    S.pwaGuide = true;   // 아이폰 사파리 등: 설치 안내 2줄
+    S.pwaGuide = true;   // 설치 안내(브라우저별 3갈래 + 인앱 안내)
     render();
   }
 
@@ -1990,7 +2058,11 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     }) +
     '<div class="body' + (kOpen ? ' kopen' : '') + '">' +
       lvCardHtml() +
-      '<div class="quickbar"><button class="tiny" data-act="pwOpen">🔑 비번 변경</button></div>' +
+      '<div class="quickbar">' +
+        '<button class="tiny" data-act="pwOpen">🔑 비번 변경</button>' +
+        (pwaStandalone() ? '' : '<button class="tiny" data-act="installApp">📲 홈 화면에 추가</button>') +
+      '</div>' +
+      (S.pwaGuide && !pwaStandalone() ? '<div style="margin:-2px 0 12px">' + pwaGuideHtml() + '</div>' : '') +
       cautionBannerHtml() +
       hwCardHtml() +
       (S.exams.length
@@ -4020,6 +4092,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
         '</div>' +
       '</div>' +
       answerKeyPanel() +        /* v33e — '모든 문제 정답표'는 가장 아래 */
+      '<div style="margin:0 0 12px">' + pwaInstallHtml() + '</div>' +   /* v33f — 원장님 모드에서도 설치 진입점 */
       '<div class="stamp">디알레고매쓰랩 · 원장님 전용</div>' +
     '</div>';
   }
@@ -7168,6 +7241,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     else if (act === 'demo') { enterDemo(); }
     else if (act === 'installApp') { installApp(); }
     else if (act === 'pwaGuide') { S.pwaGuide = false; render(); }
+    else if (act === 'pwaCopyUrl') { copyPwaUrl(); }
     else if (act === 'pick') { pickCandidate(t.getAttribute('data-id'), t.getAttribute('data-name')); }
     else if (act === 'logout') {
       lsDel(LS_KEY);
