@@ -1870,9 +1870,20 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     var ev = PWA_PROMPT;
     if (ev && typeof ev.prompt === 'function') {
       PWA_PROMPT = null;
-      try { ev.prompt(); } catch (e) { }
       S.pwaGuide = false;
+      try { ev.prompt(); } catch (e) { }
       render();
+      // 크롬 설치 창을 그냥 닫은 경우엔 손으로 하는 안내를 띄워 준다 (v33f)
+      try {
+        if (ev.userChoice && ev.userChoice.then) {
+          ev.userChoice.then(function (c) {
+            if (c && c.outcome === 'dismissed') {
+              S.pwaGuide = true;
+              try { render(); } catch (e2) { }
+            }
+          }, function () { });
+        }
+      } catch (e3) { }
       return;
     }
     S.pwaGuide = true;   // 설치 안내(브라우저별 3갈래 + 인앱 안내)
