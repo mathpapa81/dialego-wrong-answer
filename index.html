@@ -529,6 +529,34 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
   .recsum .c{background:#F4F1EA;border-radius:9px;padding:7px 10px;font-size:11.5px;font-weight:800;color:var(--navy)}
   .recsum .c b{font-size:14.5px}
   .recsum .c.hl{background:#14243F;color:var(--gold-l)}
+  /* ── v33e: 세로 화면(360~390px)에서 학생 상세가 오른쪽으로 잘리지 않게 ──
+     .panel{overflow:hidden} 이라 넘친 부분은 스크롤도 안 되고 그냥 잘렸다.
+     grid 의 1fr 은 min-width:auto 라 입력칸 최소폭만큼 열이 밀려나므로 minmax(0,1fr) 로 바꾼다. */
+  .rrow{grid-template-columns:26px minmax(0,1fr)}
+  .rrow > *{min-width:0}
+  .rrow .rb{min-width:0;max-width:100%}
+  .rrow .rf{flex-wrap:wrap;row-gap:4px}
+  .rrow .rin{width:100%;max-width:100%;min-width:0;box-sizing:border-box}
+  .rrow .rm,.recsum,.recsum .c{min-width:0;max-width:100%}
+  .ansnote,.rrow .ansnote{min-width:0;max-width:100%;white-space:normal;word-break:break-word;overflow-wrap:anywhere}
+  .panel .bd{max-width:100%;overflow-wrap:anywhere}
+  /* v33e — 🧑‍🎓 학생의 모든 시험 */
+  .stuall{border:1.5px solid var(--line);border-radius:12px;background:#FAF8F3;padding:9px 10px;margin-bottom:10px;max-width:100%}
+  .stuall .sh{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12.5px;color:var(--navy);margin-bottom:6px;min-width:0}
+  .stuall .sh .x{margin-left:auto;font-size:11px;font-weight:800;color:var(--muted)}
+  .sxrow{background:#fff;border:1px solid var(--line);border-radius:10px;padding:7px 9px;margin-top:6px;max-width:100%}
+  .sxrow.cur{border-color:var(--gold);background:#FFFDF6}
+  .sxrow.off{opacity:.55}
+  .sxrow .t1{display:flex;flex-wrap:wrap;gap:5px;align-items:center;min-width:0}
+  .sxrow .nm2{border:0;background:none;padding:0;margin:0;font:inherit;font-size:12.5px;font-weight:900;
+              color:var(--navy);text-align:left;cursor:pointer;min-width:0;max-width:100%;overflow-wrap:anywhere}
+  .sxrow .nm2:active{color:var(--gold-d)}
+  .sxrow .st{font-size:11.5px;font-weight:700;color:#3D4A5C;margin-top:3px;line-height:1.55;
+             white-space:normal;word-break:break-word;overflow-wrap:anywhere}
+  .sxrow .st .dim{color:#A9A498;font-weight:700}
+  .sxrow .at2{font-size:10.5px;font-weight:700;color:#9A958A;margin-top:2px}
+  .stuall .sxfoot{font-size:11px;font-weight:700;color:#5A6474;margin-top:8px;line-height:1.55;
+                  white-space:normal;word-break:break-word;overflow-wrap:anywhere}
   .lnkbtn{background:none;border:0;padding:0;font:inherit;font-weight:800;color:var(--navy);text-decoration:underline;text-decoration-style:dotted;cursor:pointer}
 
   .toast{
@@ -1555,7 +1583,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
       return mockCall('apiStudyCheckin', [payload.token, payload.part, payload.minutes, payload.memo, payload.photo]);
     }
     var ctrl = window.AbortController ? new AbortController() : null;
-    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 45000) : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 120000) : null;   // v33e 45초 → 120초(사진 5장)
     return fetch(API_BASE, {
       method: 'POST',
       credentials: 'omit',
@@ -1591,6 +1619,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     last4: '', name: '', candidates: null, loginMsg: '', loginMsgType: 'bad', forceDemo: false,
     pwOpen: false, pwMsg: '', v22up: null, pwaGuide: false,
     adminToken: null, adminExams: [], adminExamId: '', admin: null, adminStudents: [], pin: '', busy: false,
+    ovCache: {}, scoresAll: null, stuAll: null,          /* v33e */
     rec: { studentId: '', data: null, loading: false, err: '' },
     ci: { part: '교재 풀이', minutes: 30, memo: '', photo: '', kb: 0, dim: '', busy: false,
           recent: [], streak: 0, best: 0, todayCount: 0, total: 0, totalDays: 0 },
@@ -3521,7 +3550,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
         (list.length ? '사진 더 넣기' : '디알레고노트 사진 찍기 / 앨범에서 고르기') +
         '<span class="sub">' + (list.length
           ? (NT_MAX_PHOTOS - list.length) + '장 더 고를 수 있어요'
-          : '한 번에 최대 ' + NT_MAX_PHOTOS + '장 · 긴 변 1,500px') + '</span></button>';
+          : '한 번에 최대 ' + NT_MAX_PHOTOS + '장 · 긴 변 1,200px') + '</span></button>';
     }
     var head = list.length
       ? '<div class="nt-count">📷 노트 사진 ' + list.length + '장 <span>' +
@@ -3645,7 +3674,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
       }
       S.note.job = '사진 준비 중 ' + (i + 1) + '/' + use.length + '…';
       render();
-      imgCompress(use[i], { maxPx: 1500, q: 0.80, targetKB: 250, metrics: true }).then(function (r) {
+      imgCompress(use[i], { maxPx: 1200, q: 0.78, targetKB: 130, metrics: true }).then(function (r) {
         var g = ntPhotoGrade(r.m);
         if (g.g === 'bad') { bad++; badMsg = badMsg || g.msg; i++; step(); return; }
         S.note.photos = S.note.photos || [];
@@ -3705,10 +3734,12 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
       render();
       toast(res.message || ('노트 인증 ' + n + '장 완료!'));
       loadNote();
-    }).catch(function () {
+    }).catch(function (err) {
       S.note.busy = false; S.note.job = '';
       render();
-      toast('연결이 끊겼어요. 사진은 그대로 두었어요 — 잠시 뒤 다시 눌러 주세요. (이미 올라갔는지 내 노트 인증을 확인해 보세요)');
+      toast(err && err.name === 'AbortError'
+        ? '시간이 초과됐어요. 사진을 1~2장씩 나눠 올려 주세요. (이미 올라갔는지 내 노트 인증을 먼저 확인해 주세요)'
+        : '연결이 끊겼어요. 사진은 그대로 두었어요 — 잠시 뒤 다시 눌러 주세요. (이미 올라갔는지 내 노트 인증을 확인해 보세요)');
       loadNote();
     });
   }
@@ -3858,7 +3889,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
         return;
       }
       busy(true);
-      imgCompress(use[i], { maxPx: 1500, q: 0.80, targetKB: 250 }).then(function (r) {
+      imgCompress(use[i], { maxPx: 1200, q: 0.78, targetKB: 130 }).then(function (r) {
         S.noteAdmin.photos = S.noteAdmin.photos || [];
         S.noteAdmin.photos.push({ dataUrl: r.dataUrl, kb: r.kb, dim: r.w + '×' + r.h });
         i++; step();
@@ -3899,9 +3930,11 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
       render();
       toast(res.message || '노트 인증을 올렸어요.');
       loadNoteAdmin();
-    }).catch(function () {
+    }).catch(function (err) {
       busy(false); S.noteAdmin.busy = false; render();
-      toast('연결이 끊겼어요. 사진은 그대로 두었으니 다시 눌러 주세요.');
+      toast(err && err.name === 'AbortError'
+        ? '시간이 초과됐어요. 사진을 1~2장씩 나눠 올려 주세요.'
+        : '연결이 끊겼어요. 사진은 그대로 두었으니 다시 눌러 주세요.');
     });
   }
 
@@ -3965,10 +3998,9 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     }) +
     '<div class="body">' +
       '<div class="examrow"><div class="sel"><select id="sel-aexam">' + opts + '</select><span class="caret">▼</span></div>' + toggle + '</div>' +
+      body +                    /* v33e — 문제 풀이한 학생 현황이 가장 먼저 */
+      recordAdminPanel() +      /* v33e — 고른 학생의 문항 상세 + 모든 시험 */
       qnaAdminPanel() +
-      answerKeyPanel() +
-      body +
-      recordAdminPanel() +
       ntAdminPanel() +
       studentAdminPanel() +
       pwAdminPanel() +
@@ -3987,6 +4019,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
           '<button class="btn sm line" data-act="syncAgg" style="margin-top:9px">집계 동기화</button>' +
         '</div>' +
       '</div>' +
+      answerKeyPanel() +        /* v33e — '모든 문제 정답표'는 가장 아래 */
       '<div class="stamp">디알레고매쓰랩 · 원장님 전용</div>' +
     '</div>';
   }
@@ -4389,7 +4422,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     if (S.rec.loading) html += '<div class="empty" style="padding:14px">불러오는 중…</div>';
     var d = S.rec.data;
     if (!d) {
-      return html + '<div class="note">학생을 골라 <b>기록 불러오기</b>를 누르면 <b>1차·2차 점수와 문항별 답안</b>이 나옵니다. ' +
+      return html + stuAllPanel() + '<div class="note">학생을 골라 <b>기록 불러오기</b>를 누르면 <b>1차·2차 점수와 문항별 답안</b>이 나옵니다. ' +
         '문항 답안을 고쳐 저장하면 점수와 오답 목록이 다시 계산되고, 기록 전체를 지워 그 학생이 <b>처음부터 다시 풀게</b> 할 수도 있습니다.</div></div></div>';
     }
 
@@ -4483,6 +4516,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
       : '2차 상태와 답안을 고치고, 오답 문항을 넣거나 뺄 수 있습니다. 이 시험은 <b>오답체크</b> 방식이라 점수는 없고 오답 건수만 바뀝니다. ';
     var resetLbl = isAuto ? '🔄 이 학생 기록 전체 초기화 (처음부터 다시 풀기)' : '🔄 이 학생의 이 시험 기록 전체 지우기';
     return html + sum + '<div style="margin-bottom:9px">' + badges + '</div>' + whoLine +
+      stuAllPanel() +   /* v33e — 이 학생의 모든 시험 · 최근 상황 */
       (isAuto && !answered
         ? '<div class="note" style="margin-bottom:9px">이 시험에 아직 <b>기록이 없습니다</b>. 학생이 이 시험을 풀고 제출하면 점수·답안이 여기에 나옵니다. 답안을 입력해 저장하면 원장님이 직접 채점 기록을 만들 수도 있습니다.</div>'
         : '') +
@@ -4494,16 +4528,196 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
       '</div></div>';
   }
 
-  function loadAdminRecord() {
+  /* ───────── v33e — 🧑‍🎓 한 학생의 모든 시험 · 최근 상황 ─────────
+     · 자동채점 시험: '자동채점 기록'을 시험 구분 없이 한 번에(autoScores) 받아 1차·2차·3차 점수를 모은다.
+     · 오답체크 시험: 시험별 overview 를 받아 그 학생의 오답·해결·미해결을 모은다.
+     같은 자료는 2분 동안 캐시해서, 학생을 이리저리 눌러도 서버를 다시 부르지 않는다. */
+  var STU_CACHE_MS = 120000;
+
+  function scoresAllCached(force) {
+    var c = S.scoresAll;
+    if (!force && c && (Date.now() - c.at) < STU_CACHE_MS) return Promise.resolve(c);
+    return call('apiAutoScores', [S.adminToken, '', 500]).then(function (res) {
+      var rows = (res && res.ok) ? (res.scores || []) : ((c && c.rows) || []);
+      S.scoresAll = { at: Date.now(), rows: rows };
+      return S.scoresAll;
+    }).catch(function () { return S.scoresAll || { at: 0, rows: [] }; });
+  }
+
+  function overviewCached(examId, force) {
+    if (!S.ovCache) S.ovCache = {};
+    var c = S.ovCache[examId];
+    if (!force && c && (Date.now() - c.at) < STU_CACHE_MS) return Promise.resolve(c.res);
+    return call('apiAdminOverview', [S.adminToken, examId]).then(function (res) {
+      var out = (res && res.ok) ? res : null;
+      S.ovCache[examId] = { at: Date.now(), res: out };
+      return out;
+    }).catch(function () { return c ? c.res : null; });
+  }
+
+  function loadStudentAll(sid, force) {
+    sid = String(sid || '').trim();
+    if (!S.adminToken || !sid) return;
+    if (force) { S.scoresAll = null; S.ovCache = {}; }
+    if (!force && S.stuAll && S.stuAll.id === sid) return;   // 이미 이 학생 것(또는 불러오는 중)
+    S.stuAll = { id: sid, loading: true, err: '', rows: [] };
+    render();
+    var autoP = scoresAllCached(force);
+    var checks = (S.adminExams || []).filter(function (e) { return e.mode !== '자동채점'; });
+    var ovP = Promise.all(checks.map(function (e) { return overviewCached(e.id, force); }));
+    Promise.all([autoP, ovP]).then(function (out) {
+      if (!S.stuAll || S.stuAll.id !== sid) return;          // 그새 다른 학생을 눌렀으면 버림
+      S.stuAll.loading = false;
+      S.stuAll.err = '';
+      S.stuAll.rows = stuAllRows(sid, out[0], out[1]);
+      render();
+    }).catch(function () {
+      if (!S.stuAll || S.stuAll.id !== sid) return;
+      S.stuAll.loading = false;
+      S.stuAll.err = '이 학생의 전체 시험 기록을 불러오지 못했어요.';
+      render();
+    });
+  }
+
+  function stuCount_(v) {
+    return String(v == null ? '' : v).split(',').filter(function (x) { return String(x).trim(); }).length;
+  }
+
+  function stuAllRows(sid, scores, ovs) {
+    var byExam = {};
+    ((scores && scores.rows) || []).forEach(function (r) {
+      if (r.studentId !== sid) return;
+      var b = byExam[r.examId] || (byExam[r.examId] = {});
+      if (!b[r.round]) b[r.round] = r;      // 최근 것이 먼저 오므로 처음 만난 줄이 그 차수의 최신
+    });
+    var ovById = {};
+    (ovs || []).forEach(function (o) { if (o && o.exam) ovById[o.exam.id] = o; });
+    var rows = [];
+    (S.adminExams || []).forEach(function (e) {
+      var row = { id: e.id, name: e.name, total: e.total, mode: e.mode, active: !!e.active,
+                  date: e.date || '', part: false };
+      if (e.mode === '자동채점') {
+        var b = byExam[e.id];
+        if (b) {
+          row.part = true;
+          row.r1 = b['1차'] || null; row.r2 = b['2차'] || null; row.r3 = b['3차'] || null;
+        }
+      } else {
+        var ov = ovById[e.id];
+        var st = ov ? (ov.students || []).filter(function (x) { return x.id === sid; })[0] : null;
+        if (st) {
+          row.part = true;
+          row.wrong = Number(st.wrong || 0); row.done = Number(st.done || 0);
+          row.fail = Number(st.fail || 0); row.pending = Number(st.pending || 0);
+          row.perfect = !!st.perfect; row.perfectAt = st.perfectAt || '';
+        }
+      }
+      rows.push(row);
+    });
+    rows.sort(function (a, b) {          // 참여한 시험 먼저, 그 안에서는 등록 순서 그대로
+      if (a.part !== b.part) return a.part ? -1 : 1;
+      return 0;
+    });
+    return rows;
+  }
+
+  function stuRowStat(r) {
+    if (!r.part) return '<span class="dim">아직 안 풀었어요</span>';
+    if (r.mode === '자동채점') {
+      var out = [];
+      if (r.r1) out.push('1차 <b>' + esc(r.r1.score) + '</b>' + (r.r1.max ? '/' + esc(r.r1.max) : '') + '점');
+      if (r.r2) out.push('2차 <b>' + esc(r.r2.score) + '</b>' + (r.r2.max ? '/' + esc(r.r2.max) : '') + '점');
+      if (r.r3) out.push('최종 <b>' + esc(r.r3.score) + '</b>' + (r.r3.max ? '/' + esc(r.r3.max) : '') + '점');
+      var last = r.r3 || r.r2 || r.r1 || {};
+      if (!r.r2) out.push('오답 ' + stuCount_(last.wrong) + '문항');
+      if (r.r2) out.push('2차 해결 ' + stuCount_(r.r2.solved) + ' · 미해결 ' + stuCount_(r.r2.unsolved));
+      if (r.r3) out.push('3차 해결 ' + stuCount_(r.r3.solved));
+      return out.join(' · ');
+    }
+    if (r.perfect) return '<b>만점 제출</b>' + (r.perfectAt ? ' · ' + esc(r.perfectAt) : '');
+    return '오답 <b>' + r.wrong + '</b> · 해결 ' + r.done + ' · 미해결 ' + r.fail + ' · 미시도 ' + r.pending;
+  }
+
+  function stuAllPanel() {
+    var a = S.stuAll;
+    if (!a || !a.id) return '';
+    var who = (S.rec.data && S.rec.data.student) || {};
+    var roster = (S.adminStudents || []).filter(function (s) { return s.id === a.id; })[0] || {};
+    var nm = who.name || roster.name || a.id;
+    var rows = a.rows || [];
+    var partN = rows.filter(function (r) { return r.part; }).length;
+    var head = '<div class="sh">🧑‍🎓 <b>' + esc(nm) + '</b> 학생의 모든 시험' +
+      (a.loading ? '<span class="x">불러오는 중…</span>'
+                 : '<span class="x">참여 ' + partN + ' · 전체 ' + rows.length + '개</span>') + '</div>';
+    if (a.err) {
+      return '<div class="stuall">' + head +
+        '<div class="empty" style="padding:10px 2px">' + esc(a.err) +
+        ' <button class="btn sm line" data-act="stuAllReload">다시 불러오기</button></div></div>';
+    }
+    if (a.loading && !rows.length) {
+      return '<div class="stuall">' + head + '<div class="empty" style="padding:12px">불러오는 중…</div></div>';
+    }
+    var items = rows.map(function (r) {
+      var cur = r.id === S.adminExamId;
+      var at = '';
+      if (r.part) at = (r.mode === '자동채점') ? (((r.r3 || r.r2 || r.r1) || {}).at || '') : (r.perfectAt || '');
+      return '<div class="sxrow' + (r.part ? '' : ' off') + (cur ? ' cur' : '') + '">' +
+        '<div class="t1">' +
+          '<button class="nm2" data-act="stuExamGo" data-exam="' + esc(r.id) + '">' + esc(r.name) + '</button>' +
+          '<span class="pill">' + esc(r.mode === '자동채점' ? '자동채점' : '오답체크') + '</span>' +
+          (cur ? '<span class="pill done">지금 보는 중</span>' : '') +
+          (!r.active ? '<span class="pill">마감</span>' : '') +
+        '</div>' +
+        '<div class="st">' + stuRowStat(r) + '</div>' +
+        (at ? '<div class="at2">' + esc(at) + '</div>' : '') +
+      '</div>';
+    }).join('') || '<div class="empty" style="padding:10px 2px">기록이 없어요.</div>';
+    var notes = ((S.noteAdmin || {}).records || []).filter(function (x) { return x.studentId === a.id; });
+    var lastNote = notes.length ? String(notes[0].at || '').slice(0, 10) : '';
+    var qs = ((S.qAdmin && S.qAdmin.summary && S.qAdmin.summary.students) || [])
+      .filter(function (x) { return x.id === a.id; })[0];
+    var foot = '<div class="sxfoot">📒 노트 인증 최근 30일 <b>' + notes.length + '건</b>' +
+      (lastNote ? ' (마지막 ' + esc(lastNote) + ')' : '') +
+      (qs ? ' · 💬 질문 <b>' + qs.total + '건</b>' + (qs.pending ? ' (대기 ' + qs.pending + ')' : '') : '') +
+      '</div>';
+    return '<div class="stuall">' + head + items + foot +
+      '<div class="note" style="margin-top:8px;padding:7px 9px">시험 이름을 누르면 <b>그 시험으로 옮겨</b> 이 학생의 문항별 답안을 이어서 봅니다.</div></div>';
+  }
+
+  /* 그 학생을 다른 시험에서 이어서 보기 */
+  function stuGoExam(id) {
+    id = String(id || '').trim();
+    if (!id) return;
+    var sid = (S.rec.studentId || (S.stuAll && S.stuAll.id) || '');
+    if (id !== S.adminExamId) {
+      S.adminExamId = id;
+      S.rec.data = null;
+      S.rec.err = '';
+      render();
+      loadAdmin();
+      if (sid) loadAdminRecord(sid);
+    }
+    var rp = document.getElementById('rec-panel');
+    if (rp && rp.scrollIntoView) { try { rp.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) { rp.scrollIntoView(); } }
+  }
+
+  function loadAdminRecord(sidIn) {
     var cur = S.adminExams.filter(function (e) { return e.id === S.adminExamId; })[0];
     if (!S.adminToken || !cur) return;
-    var sel = document.getElementById('sel-recstudent');
-    var sid = sel ? String(sel.value || '') : (S.rec.studentId || '');
+    /* v33e: 이름을 눌러 부를 때는 그 학생을 그대로 연다.
+       (예전에는 화면 드롭다운 값을 먼저 읽어, 클릭한 학생이 아니라 드롭다운에 선택된 학생이 열렸다) */
+    var sid = String(sidIn || '').trim();
+    if (!sid) {
+      var sel = document.getElementById('sel-recstudent');
+      if (sel) sid = String(sel.value || '');
+    }
+    if (!sid) sid = String(S.rec.studentId || '');
     if (!sid) { toast('학생을 골라 주세요.'); return; }
     S.rec.studentId = sid;
     S.rec.loading = true;
     S.rec.err = '';
     render();
+    loadStudentAll(sid);
     call('apiAdminRecord', [S.adminToken, cur.id, sid]).then(function (res) {
       S.rec.loading = false;
       if (!res || !res.ok) {
@@ -4554,7 +4768,9 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
       S.rec.err = '';
       render();
       toast(res.message || '저장했어요.');
+      S.scoresAll = null; S.ovCache = {};          // v33e — 점수가 바뀌었으니 모든 시험 현황도 새로
       loadAdmin();
+      loadStudentAll(d.student.id, true);
     }).catch(function () { busy(false); toast('저장하지 못했어요. 다시 시도해 주세요.'); });
   }
 
@@ -4666,19 +4882,20 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
       (s.perfect
         ? '<div class="note" style="text-align:center;margin:-4px 0 10px">🎉 <b>만점 제출 ' + s.perfect + '명</b> · 오답 건수에는 넣지 않고 참여 학생에만 샘었습니다.</div>'
         : '') +
-      '<div class="panel">' +
-        '<div class="hd"><h3>많이 틀린 문항 TOP</h3><span class="x">' + esc(d.exam.name) + ' · ' + d.exam.total + '문항</span></div>' +
-        '<div class="bd">' + tops +
-          '<div class="note" style="margin-top:6px">막대 = 오답 인원 · 오른쪽 = 오답 인원 · 2차 해결률</div>' +
-        '</div>' +
-      '</div>' +
+      /* v33e — 문제 풀이한 학생부터 */
       '<div class="panel">' +
         '<div class="hd"><h3>학생별 2차 해결 현황</h3><span class="x">오답 많은 순</span></div>' +
         '<div class="bd" style="padding:0">' +
           '<table class="t"><thead><tr><th style="text-align:left;padding-left:15px">이름</th><th>오답</th><th>해결</th><th>미해결</th><th>미시도</th><th>해결률</th><th>관리</th></tr></thead>' +
           '<tbody>' + rows + '</tbody></table>' +
         '</div>' +
-        '<div class="note" style="padding:10px 15px 13px">이름을 누르면 그 학생의 <b>문항별 1차·2차 답안</b>을 보고 고칠 수 있습니다(아래 🧾 패널). [삭제]는 <b>이 시험에서 그 학생의 오답·만점·자동채점 기록만</b> 지웁니다. 다른 학생·다른 시험 기록은 그대로입니다.</div>' +
+        '<div class="note" style="padding:10px 15px 13px">이름을 누르면 그 학생의 <b>모든 시험 현황</b>과 <b>문항별 1차·2차·3차 답안</b>이 바로 아래 🧾 패널에 나옵니다. [삭제]는 <b>이 시험에서 그 학생의 오답·만점·자동채점 기록만</b> 지웁니다. 다른 학생·다른 시험 기록은 그대로입니다.</div>' +
+      '</div>' +
+      '<div class="panel">' +
+        '<div class="hd"><h3>많이 틀린 문항 TOP</h3><span class="x">' + esc(d.exam.name) + ' · ' + d.exam.total + '문항</span></div>' +
+        '<div class="bd">' + tops +
+          '<div class="note" style="margin-top:6px">막대 = 오답 인원 · 오른쪽 = 오답 인원 · 2차 해결률</div>' +
+        '</div>' +
       '</div>' +
       '<div class="note" style="text-align:center;margin:6px 0 4px">해결 ' + s.done + '건 · 미해결 ' + s.fail + '건 · 미시도 ' + s.pending + '건</div>';
   }
@@ -5079,10 +5296,13 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     loadAnswerKey();
     loadNoteAdmin();
     if (!S.adminExamId) { S.admin = null; render(); return; }
+    var _exId = S.adminExamId;                    // v33e — 응답이 늦게 오면 그 사이 바뀐 시험은 버린다
     busy(true);
-    call('apiAdminOverview', [S.adminToken, S.adminExamId]).then(function (res) {
+    call('apiAdminOverview', [S.adminToken, _exId]).then(function (res) {
       busy(false);
+      if (S.adminExamId !== _exId) return;
       S.admin = res.ok ? res : null;
+      if (S.admin) { if (!S.ovCache) S.ovCache = {}; S.ovCache[_exId] = { at: Date.now(), res: S.admin }; }
       render();
     }).catch(function () { busy(false); S.admin = null; render(); });
   }
@@ -7052,14 +7272,18 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
       deleteExamStudent(t.getAttribute('data-id'), t.getAttribute('data-name'),
         Number(t.getAttribute('data-wrong') || 0), t.getAttribute('data-perfect') === '1');
     }
-    else if (act === 'recPick') {
-      S.rec.studentId = t.getAttribute('data-id') || '';
+    else if (act === 'recPick') {                 // v33e — 누른 학생을 그대로 연다
+      var pid = t.getAttribute('data-id') || '';
+      S.rec.studentId = pid;
       S.rec.data = null;
-      loadAdminRecord();
+      S.rec.err = '';
+      loadAdminRecord(pid);
       var rp = document.getElementById('rec-panel');
       if (rp && rp.scrollIntoView) { try { rp.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) { rp.scrollIntoView(); } }
     }
     else if (act === 'recLoad') { loadAdminRecord(); }
+    else if (act === 'stuExamGo') { stuGoExam(t.getAttribute('data-exam')); }
+    else if (act === 'stuAllReload') { loadStudentAll(S.rec.studentId, true); }
     else if (act === 'recSave') { saveAdminRecord(); }
     else if (act === 'recReset') { resetAdminRecord(); }
     else if (act === 'recAdd') { recAddWrong(); }
@@ -7092,15 +7316,17 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
       loadExam();
     } else if (ev.target && ev.target.id === 'sel-aexam') {
       S.adminExamId = ev.target.value;
-      S.rec.studentId = '';
       S.rec.data = null;
       S.rec.err = '';
+      S.stuAll = null;                       // v33e — '지금 보는 중' 표시를 다시 계산
+      render();
       loadAdmin();
+      if (S.rec.studentId) loadAdminRecord(S.rec.studentId);   // 같은 학생을 새 시험에서 이어서
     } else if (ev.target && ev.target.id === 'sel-recstudent') {
       S.rec.studentId = ev.target.value;
       S.rec.data = null;
       S.rec.err = '';
-      loadAdminRecord();
+      loadAdminRecord(ev.target.value);      // v33e — 드롭다운에서 고른 학생
     } else if (ev.target && ev.target.id === 'sel-qstudent') {
       pickQuestionStudent(ev.target.value);
     } else if (ev.target && ev.target.id === 'chk-qpending') {
