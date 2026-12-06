@@ -420,6 +420,21 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
   .nt-say .sayimg{display:block;width:100%;max-width:100%;border-radius:10px;border:1px solid #CBE3D5;margin-top:8px;cursor:zoom-in;background:#F2EEE4}
   .nt-adminrow button.cmt{background:#F2F8F3;border-color:#CBE3D5;color:#1B6B48}
   .nt-adminrow button.cmt.on{background:#1B7A4F;border-color:#1B7A4F;color:#fff}
+  /* ── 📎 첨삭지(사진·PDF) 첨부 (2026-12-06 v34b) ── */
+  .nt-attach{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .nt-attach .thumb{position:relative;width:calc(50% - 3px);max-width:220px;aspect-ratio:3/4;border-radius:9px;overflow:hidden;border:1px solid #CBE3D5;background:#F2EEE4;cursor:zoom-in}
+  .nt-attach .thumb img{width:100%;height:100%;object-fit:cover;display:block}
+  .nt-attach .thumb .badge{position:absolute;left:0;right:0;bottom:0;background:rgba(15,27,51,.6);color:#fff;font-size:9.5px;font-weight:800;text-align:center;padding:2px 0}
+  .nt-attach .thumb.loading{display:flex;align-items:center;justify-content:center;font-size:10.5px;font-weight:800;color:#8C8677;aspect-ratio:3/4;cursor:default}
+  .nt-attach .pdfbtn{display:flex;align-items:center;gap:6px;width:100%;border:1.2px solid #CBE3D5;background:#fff;color:#1B6B48;border-radius:10px;padding:9px 10px;font-family:inherit;font-size:12px;font-weight:800;text-align:left;cursor:pointer}
+  .nt-attach .pdfbtn .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .nt-attach .pdfbtn .sub{color:#6E8C7C;font-size:10.5px;font-weight:900;flex:0 0 auto}
+  .nt-atile{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:7px}
+  .nt-atile .fname{font-size:11px;font-weight:800;color:#1B6B48;background:#F2F8F3;border:1px solid #CBE3D5;border-radius:8px;padding:4px 7px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .nt-atile .fx{border:1px solid #F1BFBB;background:#FDEDEC;color:#B3261E;border-radius:8px;font-family:inherit;font-size:11px;font-weight:900;padding:4px 7px;cursor:pointer}
+  #nt-lightbox{position:fixed;inset:0;background:rgba(9,14,26,.92);z-index:9999;display:flex;align-items:center;justify-content:center;padding:14px;cursor:zoom-out}
+  #nt-lightbox img{max-width:100%;max-height:100%;border-radius:10px}
+  #nt-lightbox .hint{position:absolute;left:0;right:0;bottom:14px;text-align:center;color:#F3DFAE;font-size:12px;font-weight:800}
 
   /* ── 질문 (학생 · 원장님) ── */
   .tabs.tabs3 button{font-size:12.5px;padding:11px 3px;letter-spacing:-.3px}
@@ -3676,17 +3691,15 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
 
   /** v34 — 선생님 한마디 말풍선 (학생 화면)
    *  첨삭지 사진(fileUrl)은 서버 응답에 있을 때만 그린다 — 지금은 서버가 늘 빈 값을 보낸다. */
-  function ntSayHtml(text, at, fileUrl) {
+  function ntSayHtml(text, at, files, rid) {
     var t = String(text || '').trim();
-    var img = String(fileUrl || '').trim();
-    if (!t && !img) return '';
+    var list = files || [];
+    if (!t && !list.length) return '';
     var when = String(at || '').trim();
     return '<div class="nt-say">' +
       '<div class="who"><span class="av">선</span>선생님 한마디</div>' +
       (t ? '<div class="tx">' + esc(t) + '</div>' : '') +
-      /* TODO: 첨삭지 첨부(파일ID 연결) — 서버 noteComment 가 fileId 를 저장하게 되면 그대로 사진이 뜬다. */
-      (img ? '<img class="sayimg nt-zoom" src="' + esc(img) + '" alt="선생님 첨삭 사진" loading="lazy"' +
-             ' data-act="ntZoom" data-src="' + esc(img) + '">' : '') +
+      ntAttachHtml(list, rid) +
       (when ? '<div class="at">' + esc(when.slice(0, 16)) + '</div>' : '') +
       '</div>';
   }
@@ -3695,6 +3708,164 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
   function ntGroupComment(g) {
     var hit = (g || []).filter(function (x) { return String(x.comment || '').trim(); })[0];
     return hit || null;
+  }
+
+  /* ── 📎 첨삭지 파일 (v34b) ───────────────────────────────────────── */
+  /** 첨삭지 데이터 캐시 키 (내 노트 화면에서만 채운다) */
+  function ntFileKey(id, idx) { return String(id) + '#' + String(idx); }
+
+  /** 첨삭지 한 개를 서버에서 받아 캐시에 담는다 (학생은 자기 기록만 받을 수 있음) */
+  function ntLoadFile(id, idx) {
+    var k = ntFileKey(id, idx);
+    S.noteFiles = S.noteFiles || {};
+    S.noteFilesBusy = S.noteFilesBusy || {};
+    if (S.noteFilesBusy[k] || S.noteFiles[k]) return;
+    S.noteFilesBusy[k] = true;
+    call('apiNoteFile', [S.token, '', id, idx]).then(function (res) {
+      S.noteFilesBusy[k] = false;
+      if (!res || !res.ok) { S.noteFiles[k] = ''; return; }   // 실패는 조용히 (다음에 다시 시도)
+      S.noteFiles[k] = 'data:' + (res.mime || 'application/octet-stream') + ';base64,' + res.dataB64;
+      if (S.tab === 'note') render();
+    }).catch(function () { S.noteFilesBusy[k] = false; });
+  }
+
+  /** 말풍선 안 첨부 영역 — 이미지는 썸네일(2열), PDF는 '열기' 버튼 */
+  function ntAttachHtml(files, rid) {
+    var list = files || [];
+    if (!list.length || !rid) return '';
+    var inner = list.map(function (f) {
+      var k = ntFileKey(rid, f.idx);
+      var mime = String(f.mime || '');
+      if (mime.indexOf('image/') === 0) {
+        var src = (S.noteFiles || {})[k];
+        if (src && src.indexOf('data:') === 0) {
+          return '<div class="thumb" data-act="ntZoomData" data-k="' + esc(k) + '">' +
+            '<img src="' + src + '" alt="선생님 첨삭 사진">' +
+            '<span class="badge">' + (f.idx + 1) + '/' + list.length + '</span></div>';
+        }
+        ntLoadFile(rid, f.idx);
+        return '<div class="thumb loading"><span>사진 불러오는 중…</span></div>';
+      }
+      return '<button class="pdfbtn" data-act="ntOpenFile" data-id="' + esc(rid) + '" data-idx="' + f.idx + '">' +
+        '<span>📎</span><span class="nm">' + esc(f.name || '첨삭지') + '</span><span class="sub">열기</span></button>';
+    }).join('');
+    return '<div class="nt-attach">' + inner + '</div>';
+  }
+
+  /** 원장님 화면 — 붙은 첨삭지 이름과 빼기 버튼 */
+  function ntAdminFilesHtml(files, rid) {
+    var list = files || [];
+    if (!list.length) return '';
+    return '<div class="nt-atile">' + list.map(function (f) {
+      return '<span class="fname">📎 ' + esc(f.name || '첨삭지') + '</span>' +
+        '<button class="fx" data-act="ntDetach" data-id="' + esc(rid) + '" data-idx="' + f.idx + '" aria-label="이 첨삭지 빼기">빼기</button>';
+    }).join('') + '</div>';
+  }
+
+  /** 앱 안 라이트박스 — 캐시에 있는 data URL 을 크게 */
+  function ntZoomData(k) {
+    var src = (S.noteFiles || {})[k];
+    if (!src || src.indexOf('data:') !== 0) return;
+    var d = document.getElementById('nt-lightbox');
+    if (!d) {
+      d = document.createElement('div');
+      d.id = 'nt-lightbox';
+      d.setAttribute('data-act', 'ntLightboxClose');
+      document.body.appendChild(d);
+    }
+    d.innerHTML = '<img src="' + src + '" alt="첨삭지">' +
+      '<div class="hint">화면을 누르면 닫혀요</div>';
+  }
+
+  function ntLightboxClose() {
+    var d = document.getElementById('nt-lightbox');
+    if (d && d.parentNode) d.parentNode.removeChild(d);
+  }
+
+  /** PDF 등 — noteFile 로 받아 새 탭/뷰어로 연다 (미리 받아 두지 않는다) */
+  function ntOpenFile(id, idx) {
+    var k = ntFileKey(id, idx);
+    function open(dataUrl) {
+      try {
+        var cut = String(dataUrl).indexOf(',');
+        var mime = (/^data:([^;]+)/.exec(String(dataUrl)) || [])[1] || 'application/octet-stream';
+        var bin = atob(String(dataUrl).slice(cut + 1));
+        var arr = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+        var url = (window.URL || window.webkitURL).createObjectURL(new Blob([arr], { type: mime }));
+        var w = window.open(url, '_blank');
+        if (!w) toast('새 탭이 막혀 있어요. 다시 눌러 주세요.');
+      } catch (e) { toast('파일을 열지 못했어요.'); }
+    }
+    var cached = (S.noteFiles || {})[k];
+    if (cached && cached.indexOf('data:') === 0) { open(cached); return; }
+    busy(true);
+    call('apiNoteFile', [S.token, '', id, idx]).then(function (res) {
+      busy(false);
+      if (!res || !res.ok) { toast((res && res.message) || '파일을 불러오지 못했어요.'); return; }
+      var dataUrl = 'data:' + (res.mime || 'application/octet-stream') + ';base64,' + res.dataB64;
+      S.noteFiles = S.noteFiles || {}; S.noteFiles[k] = dataUrl;
+      open(dataUrl);
+    }).catch(function () { busy(false); toast('파일을 불러오지 못했어요.'); });
+  }
+
+  /** 원장님 — 첨삭지 고르기/올리기 (사진은 가로 1400px·JPEG 0.8 로 줄여서, PDF 는 그대로) */
+  function ntAttachPick(id) {
+    if (!id) return;
+    S.noteAdmin.attachFor = id;
+    var f = document.getElementById('nt-cfile');
+    if (f) f.click();
+  }
+
+  function ntAttachFiles(files) {
+    var id = (S.noteAdmin || {}).attachFor;
+    var arr = [];
+    for (var k = 0; k < (files || []).length; k++) if (files[k]) arr.push(files[k]);
+    if (!id || !arr.length) return;
+    if (arr.length > 4) { toast('첨삭지는 한 번에 4개까지 붙일 수 있어요.'); arr = arr.slice(0, 4); }
+    busy(true);
+    var out = [], warn = [], i = 0;
+    function step() {
+      if (i >= arr.length) {
+        if (!out.length) { busy(false); toast(warn[0] || '올릴 파일이 없어요.'); return; }
+        postCall({ action: 'noteAttach', token: S.adminToken, pin: S.pin || '', id: id, files: JSON.stringify(out) })
+          .then(function (res) {
+            busy(false);
+            if (!res || !res.ok) { toast((res && res.message) || '첨삭지를 붙이지 못했어요.'); return; }
+            toast(res.message || '첨삭지를 붙였어요.');
+            loadNoteAdmin();
+          }).catch(function () { busy(false); toast('첨삭지를 붙이지 못했어요. 잠시 뒤 다시 눌러 주세요.'); });
+        return;
+      }
+      var f = arr[i];
+      var isPdf = /pdf$/i.test(String(f.type || '')) || /\.pdf$/i.test(String(f.name || ''));
+      if (isPdf) {
+        if (f.size > 2 * 1024 * 1024) { warn.push(f.name + ' 파일이 2MB를 넘어요.'); i++; step(); return; }
+        var fr = new FileReader();
+        fr.onload = function () { out.push({ name: f.name, mime: 'application/pdf', dataB64: String(fr.result) }); i++; step(); };
+        fr.onerror = function () { warn.push(f.name + ' 파일을 읽지 못했어요.'); i++; step(); };
+        fr.readAsDataURL(f);
+      } else {
+        imgCompress(f, { maxPx: 1400, q: 0.8, targetKB: 400 }).then(function (r) {
+          out.push({ name: String(f.name || '첨삭지').replace(/\.[^.]+$/, '') + '.jpg', mime: 'image/jpeg', dataB64: r.dataUrl });
+          i++; step();
+        }).catch(function () { warn.push(f.name + ' 사진을 읽지 못했어요.'); i++; step(); });
+      }
+    }
+    step();
+  }
+
+  /** 원장님 — 붙은 첨삭지 목록에서 빼기 (드라이브 파일은 지우지 않음) */
+  function ntDetach(id, idx) {
+    if (!id) return;
+    if (!window.confirm('이 첨삭지를 학생 화면에서 뺄까요? (드라이브 파일은 그대로 남아요)')) return;
+    busy(true);
+    call('apiNoteDetach', [S.adminToken, S.pin || '', id, Number(idx)]).then(function (res) {
+      busy(false);
+      if (!res || !res.ok) { toast((res && res.message) || '빼지 못했어요.'); return; }
+      toast('첨삭지를 뺐어요.');
+      loadNoteAdmin();
+    }).catch(function () { busy(false); toast('빼지 못했어요.'); });
   }
 
   /** 묶음 안의 작은 사진들 (가로 스크롤) */
@@ -3768,7 +3939,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
             '<span class="when">' + esc(String(r.date || '').slice(5).replace('-', '/')) +
             (g.length === 1 && r.kb ? ' · ' + r.kb + 'KB' : '') + '</span></div>' +
             (r.memo ? '<div class="mm">' + esc(r.memo) + '</div>' : '') +
-            (cgc ? ntSayHtml(cgc.comment, cgc.commentAt, cgc.commentFileUrl) : '');
+            (cgc ? ntSayHtml(cgc.comment, cgc.commentAt, cgc.files, r.id) : '');
           return g.length > 1
             ? '<div class="ci-item nt-batch"><div class="bd">' + body + ntStrip(g) + '</div></div>'
             : '<div class="ci-item">' + ntThumb(r) + '<div class="bd">' + body + '</div></div>';
@@ -3961,12 +4132,14 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
         '<button data-act="ntDel" data-ids="' + esc(ids) + '">🗑 삭제' + (g.length > 1 ? ' (' + g.length + '장)' : '') + '</button>' +
         '<button class="cmt' + (cg ? ' on' : '') + '" data-act="ntComment" data-id="' + esc(r.id) + '">' +
           (cg ? '💬 한마디 고치기' : '💬 한마디') + '</button>';
+      btns += '<button data-act="ntAttachPick" data-id="' + esc(r.id) + '">📎 첨삭지 첨부</button>';
       var body = '<div class="l1"><span class="part">' + esc(r.name) + ' · ' + esc(r.title || '노트') + '</span>' + ntBadge(r.conv) +
         (g.length > 1 ? '<span class="nt-cnt">사진 ' + g.length + '장</span>' : '') +
         '<span class="when">' + esc(String(r.at || '').slice(5, 16)) + '</span></div>' +
         (r.memo ? '<div class="mm">' + esc(r.memo) + '</div>' : '') +
         (g.length > 1 ? ntStrip(g) : '') +
-        (cg ? ntSayHtml(cg.comment, cg.commentAt, cg.commentFileUrl) : '') +
+        (cg ? ntSayHtml(cg.comment, cg.commentAt, cg.files, r.id) : '') +
+        (cg && cg.files && cg.files.length ? ntAdminFilesHtml(cg.files, r.id) : '') +
         '<div class="nt-adminrow">' + btns + '</div>';
       return g.length > 1
         ? '<div class="ci-item nt-batch"><div class="bd">' + body + '</div></div>'
@@ -3990,6 +4163,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
         '<div class="formrow"><input id="in-nttitle" class="input" type="text" maxlength="120" placeholder="단원/제목 (예: 3단원 이차방정식)" style="flex:1" value="' + esc(S.noteAdmin.title || '') + '"></div>' +
         '<div class="formrow"><input id="in-ntmemo" class="input" type="text" maxlength="500" placeholder="쪽수 · 메모 (선택)" style="flex:1" value="' + esc(S.noteAdmin.memo || '') + '"></div>' +
         '<input type="file" id="nt-afile" accept="image/*" multiple style="display:none">' +
+        '<input type="file" id="nt-cfile" accept="image/*,application/pdf" multiple style="display:none">' +
         prev +
         '<div style="height:10px"></div>' +
         '<button class="btn sm" data-act="ntAAdd"' + (S.noteAdmin.busy ? ' disabled' : '') + '>' +
@@ -7531,6 +7705,11 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     else if (act === 'ntSetStatus') { ntSetStatus(t.getAttribute('data-id'), t.getAttribute('data-st') || ''); }
     else if (act === 'ntDel') { ntDelete(t.getAttribute('data-ids') || t.getAttribute('data-id')); }
     else if (act === 'ntComment') { ntComment(t.getAttribute('data-id')); }
+    else if (act === 'ntAttachPick') { ntAttachPick(t.getAttribute('data-id')); }
+    else if (act === 'ntDetach') { ntDetach(t.getAttribute('data-id'), t.getAttribute('data-idx')); }
+    else if (act === 'ntZoomData') { ntZoomData(t.getAttribute('data-k')); }
+    else if (act === 'ntLightboxClose') { ntLightboxClose(); }
+    else if (act === 'ntOpenFile') { ntOpenFile(t.getAttribute('data-id'), t.getAttribute('data-idx')); }
     else if (act === 'ntAPick') { ntAdminPick(); }
     else if (act === 'ntAAdd') { ntAdminAdd(); }
     else if (act === 'pickq') { toggleQ(Number(t.getAttribute('data-q'))); }
@@ -7672,6 +7851,9 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     } else if (ev.target && ev.target.id === 'nt-afile') {
       ntAdminOnFiles(ev.target.files);
       try { ev.target.value = ''; } catch (e5) {}
+    } else if (ev.target && ev.target.id === 'nt-cfile') {
+      ntAttachFiles(ev.target.files);
+      try { ev.target.value = ''; } catch (e6) {}
     } else if (ev.target && ev.target.id === 'nt-want') {
       S.note.want = !!ev.target.checked;
     } else if (ev.target && ev.target.id === 'sel-ntstudent') {
