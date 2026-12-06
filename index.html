@@ -1822,6 +1822,96 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
       '</div>';
   }
 
+
+  /* ───────── ⚠️ 지난 수업 인증 비어 있음 독려 배너 (v33d) ─────────
+     반 요일표로 '오늘을 뺀 가장 최근 수업일'을 구해, 그 뒤로 올린 인증이 없으면 배너를 띄운다.
+     서버(Apps Script)는 건드리지 않고 내가 이미 받아 둔 기록(S.ci.recent · S.note.recent)으로만 센다. */
+  var CA_TEAM_DAYS = {
+    '신예1등급': ['목', '토'], '수·토반': ['수', '토'], '민준이정강이': ['월', '금'],
+    '박연폭포': ['수', '금', '일'], '올데이프로젝트': ['화', '토'], '옥택연': ['월', '금'],
+    '화7·일3': ['화', '일'], '대박미인': ['월', '금'], '울트라맨': ['목', '일'],
+    '토일7시': ['토', '일'], '정조장': ['화', '목'], '화목3시반': ['화', '목'],
+    '월금3시반': ['월', '금'], '수3시3반': ['수', '일']
+  };
+  var CA_SINCE = '2026-12-03';        // 인증 기능이 처음 열린 날 (그 전 수업일은 낼 수가 없었다)
+  function caPad(n) { return (n < 10 ? '0' : '') + n; }
+  function caDate(back) {            // 기기 시간대와 무관하게 한국 날짜
+    var d = new Date(Date.now() + 9 * 3600000 - (back || 0) * 86400000);
+    return d.getUTCFullYear() + '-' + caPad(d.getUTCMonth() + 1) + '-' + caPad(d.getUTCDate());
+  }
+  function caDow(back) {
+    var d = new Date(Date.now() + 9 * 3600000 - (back || 0) * 86400000);
+    return '일월화수목금토'.charAt(d.getUTCDay());
+  }
+  function caTeamDays(team) {
+    var k = String(team || '').split('(')[0].split('（')[0].trim();
+    if (CA_TEAM_DAYS[k]) return CA_TEAM_DAYS[k];
+    for (var key in CA_TEAM_DAYS) {
+      if (CA_TEAM_DAYS.hasOwnProperty(key) && k.indexOf(key) === 0) return CA_TEAM_DAYS[key];
+    }
+    return [];
+  }
+  function caMd(ymd) {
+    var p = String(ymd || '').split('-');
+    return p.length === 3 ? (Number(p[1]) + '/' + Number(p[2])) : String(ymd || '');
+  }
+  function caHasSince(list, target) {
+    var hit = false;
+    (list || []).forEach(function (r) { if (r && r.date && String(r.date).slice(0, 10) >= target) hit = true; });
+    return hit;
+  }
+  function caReachesBack(list, target) {
+    if (!(list || []).length) return true;
+    var oldest = '';
+    (list || []).forEach(function (r) {
+      var d = String((r && r.date) || '').slice(0, 10);
+      if (d && (!oldest || d < oldest)) oldest = d;
+    });
+    return !oldest || oldest <= target;
+  }
+  /** 주의면 {date, md}, 아니면 null */
+  function cautionInfo() {
+    var st = S.student || {};
+    var days = caTeamDays(st.team);
+    if (!days.length) return null;                              // 요일표에 없는 반
+    var target = '';
+    for (var i = 1; i <= 30; i++) {
+      if (days.indexOf(caDow(i)) >= 0) { target = caDate(i); break; }
+    }
+    if (!target || target < CA_SINCE) return null;               // 인증 기능 이전 수업일
+    var ci = (S.ci && S.ci.recent) || [];
+    var nt = (S.note && S.note.recent) || [];
+    var today = caDate(0);
+    if ((S.ci && S.ci.todayCount > 0) || (S.note && S.note.todayCount > 0)) return null;  // 오늘 올렸으면 끝
+    if (!(S.ci && S.ci.ready) && !(S.note && S.note.ready) && !ci.length && !nt.length) return null;  // 서버 응답 전
+    if (caHasSince(ci, target) || caHasSince(nt, target)) return null;   // 그 수업일 이후 제출이 있음
+    if (!caReachesBack(ci, target) || !caReachesBack(nt, target)) return null;  // 목록이 짧아 확인 못 함
+    return { date: target, md: caMd(target), today: today };
+  }
+  /** 마지막으로 그린 배너의 키(불필요한 다시 그리기를 막는다) */
+  function caKeyNow() { var c = cautionInfo(); return c ? c.date : ''; }
+  function cautionBannerHtml() {
+    var c = cautionInfo();
+    S._caKey = c ? c.date : '';
+    if (!c) return '';
+    return '<div class="card pad" style="margin:0 0 12px;border:1.5px solid var(--gold);background:var(--gold-l)">' +
+      '<div style="display:flex;gap:10px;align-items:flex-start">' +
+        '<span style="font-size:22px;line-height:1.05">⚠️</span>' +
+        '<div style="flex:1;min-width:0">' +
+          '<div style="font-weight:900;font-size:14.5px;color:var(--ink);letter-spacing:-.01em">지난 수업(' + esc(c.md) + ') 인증이 비어 있어요</div>' +
+          '<div style="font-size:12.5px;color:var(--muted);margin-top:5px;line-height:1.55">' +
+            '오늘 <b style="color:var(--ink)">매일 인증</b>이나 <b style="color:var(--ink)">노트 인증</b>을 올리면 채워져요. ' +
+            '올리면 이 안내는 사라져요.' +
+          '</div>' +
+          '<div style="display:flex;gap:6px;margin-top:10px">' +
+            '<button class="btn gold sm" data-act="tab" data-tab="daily" style="flex:1;justify-content:center">📸 매일 인증</button>' +
+            '<button class="btn line sm" data-act="tab" data-tab="note" style="flex:1;justify-content:center">📒 노트 인증</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  }
+
   function screenMain() {
     var st = S.student || { name: '', grade: '', team: '' };
     var opts = S.exams.map(function (e) {
@@ -1872,6 +1962,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     '<div class="body' + (kOpen ? ' kopen' : '') + '">' +
       lvCardHtml() +
       '<div class="quickbar"><button class="tiny" data-act="pwOpen">🔑 비번 변경</button></div>' +
+      cautionBannerHtml() +
       hwCardHtml() +
       (S.exams.length
         ? '<div class="examrow"><div class="sel"><select id="sel-exam">' + opts + '</select><span class="caret">▼</span></div></div>' +
@@ -3318,8 +3409,10 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
       S.ci.todayCount = res.todayCount || 0;
       S.ci.total = res.total || 0;
       S.ci.totalDays = res.days || 0;
+      S.ci.ready = true;                  // v33d — 내 기록을 받았다(배너 판정 가능)
       xpSync();
       if (S.tab === 'daily') render();
+      else if (S._caKey !== caKeyNow()) render();   // v33d — 배너가 바뀌면 조용히 다시 그린다
     }).catch(function () {});
   }
 
@@ -3519,8 +3612,10 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
       S.note.todaySubmissions = res.todaySubmissions || 0;
       S.note.totalSubmissions = res.totalSubmissions || 0;
       S.noteCfg = { convert: !!res.convert };
+      S.note.ready = true;                // v33d
       xpSync();
       if (S.tab === 'note') render();
+      else if (S._caKey !== caKeyNow()) render();   // v33d
     }).catch(function () {});
   }
 
@@ -4659,7 +4754,10 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
       revealAns: S.revealAns || {}, revealNote: S.revealNote || {},
       hw: (S.hw || {}).list || null, hwTeam: (S.hw || {}).team || '',
       ci: { recent: ci.recent || [], streak: ci.streak || 0, best: ci.best || 0,
-            todayCount: ci.todayCount || 0, total: ci.total || 0, totalDays: ci.totalDays || 0 },
+            todayCount: ci.todayCount || 0, total: ci.total || 0, totalDays: ci.totalDays || 0,
+            ready: !!ci.ready },
+      note: { recent: ((S.note || {}).recent || []).slice(0, 12),
+              todayCount: (S.note || {}).todayCount || 0, ready: !!(S.note || {}).ready },
       tab: S.tab
     };
     try { window.localStorage.setItem(SNAP_KEY, JSON.stringify(snap)); } catch (e) {}
@@ -4689,6 +4787,12 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     var ci = snap.ci || {};
     S.ci.recent = ci.recent || []; S.ci.streak = ci.streak || 0; S.ci.best = ci.best || 0;
     S.ci.todayCount = ci.todayCount || 0; S.ci.total = ci.total || 0; S.ci.totalDays = ci.totalDays || 0;
+    S.ci.ready = !!ci.ready;
+    if (snap.note) {                                  // v33d — 노트 인증도 저장본에서 복원
+      S.note.recent = snap.note.recent || [];
+      S.note.todayCount = snap.note.todayCount || 0;
+      S.note.ready = !!snap.note.ready;
+    }
     var t = snap.tab || 'grid';
     if (t === 'check' || t === 'auto' || t === 'grid') S.tab = t;
     else S.tab = S.exam && S.exam.mode === '자동채점' ? 'auto' : 'grid';
