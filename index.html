@@ -1590,6 +1590,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     apiNoteAttach:{ action: 'noteAttach',   params: ['token', 'pin', 'id', 'files'] },
     apiNoteDetach:{ action: 'noteDetach',   params: ['token', 'pin', 'id', 'idx'] },
     apiNoteFile:{ action: 'noteFile',       params: ['token', 'pin', 'id', 'idx'] },
+    apiSaveXp:   { action: 'saveXp',        params: ['token', 'total', 'lv', 'base', 'game', 'bonus'] },
     apiTeamHomeworks:{ action: 'teamHomeworks', params: ['token', 'pin', 'team'] },
     apiSaveTeamHomework:{ action: 'saveTeamHomework',
       params: ['token', 'pin', 'id', 'team', 'assignedDate', 'content', 'dueDate', 'status', 'note'] },
@@ -6430,7 +6431,45 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     if (!XPS.scan) XPS.scan = {};
     return XPS;
   }
-  function xpSave() { lsSet(xpKey(), xpState()); }
+  function xpSave() {
+    lsSet(xpKey(), xpState());
+    if (typeof xpPushSoon === 'function') xpPushSoon();   // v35d — 서버에 조용히 XP 동기화(1.5초 디바운스)
+  }
+
+  /* ── 🏅 서버 XP 동기화 (2026-12-06 v35d) ─────────────────────────────
+     XP 는 원래 이 폰(localStorage)에만 쌓여서 원장님이 볼 수 없었습니다.
+     로그인 · XP 변동 · 게임 클리어 뒤 1.5초 가만히 기다렸다가 saveXp 로 한 번 보냅니다.
+     · 체험 계정(0000 · demo 토큰)은 보내지 않습니다(서버에도 쓰지 않음).
+     · 실패해도 화면·토스트에 아무 것도 띄우지 않고, 값이 바뀌면 다음에 다시 시도합니다. */
+  var XP_PUSH_T = null, XP_PUSH_KEY = '';
+  /** 총XP 를 기본(시험·매일·노트) / 게임 / 연속보너스 로 나눈 값 */
+  function xpParts() {
+    var ev = xpState().ev, base = 0, game = 0, bonus = 0;
+    for (var k in ev) if (ev.hasOwnProperty(k)) {
+      var v = ev[k] || 0;
+      if (k.indexOf('dailybonus:') === 0) bonus += v;
+      else if (k.indexOf('g:') === 0 || k.indexOf('tr:') === 0) game += v;
+      else base += v;
+    }
+    return { total: base + game + bonus, base: base, game: game, bonus: bonus };
+  }
+  function xpPush() {
+    if (!S.token || isDemoToken(S.token)) return;
+    var p = xpParts(), L = lvOf(p.total);
+    var key = [p.total, p.base, p.game, p.bonus].join('/');
+    if (key === XP_PUSH_KEY) return;            // 이미 보낸 값 그대로면 건너뜀
+    XP_PUSH_KEY = key;
+    try {
+      call('apiSaveXp', [S.token, p.total, L.lv, p.base, p.game, p.bonus]).then(function (res) {
+        if (!res || !res.ok) XP_PUSH_KEY = '';  // 실패 → 다음 기회에 다시
+      }).catch(function () { XP_PUSH_KEY = ''; });
+    } catch (e) { XP_PUSH_KEY = ''; }
+  }
+  function xpPushSoon() {
+    if (!S.token || isDemoToken(S.token)) return;
+    if (XP_PUSH_T) clearTimeout(XP_PUSH_T);
+    XP_PUSH_T = setTimeout(function () { XP_PUSH_T = null; xpPush(); }, 1500);
+  }
   function xpTotal() {
     var s = 0, ev = xpState().ev;
     for (var k in ev) if (ev.hasOwnProperty(k)) s += (ev[k] || 0);
@@ -6497,6 +6536,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     xpBulk('note:', Math.min(S.note.totalSubmissions || S.note.total || 0, 200), XP_RULE.note);
     xpDailyBonus();
     xpScanExams();
+    xpPushSoon();          // v35d — 서버(원장님 대시보드)로 XP 보내기
     var L = lvOf(xpTotal());
     if (!quiet && L.idx > beforeLv) S.v22up = L;
     if (!quiet) render();
