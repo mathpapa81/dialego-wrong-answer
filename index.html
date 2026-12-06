@@ -906,6 +906,8 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
   /* v35g — 상자를 밀 때만 느껴지는 묵직한 저항감 */
   .soko .p{transform-origin:50% 85%;will-change:transform}
   .soko .p.sk-push{animation:skPush .2s cubic-bezier(.3,.85,.35,1.25) both}
+  /* v35h — 상자를 미는 순간의 개념맨 '미는 포즈'(art/cm_push.png): 발을 축으로 좌우 반전·살짝 기울기 */
+  .soko .p img.sk-pushimg{transform-origin:50% 100%;will-change:transform}
   @keyframes skPush{
     0%{transform:translate(var(--skpx,0px),var(--skpy,0px)) scale(1.1,.9)}
     55%{transform:translate(calc(var(--skpx,0px) * -.3),calc(var(--skpy,0px) * -.3)) scale(.98,1.02)}
@@ -7499,6 +7501,9 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
      · Web Audio 로 효과음(밀기·목표 안착·클리어) — 오디오 파일 없음. 🔊 토글.
      · 스테이지마다 다른 공부 명언 카드. */
   var SOKO_HERO = 'art/cm_hero.png';
+  var SOKO_PUSH = 'art/cm_push.png';        /* v35h — 상자를 미는 순간의 포즈 */
+  var SOKO_PUSH_T = null;                   /* 미는 포즈 유지 타이머(연타 대비) */
+  try { var _skPre = new Image(); _skPre.src = SOKO_PUSH; } catch (e) {}
   var SOKO_SND_KEY = 'dil_soko_snd_v1';
   var SOKO_AUD = { ctx: null, noise: null };
 
@@ -7651,7 +7656,25 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     if (on) { sokoResume(); sokoSndDrop(); }
     render();
   }
-  /* 밀기 모션 — 상자는 '이전 칸'에서 밀려 들어오고, 캐릭터는 눌렸다 복원된다 */
+  /* 밀기 모션 — 상자는 '이전 칸'에서 밀려 들어오고, 캐릭터는 눌렸다 복원된다.
+     v35h: 미는 동안은 개념맨이 두 손으로 미는 포즈(SOKO_PUSH)로 바뀝니다. */
+  function sokoPushPose(img, dir) {
+    if (!img) return;
+    if (SOKO_PUSH_T) { clearTimeout(SOKO_PUSH_T); SOKO_PUSH_T = null; }
+    img.src = SOKO_PUSH;
+    img.classList.add('sk-pushimg');
+    img.style.transform = dir === 'left' ? 'scaleX(-1)'
+                        : dir === 'up' ? 'rotate(-6deg)'
+                        : dir === 'down' ? 'rotate(6deg)' : 'none';
+    SOKO_PUSH_T = setTimeout(function () {
+      SOKO_PUSH_T = null;
+      try {
+        img.src = SOKO_HERO;
+        img.classList.remove('sk-pushimg');
+        img.style.transform = '';
+      } catch (e) {}
+    }, 360);
+  }
   function sokoAnimatePush(dir, bx, by, W) {
     try {
       var board = document.getElementById('sk-board'); if (!board) return;
@@ -7665,6 +7688,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
         pEl.classList.remove('sk-push');
         void pEl.offsetWidth;
         pEl.classList.add('sk-push');
+        sokoPushPose(pEl.querySelector('img'), dir);   /* v35h — 미는 포즈로 교체 */
       }
       var bEl = board.children[by * W + bx];
       if (bEl && bEl.className.indexOf('b') >= 0) {
