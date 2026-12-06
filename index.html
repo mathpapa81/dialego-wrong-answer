@@ -190,6 +190,24 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
   .modal .mh{font-size:16.5px;font-weight:900;margin:0 0 4px;letter-spacing:-.2px}
   .modal .msub{font-size:12px;color:var(--muted);margin-bottom:14px;line-height:1.5}
   .modal .input{font-size:16px;letter-spacing:.04em}
+  /* ── 🏅 XP·선물 규칙 시트 (2026-12-06) ── */
+  .xps{font-size:12.5px;color:#4A4638}
+  .xps .sec{font-size:12px;font-weight:900;color:var(--navy2);margin:16px 0 7px;letter-spacing:-.2px}
+  .xps .tbl{width:100%;border-collapse:collapse;font-size:11.8px}
+  .xps .tbl th{background:#F7F4EC;color:var(--navy2);font-size:10.5px;font-weight:800;padding:6px 3px}
+  .xps .tbl td{border-top:1px solid var(--line);padding:7px 3px;text-align:center;font-weight:700;color:#5E594D}
+  .xps .tbl td.em{font-size:14px;line-height:1.1}
+  .xps .tbl td.nm{text-align:left;font-weight:800;color:var(--navy)}
+  .xps .tbl td.g{color:var(--gold-d);font-weight:900;white-space:nowrap}
+  .xps .tbl tr.on td{background:#FDF9EE}
+  .xps .now{border:1.5px solid var(--gold);border-radius:14px;background:#FBF7EA;padding:12px 13px}
+  .xps .now .l1{font-size:13px;font-weight:900;color:var(--navy);display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+  .xps .now .l2{font-size:11.5px;font-weight:800;color:var(--muted);margin-top:7px}
+  .xps .now .l2 b{color:var(--gold-d)}
+  .xps .xpbar{height:9px;border-radius:99px;background:#EDE7D6;overflow:hidden;margin:9px 0 0}
+  .xps .xpbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--gold),var(--gold-d))}
+  .xps .tip{font-size:11px;font-weight:700;color:var(--muted);line-height:1.65;margin-top:8px}
+  .xps .tip b{color:var(--navy2)}
   .mrow{display:flex;gap:8px;margin-top:8px}
   .mrow .btn{padding:13px 10px;font-size:15px}
   .pwtbl td.nm{text-align:left;padding-left:15px}
@@ -318,13 +336,24 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     background:linear-gradient(150deg,#0F1B33,#22385F);color:#fff;border:1px solid rgba(217,179,102,.45);
     box-shadow:0 8px 20px rgba(15,27,51,.22);
   }
-  .ci-hero .fire{display:flex;align-items:baseline;gap:2px;flex:0 0 auto;color:var(--gold-l)}
-  .ci-hero .fire .e{font-size:20px;margin-right:2px}
+  .ci-hero .fire{display:flex;align-items:baseline;gap:2px;flex:0 0 auto;color:var(--gold-l);min-width:0}
+  .ci-hero .fire .e{font-size:20px;margin-right:2px;display:inline-block}
   .ci-hero .fire b{font-size:27px;line-height:1;font-weight:900;letter-spacing:-1px}
-  .ci-hero .fire span{font-size:11.5px;font-weight:800;color:var(--topsub);margin-left:3px}
+  .ci-hero .fire span{font-size:11.5px;font-weight:800;color:var(--topsub);margin-left:0;white-space:nowrap}
+  /* ── 연속 단계 표시 (2026-12-06): 하트→불→활활→용광로→전설 ── */
+  .ci-hero .fire .lb{font-size:12.5px;font-weight:900;color:var(--topsub);letter-spacing:-.2px;white-space:nowrap}
+  .ci-hero .fire.st0 .e{font-size:17px}
+  .ci-hero .fire.st3 .e{font-size:15px;letter-spacing:-3px}
+  .ci-hero .fire.st5 .e{font-size:12.5px;letter-spacing:-3px}
+  .ci-hero .fire.st30 .e{font-size:15px;letter-spacing:-3px}
+  .ci-hero .fire.st7 .e,.ci-hero .fire.st14 .e,.ci-hero .fire.st30 .e{filter:drop-shadow(0 0 5px rgba(217,179,102,.55))}
+  .ci-hero .fire.st3 .e,.ci-hero .fire.st5 .e,.ci-hero .fire.st7 .e,.ci-hero .fire.st14 .e,.ci-hero .fire.st30 .e{animation:ciGlow 2.8s ease-in-out infinite}
+  @keyframes ciGlow{0%,100%{transform:scale(1);opacity:.92}50%{transform:scale(1.08);opacity:1}}
+  @media (prefers-reduced-motion: reduce){.ci-hero .fire .e{animation:none!important}}
   .ci-hero .hr{flex:1;min-width:0}
   .ci-hero .hd{font-size:14px;font-weight:900;letter-spacing:-.2px}
-  .ci-hero .hs{font-size:11.5px;color:var(--topsub);margin-top:3px;line-height:1.45}
+  .ci-hero .hs{font-size:11.5px;color:var(--topsub);margin-top:3px;line-height:1.45;word-break:keep-all}
+  .ci-hero .hd{word-break:keep-all}
   .ci-label{font-size:12.5px;font-weight:800;color:var(--navy2);margin:0 0 7px}
   .ci-chips{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:15px}
   .ci-chip{
@@ -1621,12 +1650,12 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     reveal: false, revealAns: {}, revealNote: {},
     key: null,
     last4: '', name: '', candidates: null, loginMsg: '', loginMsgType: 'bad', forceDemo: false,
-    pwOpen: false, pwMsg: '', v22up: null, pwaGuide: false,
+    pwOpen: false, pwMsg: '', v22up: null, pwaGuide: false, xpOpen: false,
     adminToken: null, adminExams: [], adminExamId: '', admin: null, adminStudents: [], pin: '', busy: false,
     ovCache: {}, scoresAll: null, stuAll: null,          /* v33e */
     rec: { studentId: '', data: null, loading: false, err: '' },
     ci: { part: '교재 풀이', minutes: 30, memo: '', photo: '', kb: 0, dim: '', busy: false,
-          recent: [], streak: 0, best: 0, todayCount: 0, total: 0, totalDays: 0 },
+          recent: [], streak: 0, best: 0, todayCount: 0, total: 0, totalDays: 0, today: '' },
     note: { title: '', memo: '', photos: [], want: false, busy: false, job: '',
             recent: [], todayCount: 0, total: 0, todaySubmissions: 0, totalSubmissions: 0 },
     noteCfg: { convert: false },
@@ -2070,6 +2099,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     '<div class="body' + (kOpen ? ' kopen' : '') + '">' +
       lvCardHtml() +
       '<div class="quickbar">' +
+        '<button class="tiny" data-act="xpOpen">🏅 XP·선물</button>' +
         '<button class="tiny" data-act="pwOpen">🔑 비번 변경</button>' +
         (pwaStandalone() ? '' : '<button class="tiny" data-act="installApp">📲 홈 화면에 추가</button>') +
       '</div>' +
@@ -3451,6 +3481,34 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     return imgCompress(file, { maxPx: 1500, q: 0.80, targetKB: 250 });
   }
 
+  /* 연속 일수 단계 — 위에서부터 큰 값. 표에 없는 값은 가까운 아래 단계를 쓴다. */
+  var CI_STREAK_STEPS = [
+    { min: 30, range: '30일 이상', icon: '👑🔥', word: '전설', cls: 'st30' },
+    { min: 14, range: '14~29일', icon: '☄️', word: '', cls: 'st14' },
+    { min: 7, range: '7~13일', icon: '🌋', word: '용광로', cls: 'st7' },
+    { min: 5, range: '5~6일', icon: '🔥🔥🔥', word: '활활', cls: 'st5' },
+    { min: 3, range: '3~4일', icon: '🔥🔥', word: '타오름', cls: 'st3' },
+    { min: 2, range: '2일', icon: '🔥', word: '', cls: 'st2' },
+    { min: 1, range: '1일', icon: '❤️', word: '', cls: 'st1' },
+    { min: 0, range: '0일', icon: '🤍', word: '오늘 아직', cls: 'st0' }
+  ];
+  function ciStreakStage(n) {
+    n = Number(n) || 0;
+    for (var i = 0; i < CI_STREAK_STEPS.length; i++) if (n >= CI_STREAK_STEPS[i].min) return CI_STREAK_STEPS[i];
+    return CI_STREAK_STEPS[CI_STREAK_STEPS.length - 1];
+  }
+  /** 화면에 보이는 연속 일수 — 오늘 인증 전이면 0(🤍 오늘 아직)으로 본다.
+      서버 streak 은 '오늘 안 했으면 어제까지' 값을 주므로 그대로 쓰면 오늘 안 한 학생도 연속처럼 보인다. */
+  function ciStreakShown(c) {
+    return (Number(c.todayCount) > 0) ? (Number(c.streak) || 0) : 0;
+  }
+  function ciStreakHtml(c) {
+    var n = ciStreakShown(c), st = ciStreakStage(n);
+    if (n < 1) return '<div class="fire ' + st.cls + '"><span class="e">' + st.icon + '</span><span class="lb">' + st.word + '</span></div>';
+    return '<div class="fire ' + st.cls + '"><span class="e">' + st.icon + '</span><b>' + n + '</b>' +
+      '<span>일 연속' + (st.word ? ' · ' + st.word : '') + '</span></div>';
+  }
+
   function paneDaily() {
     var c = S.ci, done = (c.todayCount || 0) > 0;
     var parts = CI_PARTS.map(function (p) {
@@ -3481,9 +3539,9 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
       : '<div class="ci-empty">아직 인증 기록이 없어요.<br>오늘 공부한 사진 한 장으로 시작해 보세요. 🔥</div>';
     return '' +
       '<div class="ci-hero">' +
-        '<div class="fire"><span class="e">🔥</span><b>' + (c.streak || 0) + '</b><span>일 연속</span></div>' +
+        ciStreakHtml(c) +
         '<div class="hr"><div class="hd">' + (done ? '오늘 인증 완료!' : '오늘 아직 인증 전이에요') + '</div>' +
-          '<div class="hs">' + (done ? '오늘 ' + c.todayCount + '번 · ' : '') +
+          '<div class="hs">' + (done ? '오늘 ' + c.todayCount + '번 · ' : (c.streak ? '어제까지 ' + c.streak + '일 연속 · ' : '')) +
           '지금까지 ' + (c.totalDays || 0) + '일 인증' + (c.best ? ' · 최고 ' + c.best + '일' : '') + '</div></div>' +
       '</div>' +
       '<div class="card pad" style="margin-bottom:16px">' +
@@ -3521,6 +3579,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
       S.ci.todayCount = res.todayCount || 0;
       S.ci.total = res.total || 0;
       S.ci.totalDays = res.days || 0;
+      S.ci.today = res.today || '';       // v33g — 서버 기준 오늘 날짜(연속 보너스 XP 의 하루 키)
       S.ci.ready = true;                  // v33d — 내 기록을 받았다(배너 판정 가능)
       xpSync();
       if (S.tab === 'daily') render();
@@ -4046,6 +4105,79 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
         '</div>' +
       '</div>';
   }
+
+  /* ── 🏅 XP·선물 규칙 시트 (2026-12-06) — 학생 화면 퀵바에서 연다 ── */
+  function xpSheet() {
+    var xp = xpTotal(), L = lvOf(xp);
+    var stage = ciStreakStage(ciStreakShown(S.ci || {}));
+    var streakRows = CI_STREAK_STEPS.slice().reverse().map(function (s) {
+      var lab = s.min ? (s.min + '일 연속' + (s.word ? ' · ' + s.word : '')) : s.word;
+      return '<tr' + (s.min === stage.min ? ' class="on"' : '') + '><td>' + s.range + '</td>' +
+        '<td class="em">' + s.icon + '</td><td class="nm">' + lab + '</td></tr>';
+    }).join('');
+    var bonusRows = [2, 3, 4].map(function (n) {
+      return '<tr><td>' + n + '일</td><td class="g">+' + DAILY_BONUS[n] + ' XP</td></tr>';
+    }).join('') + '<tr><td>5일 이상</td><td class="g">+' + DAILY_BONUS_MAX + ' XP</td></tr>';
+    var xpRows = [
+      ['매일 인증 1번', '+' + XP_RULE.daily + ' XP'],
+      ['연속 보너스 (2일부터)', '+' + DAILY_BONUS[2] + '~' + DAILY_BONUS_MAX + ' XP'],
+      ['노트 인증 1번', '+' + XP_RULE.note + ' XP'],
+      ['오답 2차 해결 1문항', '+' + XP_RULE.solve + ' XP'],
+      ['시험 1차 응시', '+' + XP_RULE.exam + ' XP'],
+      ['시험 만점', '+' + XP_RULE.perfect + ' XP'],
+      ['게임 스테이지 (난이도 ×0.8~1.5)', '+' + XP_RULE.stage + ' XP'],
+      ['게임 끝판왕', '+' + XP_RULE.boss + ' XP']
+    ].map(function (r) {
+      return '<tr><td class="nm">' + r[0] + '</td><td class="g">' + r[1] + '</td></tr>';
+    }).join('');
+    var giftRows = GIFT_TABLE.map(function (g, i) {
+      var got = xp >= g.xp;
+      return '<tr' + (got ? ' class="on"' : '') + '><td>' + g.xp + ' XP</td>' +
+        '<td class="nm">' + esc(giftNameOf(g, i)) +
+        (g.name ? '' : ' <span style="color:#A9A498;font-weight:700">(이름 미정)</span>') + '</td>' +
+        '<td class="g">' + (got ? '✓ 도달' : '') + '</td></tr>';
+    }).join('');
+    var nextLine = L.max
+      ? '만렙 달성! <b>전설의 개념맨</b>'
+      : '다음 <b>Lv.' + (L.lv + 1) + ' ' + esc(LV_T[L.idx + 1].name) + '</b>까지 <b>' + L.need + ' XP</b>';
+    return '' +
+      '<div class="modalwrap" data-act="xpClose">' +
+        '<div class="modal xps">' +
+          '<div class="mh">🏅 XP · 선물 규칙</div>' +
+          '<div class="msub">어떻게 XP가 쌓이고, 몇 XP에서 선물이 나오는지 모아 두었어요.</div>' +
+          '<div class="now">' +
+            '<div class="l1"><span>지금 <b>' + xp + ' XP</b></span>' +
+              '<span>' + (L.max ? 'MAX 전설의 개념맨' : 'Lv.' + L.lv + ' ' + esc(L.name)) + '</span></div>' +
+            '<div class="xpbar"><i style="width:' + (L.max ? 100 : L.pct) + '%"></i></div>' +
+            '<div class="l2">' + nextLine + '</div>' +
+          '</div>' +
+          '<div class="sec">1. 매일 인증 연속 표시</div>' +
+          '<table class="tbl">' +
+            '<tr><th>연속</th><th>표시</th><th>화면에 이렇게 보여요</th></tr>' + streakRows +
+          '</table>' +
+          '<div class="tip">3일부터는 불이 <b>아주 옅게 맥박</b>쳐요. 오늘 인증 전이면 🤍 <b>오늘 아직</b>으로 보여요.</div>' +
+          '<div class="sec">2. 연속 보너스 XP (인증한 날 하루 한 번)</div>' +
+          '<table class="tbl">' +
+            '<tr><th>연속</th><th>한 번 더</th></tr>' + bonusRows +
+          '</table>' +
+          '<div class="tip">연속이 끊기면 다음 인증은 <b>1일차</b>라서 보너스가 없어요.</div>' +
+          '<div class="sec">3. XP 적립</div>' +
+          '<table class="tbl">' +
+            '<tr><th>무엇을 하면</th><th>XP</th></tr>' + xpRows +
+          '</table>' +
+          '<div class="sec">4. 선물 — 이 XP에 도달하면</div>' +
+          '<table class="tbl">' +
+            '<tr><th>XP</th><th>선물</th><th></th></tr>' + giftRows +
+          '</table>' +
+          '<div class="tip">선물 이름은 아직 <b>미정</b>이에요. 원장님이 정하면 이 표에 이름이 보여요.<br>' +
+            'XP는 <b>이 폰(브라우저)</b>에만 저장돼요. 폰을 바꾸거나 인터넷 기록을 지우면 XP가 처음부터 다시 쌓여요.</div>' +
+          '<button class="btn gold" data-act="xpClose" style="margin-top:14px">닫기</button>' +
+        '</div>' +
+      '</div>';
+  }
+
+  function openXpSheet() { S.xpOpen = true; render(); }
+  function closeXpSheet() { S.xpOpen = false; render(); }
 
   function screenAdminLogin() {
     return topbar({ title: '<div class="t">원장님 모드</div><div class="s">관리자 PIN 4자리</div>', action: '<button class="ghost" data-act="adminExit">학생 화면</button>' }) +
@@ -5012,6 +5144,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     else if (S.screen === 'admin') html = screenAdmin();
     else html = '<div class="body"><div class="empty">불러오는 중…</div></div>';
     if (S.pwOpen) html += pwModal();
+    if (S.xpOpen) html += xpSheet();
     if (S.v22up) html += lvUpHtml();
     if (GM.journey) html += journeyHtml();
     app.innerHTML = html;
@@ -5643,6 +5776,14 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
   var V22_BANNER = 'art/banner.jpeg';
   /* ═══════════════════════ v22: 개념맨 레벨 여정 + 🎮 수학 게임 ═══════════════════════ */
   var XP_RULE = { exam: 40, solve: 15, tryfail: 5, perfect: 80, daily: 20, note: 30, stage: 30, boss: 150 };
+  /* 매일 인증 연속 보너스 (2026-12-06) — 그날 인증했을 때 연속 일수에 따라 한 번만 들어간다 */
+  var DAILY_BONUS = { 2: 5, 3: 10, 4: 15 };
+  var DAILY_BONUS_MAX = 20;        // 5일 이상
+  function dailyBonusOf(streak) {
+    var n = Number(streak) || 0;
+    if (n >= 5) return DAILY_BONUS_MAX;
+    return DAILY_BONUS[n] || 0;
+  }
 
   var LV_T = [
     { lv: 1, name: '견습 전사', xp: 0, helper: 'alo', note: '모험을 시작했어요' },
@@ -5653,6 +5794,19 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     { lv: 6, name: '수리 마스터', xp: 2200, helper: 'monggeul', note: '막히는 곳도 척척' },
     { lv: 7, name: '전설의 개념맨', xp: 3200, helper: '', note: '만렙! 전설이 되었어요', max: true }
   ];
+
+  /* 🎁 선물 문턱 — 여기만 고치면 앱 화면·규칙판이 같이 바뀐다.
+     원장님이 선물 이름을 정하면 name 에 적어 주세요. (지금은 이름 미정 · 문턱 XP 는 LV_T 와 같다)
+     예: { xp: 150, name: '개념맨 스티커' } */
+  var GIFT_TABLE = [
+    { xp: 150, name: '' },
+    { xp: 400, name: '' },
+    { xp: 800, name: '' },
+    { xp: 1400, name: '' },
+    { xp: 2200, name: '' },
+    { xp: 3200, name: '' }
+  ];
+  function giftNameOf(g, i) { return g.name || ('선물 ' + (i + 1)); }
 
   var CHARS = [
     { id: 'seolha', name: '설하·디아', tag: '단서 연결', img: 'seolha' },
@@ -5744,6 +5898,18 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
       pct: next ? Math.max(0, Math.min(100, Math.round((xp - cur.xp) / (next.xp - cur.xp) * 100))) : 100
     };
   }
+  /** 연속 보너스 XP — 그날 인증했을 때만, 날짜 키로 하루 한 번만 들어간다.
+      S.ci.today 는 서버(apiStudyCheckins)가 알려 준 오늘 날짜다. 저장본(snap)만 복원된 순간엔
+      비어 있으므로, 어제 화면을 그대로 열어도 오늘 보너스가 잘못 들어가지 않는다. */
+  function xpDailyBonus() {
+    var c = S.ci || {};
+    var day = String(c.today || '');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return 0;
+    if (!(Number(c.todayCount) > 0)) return 0;
+    var bonus = dailyBonusOf(c.streak);
+    if (!bonus) return 0;
+    return xpRaise('dailybonus:' + day, bonus) ? bonus : 0;
+  }
   function xpBulk(prefix, upto, amt) {
     var st = xpState(), changed = false;
     for (var i = 1; i <= upto; i++) {
@@ -5773,6 +5939,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     if (id && S.perfect) xpRaise('ex:' + id + ':perfect', XP_RULE.perfect);
     xpBulk('daily:', Math.min(S.ci.total || 0, 400), XP_RULE.daily);
     xpBulk('note:', Math.min(S.note.totalSubmissions || S.note.total || 0, 200), XP_RULE.note);
+    xpDailyBonus();
     xpScanExams();
     var L = lvOf(xpTotal());
     if (!quiet && L.idx > beforeLv) S.v22up = L;
@@ -5908,7 +6075,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
       '<div style="font-size:11.5px;color:var(--muted);font-weight:800">' + charName() + ' · ' + xp + ' XP</div></div></div>' +
       rows +
       '<div style="font-size:10.5px;color:var(--muted);font-weight:700;line-height:1.6;margin-top:10px">' +
-      'XP: 시험 1차 응시 +' + XP_RULE.exam + ' · 2차 해결 +' + XP_RULE.solve + ' · 만점 +' + XP_RULE.perfect + ' · 매일 인증 +' + XP_RULE.daily + ' · 노트 인증 +' + XP_RULE.note + ' · 게임 스테이지 +' + XP_RULE.stage + '(난이도 보너스) · 끝판왕 +' + XP_RULE.boss + '</div>' +
+      'XP: 시험 1차 응시 +' + XP_RULE.exam + ' · 2차 해결 +' + XP_RULE.solve + ' · 만점 +' + XP_RULE.perfect + ' · 매일 인증 +' + XP_RULE.daily + ' · 연속 보너스 +' + DAILY_BONUS[2] + '~' + DAILY_BONUS_MAX + ' · 노트 인증 +' + XP_RULE.note + ' · 게임 스테이지 +' + XP_RULE.stage + '(난이도 보너스) · 끝판왕 +' + XP_RULE.boss + '</div>' +
       '<button class="btn line" data-gm="jclose" style="margin-top:12px">닫기</button>' +
     '</div></div>';
   }
@@ -7261,9 +7428,10 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
       S.student = null; S.token = null; S.records = []; S.exams = []; S.exam = null;
       S.selected = {}; S.tab = 'grid'; S.last4 = ''; S.name = ''; S.loginMsg = ''; S.candidates = null;
       S.pwOpen = false; S.pwMsg = '';
+      S.xpOpen = false;
       S.questions = []; S.answers = {}; S.essay = {}; S.activeQ = null; S.gradeResult = null; S.key = null;
       S.ci = { part: '교재 풀이', minutes: 30, memo: '', photo: '', kb: 0, dim: '', busy: false,
-               recent: [], streak: 0, best: 0, todayCount: 0, total: 0, totalDays: 0 };
+               recent: [], streak: 0, best: 0, todayCount: 0, total: 0, totalDays: 0, today: '' };
       S.note = { title: '', memo: '', photos: [], want: false, busy: false, job: '',
                  recent: [], todayCount: 0, total: 0, todaySubmissions: 0, totalSubmissions: 0 };
       window.__demoLogged = false;
@@ -7354,6 +7522,12 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
       sesDel(ADMIN_SESS);
       S.adminToken = null; S.admin = null; S.adminExams = []; S.adminExamId = ''; S.adminStudents = []; S.pin = '';
       if (!backToStudent()) toast('원장님 모드를 잠갔어요.');
+    }
+    else if (act === 'xpOpen') { openXpSheet(); }
+    else if (act === 'xpClose') {
+      var xpWrap = t.classList && t.classList.contains('modalwrap');
+      if (xpWrap && ev.target !== t) return;   // 시트 안쪽 클릭은 닫지 않는다
+      closeXpSheet();
     }
     else if (act === 'pwOpen') { openPwModal(); }
     else if (act === 'pwClose') {
