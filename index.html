@@ -464,6 +464,17 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
   }
   .qitem .acts button.gold{border-color:#E7C87E;background:#FDF5E3;color:#8A6A1E}
   .qitem .acts button.ok{border-color:#B7E0C7;background:var(--okbg);color:var(--ok)}
+  /* ── 📎 질문 첨삭지 (2026-12-06 v34q) ── */
+  .qitem .acts{flex-wrap:wrap}
+  .qitem .acts button{flex:1 1 30%}
+  .qitem .qatt{margin-top:10px}
+  .qitem .qatt .nt-attach{margin-top:6px}
+  .qitem .qatt-h{font-size:11.5px;font-weight:900;color:#1B7A4F}
+  .qitem .qattpick{display:flex;align-items:center;gap:8px;margin-top:9px;flex-wrap:wrap}
+  .qitem .qattpick button{border-radius:10px;padding:8px 11px;font-size:12px;font-weight:800;font-family:inherit;cursor:pointer;
+    border:1.5px solid #CBE3D5;background:#F2F8F3;color:#1B6B48}
+  .qitem .qattpick .busy{font-size:11.5px;font-weight:800;color:#8C8677}
+  .qitem .qattpick .cnt{font-size:11px;font-weight:800;color:#6E8C7C}
   .replyedit{margin-top:10px}
   .replyedit .row{display:flex;gap:8px;margin-top:8px}
   .replyedit .row button{flex:1;border-radius:11px;padding:10px 6px;font-size:13px;font-weight:800;font-family:inherit;cursor:pointer;border:1.5px solid var(--line);background:var(--white);color:var(--navy2)}
@@ -1565,6 +1576,9 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     apiMyQuestions:  { action: 'myQuestions',   params: ['token'] },
     apiAdminQuestions:{ action: 'adminQuestions', params: ['token', 'grade', 'student', 'status'] },
     apiReplyQuestion:{ action: 'replyQuestion', params: ['token', 'qid', 'reply', 'status'] },
+    apiQAttach:      { action: 'qAttach',     params: ['token', 'pin', 'qid', 'files'] },
+    apiQDetach:      { action: 'qDetach',     params: ['token', 'pin', 'qid', 'idx'] },
+    apiQFile:        { action: 'qFile',       params: ['token', 'pin', 'qid', 'idx'] },
     apiStudyCheckin: { action: 'studyCheckin',  params: ['token', 'part', 'minutes', 'memo', 'photo'] },
     apiStudyCheckins:{ action: 'studyCheckins', params: ['token', 'pin', 'days'] },
     apiNoteCheckin:{ action: 'noteCheckin',  params: ['token', 'title', 'page', 'memo', 'photo', 'want', 'student', 'pin', 'q'] },
@@ -1632,6 +1646,12 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
   /** 사진(Base64) 같이 보내는 POST — 주소 길이 제한이 없도록 본문으로 보낸다. */
   function postCall(payload) {
     var act = payload.action || 'studyCheckin';
+    // v34q — 질문 첨삭지는 파일(base64)을 본문으로만 올린다(주소 길이 제한 없음).
+    //        체험 계정·예비화면은 시트·드라이브에 쓰지 않으므로 붙이지 않는다.
+    if (act === 'qAttach') {
+      if (isDemo()) return Promise.resolve({ ok: false, code: 'demo', message: '체험 계정에서는 첨삭지를 붙일 수 없어요.' });
+      if (!IS_REMOTE) return Promise.reject(new Error('이 화면에서는 첨삭지를 붙일 수 없어요.'));
+    }
     if (isDemo()) {   // 체험 계정: 시트·드라이브에 사진을 올리지 않음
       if (act === 'noteCheckin') return mockCall('apiNoteCheckin', [payload.token, payload.title, payload.page, payload.memo, payload.photo]);
       return mockCall('apiStudyCheckin', [payload.token, payload.part, payload.minutes, payload.memo]);
@@ -1695,7 +1715,8 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     noteAdminSel: '',
     hw: { list: null, team: '', err: '', loading: false, open: false },
     hwAdmin: { list: null, err: '', team: '전체' },
-    questions: [], qAdmin: null, qGrade: '', qStudent: '', qPendingOnly: false, qReplyOpen: null
+    questions: [], qAdmin: null, qGrade: '', qStudent: '', qPendingOnly: false, qReplyOpen: null,
+    qFiles: {}, qFilesBusy: {}, qFilesErr: {}, qAttachFor: '', qAttaching: ''
   };
 
   var app = document.getElementById('app');
@@ -3342,6 +3363,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
           : (answered
               ? '<div class="reply"><div class="rh">선생님 확인</div><div class="rt">질문을 확인했어요. 자세한 설명이 필요하면 수업 때 함께 보면 좋아요.</div></div>'
               : '')) +
+        qAttachHtml(q.files, q.id) +
       '</div>';
   }
 
@@ -3919,6 +3941,212 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     call('apiNoteDetach', [S.adminToken, S.pin || '', id, Number(idx)]).then(function (res) {
       if (!res || !res.ok) { toast((res && res.message) || '빼지 못했어요.'); return; }
       ntApplyFiles(id, res.files);
+      toast('첨삭지를 뺐어요.');
+      render();
+    }).catch(function () { toast('빼지 못했어요. 화면은 그대로예요.'); });
+  }
+
+  /* ── 📎 질문 첨삭지 (v34q · 노트 첨삭지와 같은 방식) ───────────────── */
+  /** 첨삭지 데이터 캐시 키 — 질문 하나 안에서의 번호(idx)로 구분한다 */
+  function qFileKey(qid, idx) { return 'Q' + String(qid) + '#' + String(idx); }
+
+  /** 질문 첨삭지 목록(src) 을 갱신하고 지금 화면만 다시 그린다 (입력 중인 질문이 지워지지 않게) */
+  function qRerender() {
+    if (!S) return;
+    if (S.screen === 'admin') { render(); return; }
+    if (S.tab === 'qna') refreshQnaList();
+  }
+
+  /** 첨삭지 한 개를 **누를 때만** 서버에서 받는다 (질문을 남긴 학생 본인 · 원장님). 받은 파일은 세션 메모리에 둔다. */
+  function qLoadAttach(qid, idx) {
+    var k = qFileKey(qid, idx);
+    S.qFiles = S.qFiles || {};
+    S.qFilesBusy = S.qFilesBusy || {};
+    if (S.qFilesBusy[k] || (S.qFiles[k] && S.qFiles[k].indexOf('data:') === 0)) return;
+    S.qFilesBusy[k] = true;
+    S.qFilesErr = S.qFilesErr || {};
+    delete S.qFilesErr[k];
+    qRerender();                                                  // '불러오는 중…' 표시
+    call('apiQFile', [S.token || S.adminToken, S.pin || '', qid, idx]).then(function (res) {
+      S.qFilesBusy[k] = false;
+      if (!res || !res.ok) {
+        var msg = (res && res.message) || '첨삭지를 불러오지 못했어요.';
+        if (res && res.code === 'too_large') msg = '첨삭지가 너무 커서 열 수 없어요.';
+        else if (res && res.code === 'unauthorized') msg = '내 질문의 첨삭지만 볼 수 있어요.';
+        S.qFilesErr[k] = msg;
+        toast(msg);
+        qRerender();
+        return;
+      }
+      S.qFiles[k] = 'data:' + (res.mime || 'application/octet-stream') + ';base64,' + res.dataB64;
+      qRerender();
+    }).catch(function () {
+      S.qFilesBusy[k] = false;
+      S.qFilesErr[k] = '연결이 끊겼어요. 잠시 뒤 다시 눌러 주세요.';
+      toast(S.qFilesErr[k]);
+      qRerender();
+    });
+  }
+
+  /** 서버가 돌려준 최종 목록으로 그 질문의 files 만 갱신한다(다시 조회하지 않음) */
+  function qApplyFiles(qid, files) {
+    var list = files || [];
+    (S.questions || []).forEach(function (q) { if (q.id === qid) q.files = list.slice(); });
+    var d = S.qAdmin;
+    if (d && d.questions) d.questions.forEach(function (q) { if (q.id === qid) q.files = list.slice(); });
+    // 번호가 밀렸으니 그 질문의 받아 둔 내용은 버린다
+    var pre = 'Q' + String(qid) + '#';
+    Object.keys(S.qFiles || {}).forEach(function (k) { if (k.indexOf(pre) === 0) delete S.qFiles[k]; });
+  }
+
+  /** 학생 화면 — 선생님 첨삭지(눌러서 보기 → 썸네일 → 라이트박스, PDF는 열기) */
+  function qAttachHtml(files, qid) {
+    var list = files || [];
+    if (!list.length || !qid) return '';
+    var inner = list.map(function (f) {
+      var k = qFileKey(qid, f.idx);
+      var mime = String(f.mime || '');
+      if (mime.indexOf('image/') === 0) {
+        var src = (S.qFiles || {})[k] || '';
+        var busyNow = (S.qFilesBusy || {})[k];
+        var err = (S.qFilesErr || {})[k];
+        if (src.indexOf('data:') === 0) {
+          return '<div class="thumb" data-act="qZoomData" data-k="' + esc(k) + '">' +
+            '<img src="' + src + '" alt="선생님 첨삭 사진">' +
+            '<span class="badge">' + (f.idx + 1) + '/' + list.length + '</span></div>';
+        }
+        return '<button class="thumb pick" data-act="qLoadAttach" data-id="' + esc(qid) + '" data-idx="' + f.idx + '">' +
+          '<span class="ic">' + (err ? '⚠️' : '🖼') + '</span>' +
+          '<span class="lb">' + (busyNow ? '불러오는 중…' : (err ? '다시 시도' : '눌러서 보기')) + '</span>' +
+          '<span class="badge">' + (f.idx + 1) + '/' + list.length + '</span></button>';
+      }
+      return '<button class="pdfbtn" data-act="qOpenFile" data-id="' + esc(qid) + '" data-idx="' + f.idx + '">' +
+        '<span>📎</span><span class="nm">' + esc(f.name || '첨삭지') + '</span><span class="sub">열기</span></button>';
+    }).join('');
+    return '<div class="qatt"><div class="qatt-h">📎 선생님 첨삭지</div><div class="nt-attach">' + inner + '</div></div>';
+  }
+
+  /** 원장님 화면 — 붙은 첨삭지 이름과 빼기 버튼 */
+  function qAdminFilesHtml(files, qid) {
+    var list = files || [];
+    if (!list.length) return '';
+    return '<div class="nt-atile">' + list.map(function (f) {
+      return '<span class="fname">📎 ' + esc(f.name || '첨삭지') + '</span>' +
+        '<button class="fx" data-act="qDetach" data-id="' + esc(qid) + '" data-idx="' + f.idx + '" aria-label="이 첨삭지 빼기">빼기</button>';
+    }).join('') + '</div>';
+  }
+
+  /** 앱 안 라이트박스 — 받아 둔 data URL 을 크게 (노트 첨삭지와 같은 창을 쓴다) */
+  function qZoomData(k) {
+    var src = (S.qFiles || {})[k];
+    if (!src || src.indexOf('data:') !== 0) return;
+    var d = document.getElementById('nt-lightbox');
+    if (!d) {
+      d = document.createElement('div');
+      d.id = 'nt-lightbox';
+      d.setAttribute('data-act', 'ntLightboxClose');
+      document.body.appendChild(d);
+    }
+    d.innerHTML = '<img src="' + src + '" alt="첨삭지">' +
+      '<div class="hint">화면을 누르면 닫혀요</div>';
+  }
+
+  /** PDF 등 — qFile 로 받아 새 탭/뷰어로 연다 (미리 받아 두지 않는다) */
+  function qOpenFile(qid, idx) {
+    var k = qFileKey(qid, idx);
+    function open(dataUrl) {
+      try {
+        var cut = String(dataUrl).indexOf(',');
+        var mime = (/^data:([^;]+)/.exec(String(dataUrl)) || [])[1] || 'application/octet-stream';
+        var bin = atob(String(dataUrl).slice(cut + 1));
+        var arr = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+        var url = (window.URL || window.webkitURL).createObjectURL(new Blob([arr], { type: mime }));
+        var w = window.open(url, '_blank');
+        if (!w) toast('새 탭이 막혀 있어요. 다시 눌러 주세요.');
+      } catch (e) { toast('파일을 열지 못했어요.'); }
+    }
+    var cached = (S.qFiles || {})[k];
+    if (cached && cached.indexOf('data:') === 0) { open(cached); return; }
+    busy(true);
+    call('apiQFile', [S.token || S.adminToken, S.pin || '', qid, idx]).then(function (res) {
+      busy(false);
+      if (!res || !res.ok) { toast((res && res.message) || '파일을 불러오지 못했어요.'); return; }
+      var dataUrl = 'data:' + (res.mime || 'application/octet-stream') + ';base64,' + res.dataB64;
+      S.qFiles = S.qFiles || {}; S.qFiles[k] = dataUrl;
+      open(dataUrl);
+    }).catch(function () { busy(false); toast('파일을 불러오지 못했어요.'); });
+  }
+
+  /** 원장님 — 첨삭지 고르기/올리기 (사진은 가로 1400px·JPEG 0.8 로 줄여서, PDF 는 그대로) */
+  function qAttachPick(qid) {
+    if (!qid) return;
+    if (S.qAttaching) { toast('첨삭지를 올리는 중이에요. 잠시만요.'); return; }
+    S.qAttachFor = qid;
+    var f = document.getElementById('q-cfile');
+    if (f) f.click();
+  }
+
+  function qAttachFiles(files) {
+    var qid = S.qAttachFor;
+    var arr = [];
+    for (var k = 0; k < (files || []).length; k++) if (files[k]) arr.push(files[k]);
+    if (!qid || !arr.length) return;
+    if (S.qAttaching) { toast('첨삭지를 올리는 중이에요. 잠시만요.'); return; }
+    if (arr.length > 4) { toast('첨삭지는 한 번에 4개까지 붙일 수 있어요.'); arr = arr.slice(0, 4); }
+    // 화면을 멈추지 않는다 — 진행은 토스트와 버튼 문구로만 알린다.
+    S.qAttaching = qid;
+    toast('첨삭지 ' + arr.length + '개 올리는 중…');
+    render();
+    var out = [], warn = [], i = 0;
+    function step() {
+      if (i >= arr.length) {
+        if (!out.length) { S.qAttaching = ''; toast(warn[0] || '올릴 파일이 없어요.'); render(); return; }
+        postCall({ action: 'qAttach', token: S.adminToken, pin: S.pin || '', qid: qid, files: JSON.stringify(out) })
+          .then(function (res) {
+            S.qAttaching = '';
+            if (!res || !res.ok) {
+              var msg = (res && res.message) || '첨삭지를 붙이지 못했어요.';
+              if (res && res.code === 'too_large') msg = '첨삭지 하나는 2MB까지예요. 사진은 자동으로 줄여 올립니다.';
+              else if (res && res.code === 'unauthorized') msg = '원장님 확인이 만료됐어요. 다시 들어와 주세요.';
+              toast(msg); render(); return;
+            }
+            // 응답의 최종 목록으로만 갱신한다(추가 조회 없음)
+            qApplyFiles(qid, res.files);
+            toast(res.message || '첨삭지를 붙였어요.');
+            render();
+          }).catch(function () {
+            S.qAttaching = '';
+            toast(warn[0] || '첨삭지를 붙이지 못했어요. 화면은 그대로예요 — 잠시 뒤 다시 눌러 주세요.');
+            render();
+          });
+        return;
+      }
+      var f = arr[i];
+      var isPdf = /pdf$/i.test(String(f.type || '')) || /\.pdf$/i.test(String(f.name || ''));
+      if (isPdf) {
+        if (f.size > 2 * 1024 * 1024) { warn.push(f.name + ' 파일이 2MB를 넘어요.'); i++; step(); return; }
+        var fr = new FileReader();
+        fr.onload = function () { out.push({ name: f.name, mime: 'application/pdf', dataB64: String(fr.result) }); i++; step(); };
+        fr.onerror = function () { warn.push(f.name + ' 파일을 읽지 못했어요.'); i++; step(); };
+        fr.readAsDataURL(f);
+      } else {
+        imgCompress(f, { maxPx: 1400, q: 0.8, targetKB: 400 }).then(function (r) {
+          out.push({ name: String(f.name || '첨삭지').replace(/\.[^.]+$/, '') + '.jpg', mime: 'image/jpeg', dataB64: r.dataUrl });
+          i++; step();
+        }).catch(function () { warn.push(f.name + ' 사진을 읽지 못했어요.'); i++; step(); });
+      }
+    }
+    step();
+  }
+
+  /** 원장님 — 붙은 첨삭지 목록에서 빼기 (드라이브 파일은 지우지 않음) */
+  function qDetach(qid, idx) {
+    if (!qid) return;
+    if (!window.confirm('이 첨삭지를 학생 화면에서 뺄까요? (드라이브 파일은 그대로 남아요)')) return;
+    call('apiQDetach', [S.adminToken, S.pin || '', qid, Number(idx)]).then(function (res) {
+      if (!res || !res.ok) { toast((res && res.message) || '빼지 못했어요.'); return; }
+      qApplyFiles(qid, res.files);
       toast('첨삭지를 뺐어요.');
       render();
     }).catch(function () { toast('빼지 못했어요. 화면은 그대로예요.'); });
@@ -4783,6 +5011,10 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
         (q.subject ? '<div class="subj">' + esc(q.subject) + '</div>' : '') +
         '<div class="content">' + esc(q.content) + '</div>' +
         (reply ? '<div class="reply"><div class="rh">내 답변' + (q.repliedAt ? ' · ' + esc(q.repliedAt) : '') + '</div><div class="rt">' + esc(reply) + '</div></div>' : '') +
+        (q.files && q.files.length ? qAdminFilesHtml(q.files, q.id) : '') +
+        '<div class="qattpick"><button data-act="qAttachPick" data-id="' + esc(q.id) + '">📎 첨삭지 첨부' +
+          (q.files && q.files.length ? ' <span class="cnt">' + q.files.length + '/' + 4 + '</span>' : '') + '</button>' +
+          (S.qAttaching === q.id ? '<span class="busy">올리는 중… 화면은 그대로예요</span>' : '') + '</div>' +
         acts +
       '</div>';
   }
@@ -4823,9 +5055,10 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
             '<label class="qswitch"><input type="checkbox" id="chk-qpending"' + (S.qPendingOnly ? ' checked' : '') + '>미답변만</label>' +
           '</div>' +
           '<div class="qsum">' + sumLine + '</div>' +
+          '<input type="file" id="q-cfile" accept="image/*,application/pdf" multiple style="display:none">' +
           (list.length ? cards
             : '<div class="empty" style="padding:22px">' + (s.total ? '조건에 맞는 질문이 없어요.' : '아직 학생이 올린 질문이 없어요.') + '</div>') +
-          '<div class="note" style="margin-top:4px">학년 버튼과 학생 선택으로 걸러 볼 수 있어요. [답변 입력]으로 답을 적거나 [확인완료]로 표시하면 학생 화면에 바로 반영됩니다.</div>' +
+          '<div class="note" style="margin-top:4px">학년 버튼과 학생 선택으로 걸러 볼 수 있어요. [답변 입력]으로 답을 적거나 [확인완료]로 표시하면 학생 화면에 바로 반영됩니다. <b>📎 첨삭지 첨부</b>로 손풀이 사진·PDF(장당 2MB·최대 4개)를 붙이면 그 학생 질문 카드에 바로 보입니다.</div>' +
         '</div>' +
       '</div>';
   }
@@ -7735,6 +7968,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
       S.pwOpen = false; S.pwMsg = '';
       S.xpOpen = false;
       S.questions = []; S.answers = {}; S.essay = {}; S.activeQ = null; S.gradeResult = null; S.key = null;
+      S.qFiles = {}; S.qFilesBusy = {}; S.qFilesErr = {}; S.qAttachFor = ''; S.qAttaching = '';
       S.ci = { part: '교재 풀이', minutes: 30, memo: '', photo: '', kb: 0, dim: '', busy: false,
                recent: [], streak: 0, best: 0, todayCount: 0, total: 0, totalDays: 0, today: '' };
       S.note = { title: '', memo: '', photos: [], want: false, busy: false, job: '',
@@ -7783,6 +8017,11 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     else if (act === 'ntZoomData') { ntZoomData(t.getAttribute('data-k')); }
     else if (act === 'ntLightboxClose') { ntLightboxClose(); }
     else if (act === 'ntOpenFile') { ntOpenFile(t.getAttribute('data-id'), t.getAttribute('data-idx')); }
+    else if (act === 'qAttachPick') { qAttachPick(t.getAttribute('data-id')); }
+    else if (act === 'qDetach') { qDetach(t.getAttribute('data-id'), t.getAttribute('data-idx')); }
+    else if (act === 'qLoadAttach') { qLoadAttach(t.getAttribute('data-id'), t.getAttribute('data-idx')); }
+    else if (act === 'qZoomData') { qZoomData(t.getAttribute('data-k')); }
+    else if (act === 'qOpenFile') { qOpenFile(t.getAttribute('data-id'), t.getAttribute('data-idx')); }
     else if (act === 'ntAPick') { ntAdminPick(); }
     else if (act === 'ntAAdd') { ntAdminAdd(); }
     else if (act === 'pickq') { toggleQ(Number(t.getAttribute('data-q'))); }
@@ -7927,6 +8166,9 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     } else if (ev.target && ev.target.id === 'nt-cfile') {
       ntAttachFiles(ev.target.files);
       try { ev.target.value = ''; } catch (e6) {}
+    } else if (ev.target && ev.target.id === 'q-cfile') {
+      qAttachFiles(ev.target.files);
+      try { ev.target.value = ''; } catch (e7) {}
     } else if (ev.target && ev.target.id === 'nt-want') {
       S.note.want = !!ev.target.checked;
     } else if (ev.target && ev.target.id === 'sel-ntstudent') {
