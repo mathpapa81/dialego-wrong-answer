@@ -4153,18 +4153,34 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
   }
 
   /* ── 원장님: 노트 인증 · 손글씨 변환 관리 ── */
-  function loadNoteAdmin() {
+  function loadNoteAdmin(retry) {
     if (!S.adminToken) return Promise.resolve();
     return call('apiNoteCheckins', [S.adminToken, S.pin || '', 30]).then(function (res) {
       if (!res || !res.ok) {
-        S.noteAdmin = { records: [], roster: [], summary: {} };
+        // v34g — 첫 화면에서 다른 요청과 겹쳐 한 번 실패할 수 있다. 1.2초 뒤 한 번만 다시 시도하고,
+        //        그래도 안 되면 이미 받아 둔 목록은 지우지 않는다(빈 화면 금지).
+        if (!retry) {
+          return new Promise(function (resolve) { setTimeout(resolve, 1200); })
+            .then(function () { return loadNoteAdmin(true); });
+        }
+        if (!S.noteAdmin || !(S.noteAdmin.records || []).length) {
+          S.noteAdmin = { records: [], roster: S.adminStudents || [], summary: {} };
+        }
+        toast((res && res.message) || '노트 목록을 불러오지 못했어요. 잠시 뒤 ↻ 를 눌러 주세요.');
         if (S.screen === 'admin') render();
         return;
       }
       S.noteAdmin = { records: res.records || [], roster: res.roster || [], summary: res.summary || {} };
       S.noteCfg = { convert: !!res.convert };
       if (S.screen === 'admin') render();
-    }).catch(function () {});
+    }).catch(function () {
+      if (!retry) {
+        return new Promise(function (resolve) { setTimeout(resolve, 1200); })
+          .then(function () { return loadNoteAdmin(true); });
+      }
+      toast('노트 목록을 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.');
+      if (S.screen === 'admin') render();
+    });
   }
 
   function ntAdminPanel() {
