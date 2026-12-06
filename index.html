@@ -430,6 +430,10 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
   .nt-attach .pdfbtn .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .nt-attach .pdfbtn .sub{color:#6E8C7C;font-size:10.5px;font-weight:900;flex:0 0 auto}
   .nt-atile{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:7px}
+  .nt-attach .thumb.pick{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-family:inherit;border:1.5px dashed #C6DCCE;background:#F7FBF8;color:#1B6B48;cursor:pointer;padding:6px}
+  .nt-attach .thumb.pick .ic{font-size:20px;line-height:1}
+  .nt-attach .thumb.pick .lb{font-size:11.5px;font-weight:900}
+  .nt-attach .thumb.pick .badge{font-size:9.2px;font-weight:700;background:rgba(27,107,72,.85)}
   .nt-atile .fname{font-size:11px;font-weight:800;color:#1B6B48;background:#F2F8F3;border:1px solid #CBE3D5;border-radius:8px;padding:4px 7px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .nt-atile .fx{border:1px solid #F1BFBB;background:#FDEDEC;color:#B3261E;border-radius:8px;font-family:inherit;font-size:11px;font-weight:900;padding:4px 7px;cursor:pointer}
   #nt-lightbox{position:fixed;inset:0;background:rgba(9,14,26,.92);z-index:9999;display:flex;align-items:center;justify-content:center;padding:14px;cursor:zoom-out}
@@ -3718,22 +3722,53 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
   /** 첨삭지 데이터 캐시 키 (내 노트 화면에서만 채운다) */
   function ntFileKey(id, idx) { return String(id) + '#' + String(idx); }
 
-  /** 첨삭지 한 개를 서버에서 받아 캐시에 담는다 (학생은 자기 기록만 받을 수 있음) */
-  function ntLoadFile(id, idx) {
+  /**
+   * 첨삭지 한 개를 **누를 때만** 서버에서 받는다 (학생은 자기 기록만 · 원장님은 전부).
+   *   목록 화면에서는 이름만 받아 두고 원본(base64)은 미리 받지 않는다 — 화면 진입이 느려지지 않게.
+   *   한 번 받은 파일은 이 세션 메모리(S.noteFiles)에 두고 다시 요청하지 않는다.
+   */
+  function ntLoadAttach(id, idx) {
     var k = ntFileKey(id, idx);
     S.noteFiles = S.noteFiles || {};
     S.noteFilesBusy = S.noteFilesBusy || {};
-    if (S.noteFilesBusy[k] || S.noteFiles[k]) return;
+    if (S.noteFilesBusy[k] || (S.noteFiles[k] && S.noteFiles[k].indexOf('data:') === 0)) return;
     S.noteFilesBusy[k] = true;
+    S.noteFilesErr = S.noteFilesErr || {};
+    delete S.noteFilesErr[k];
+    if (S.tab === 'note' || S.screen === 'admin') render();      // '불러오는 중…' 표시
     call('apiNoteFile', [S.token || S.adminToken, S.pin || '', id, idx]).then(function (res) {
       S.noteFilesBusy[k] = false;
-      if (!res || !res.ok) { S.noteFiles[k] = ''; return; }   // 실패는 조용히 (다음에 다시 시도)
+      if (!res || !res.ok) {
+        var msg = (res && res.message) || '첨삭지를 불러오지 못했어요.';
+        if (res && res.code === 'too_large') msg = '첨삭지가 너무 커서 열 수 없어요.';
+        else if (res && res.code === 'unauthorized') msg = '내 노트의 첨삭지만 볼 수 있어요.';
+        S.noteFilesErr[k] = msg;
+        toast(msg);
+        if (S.tab === 'note' || S.screen === 'admin') render();
+        return;
+      }
       S.noteFiles[k] = 'data:' + (res.mime || 'application/octet-stream') + ';base64,' + res.dataB64;
-      if (S.tab === 'note' || S.screen === 'admin') render();   // 원장님 화면의 노트 목록도 다시 그린다
-    }).catch(function () { S.noteFilesBusy[k] = false; });
+      if (S.tab === 'note' || S.screen === 'admin') render();
+    }).catch(function () {
+      S.noteFilesBusy[k] = false;
+      S.noteFilesErr[k] = '연결이 끊겼어요. 잠시 뒤 다시 눌러 주세요.';
+      toast(S.noteFilesErr[k]);
+      if (S.tab === 'note' || S.screen === 'admin') render();
+    });
   }
 
-  /** 말풍선 안 첨부 영역 — 이미지는 썸네일(2열), PDF는 '열기' 버튼 */
+  /** 서버가 돌려준 최종 파일 목록을 그 기록(과 같은 묶음)에 그대로 반영 — 다시 조회하지 않는다 */
+  function ntApplyFiles(id, files) {
+    var list = files || [];
+    var batch = '';
+    ((S.noteAdmin || {}).records || []).forEach(function (x) { if (!batch && x.id === id) batch = x.batch || ''; });
+    ((S.noteAdmin || {}).records || []).forEach(function (x) {
+      if (x.id !== id && (!batch || x.batch !== batch)) return;
+      x.files = list.slice();
+    });
+  }
+
+  /** 말풍선 안 첨부 영역 — 이미지는 '눌러서 보기' → 누른 것만 받아 썸네일, PDF는 '열기' 버튼 */
   function ntAttachHtml(files, rid) {
     var list = files || [];
     if (!list.length || !rid) return '';
@@ -3741,14 +3776,18 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
       var k = ntFileKey(rid, f.idx);
       var mime = String(f.mime || '');
       if (mime.indexOf('image/') === 0) {
-        var src = (S.noteFiles || {})[k];
-        if (src && src.indexOf('data:') === 0) {
+        var src = (S.noteFiles || {})[k] || '';
+        var busyNow = (S.noteFilesBusy || {})[k];
+        var err = (S.noteFilesErr || {})[k];
+        if (src.indexOf('data:') === 0) {
           return '<div class="thumb" data-act="ntZoomData" data-k="' + esc(k) + '">' +
             '<img src="' + src + '" alt="선생님 첨삭 사진">' +
-            '<span class="badge">' + (f.idx + 1) + '/' + list.length + '</span></div>';
+            '<span class="badge">' + (f.idx + 1) + '/' + list.length + ' · 크게 보기</span></div>';
         }
-        ntLoadFile(rid, f.idx);
-        return '<div class="thumb loading"><span>사진 불러오는 중…</span></div>';
+        return '<button class="thumb pick" data-act="ntLoadAttach" data-id="' + esc(rid) + '" data-idx="' + f.idx + '">' +
+          '<span class="ic">' + (err ? '⚠️' : '🖼') + '</span>' +
+          '<span class="lb">' + (busyNow ? '불러오는 중…' : (err ? '다시 시도' : '첨삭지 ' + (f.idx + 1) + ' 보기')) + '</span>' +
+          '<span class="badge">' + (f.idx + 1) + '/' + list.length + (err ? ' · ' + esc(err) : ' · 누르면 내려받아요') + '</span></button>';
       }
       return '<button class="pdfbtn" data-act="ntOpenFile" data-id="' + esc(rid) + '" data-idx="' + f.idx + '">' +
         '<span>📎</span><span class="nm">' + esc(f.name || '첨삭지') + '</span><span class="sub">열기</span></button>';
@@ -3826,19 +3865,33 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     var arr = [];
     for (var k = 0; k < (files || []).length; k++) if (files[k]) arr.push(files[k]);
     if (!id || !arr.length) return;
+    if (S.noteAdmin.attaching) { toast('첨삭지를 올리는 중이에요. 잠시만요.'); return; }
     if (arr.length > 4) { toast('첨삭지는 한 번에 4개까지 붙일 수 있어요.'); arr = arr.slice(0, 4); }
-    busy(true);
+    // 화면을 멈추지 않는다 — 진행은 토스트와 버튼 문구로만 알린다.
+    S.noteAdmin.attaching = true;
+    toast('첨삭지 ' + arr.length + '개 올리는 중…');
     var out = [], warn = [], i = 0;
     function step() {
       if (i >= arr.length) {
-        if (!out.length) { busy(false); toast(warn[0] || '올릴 파일이 없어요.'); return; }
+        if (!out.length) { S.noteAdmin.attaching = false; toast(warn[0] || '올릴 파일이 없어요.'); render(); return; }
         postCall({ action: 'noteAttach', token: S.adminToken, pin: S.pin || '', id: id, files: JSON.stringify(out) })
           .then(function (res) {
-            busy(false);
-            if (!res || !res.ok) { toast((res && res.message) || '첨삭지를 붙이지 못했어요.'); return; }
+            S.noteAdmin.attaching = false;
+            if (!res || !res.ok) {
+              var msg = (res && res.message) || '첨삭지를 붙이지 못했어요.';
+              if (res && res.code === 'too_large') msg = '파일이 2MB를 넘어 붙이지 못했어요. 사진은 자동으로 줄여 올립니다.';
+              else if (res && res.code === 'unauthorized') msg = '원장님 확인이 만료됐어요. 다시 들어와 주세요.';
+              toast(msg); render(); return;
+            }
+            // 응답의 최종 목록으로만 화면을 갱신한다(추가 조회 없음)
+            ntApplyFiles(id, res.files);
             toast(res.message || '첨삭지를 붙였어요.');
-            loadNoteAdmin();
-          }).catch(function () { busy(false); toast('첨삭지를 붙이지 못했어요. 잠시 뒤 다시 눌러 주세요.'); });
+            render();
+          }).catch(function () {
+            S.noteAdmin.attaching = false;
+            toast(warn[0] || '첨삭지를 붙이지 못했어요. 화면은 그대로예요 — 잠시 뒤 다시 눌러 주세요.');
+            render();
+          });
         return;
       }
       var f = arr[i];
@@ -3863,13 +3916,12 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
   function ntDetach(id, idx) {
     if (!id) return;
     if (!window.confirm('이 첨삭지를 학생 화면에서 뺄까요? (드라이브 파일은 그대로 남아요)')) return;
-    busy(true);
     call('apiNoteDetach', [S.adminToken, S.pin || '', id, Number(idx)]).then(function (res) {
-      busy(false);
       if (!res || !res.ok) { toast((res && res.message) || '빼지 못했어요.'); return; }
+      ntApplyFiles(id, res.files);
       toast('첨삭지를 뺐어요.');
-      loadNoteAdmin();
-    }).catch(function () { busy(false); toast('빼지 못했어요.'); });
+      render();
+    }).catch(function () { toast('빼지 못했어요. 화면은 그대로예요.'); });
   }
 
   /** 묶음 안의 작은 사진들 (가로 스크롤) */
@@ -7711,6 +7763,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     else if (act === 'ntComment') { ntComment(t.getAttribute('data-id')); }
     else if (act === 'ntAttachPick') { ntAttachPick(t.getAttribute('data-id')); }
     else if (act === 'ntDetach') { ntDetach(t.getAttribute('data-id'), t.getAttribute('data-idx')); }
+    else if (act === 'ntLoadAttach') { ntLoadAttach(t.getAttribute('data-id'), t.getAttribute('data-idx')); }
     else if (act === 'ntZoomData') { ntZoomData(t.getAttribute('data-k')); }
     else if (act === 'ntLightboxClose') { ntLightboxClose(); }
     else if (act === 'ntOpenFile') { ntOpenFile(t.getAttribute('data-id'), t.getAttribute('data-idx')); }
