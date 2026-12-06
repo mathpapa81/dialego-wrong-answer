@@ -6196,15 +6196,20 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
   }
 
   /* ─────────────────────── 질문 (학생 · 원장님) ─────────────────────── */
-  function loadMyQuestions() {
+  function loadMyQuestions(retry) {
     if (!S.token) return Promise.resolve();
     return call('apiMyQuestions', [S.token]).then(function (res) {
-      S.questions = (res && res.ok) ? (res.questions || []) : [];
+      if (!res || !res.ok) throw new Error('bad');
+      S.questions = res.questions || [];
       if (S.screen !== 'main') return;
       // 질문 화면을 보고 있으면 목록만 바꾸고, 입력 중인 내용은 그대로 둔다.
       if (S.tab === 'qna' && refreshQnaList()) return;
       render();
-    }).catch(function () { S.questions = []; });
+    }).catch(function () {
+      // 다른 요청과 겹쳐 한 번 실패하면 1.2초 뒤 한 번만 다시 시도하고,
+      // 그래도 안 되면 이미 받아 둔 목록을 그대로 둔다(빈 화면으로 지우지 않음). v35
+      if (!retry) return new Promise(function (ok) { setTimeout(ok, 1200); }).then(function () { return loadMyQuestions(true); });
+    });
   }
 
   function askQuestion() {
@@ -6224,18 +6229,20 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     });
   }
 
-  function loadAdminQuestions() {
+  function loadAdminQuestions(retry) {
     if (!S.adminToken) return Promise.resolve();
     return call('apiAdminQuestions', [S.adminToken, S.qGrade || '', S.qStudent || '', S.qPendingOnly ? 'pending' : ''])
       .then(function (res) {
-        S.qAdmin = (res && res.ok) ? res : null;
-        if (S.qAdmin) {
-          // 걸러진 결과에 없는 학생이 선택되어 있으면 선택을 풀어 준다.
-          var still = (S.qAdmin.summary.students || []).filter(function (st) { return st.id === S.qStudent; }).length;
-          if (S.qStudent && !still) S.qStudent = '';
-        }
+        if (!res || !res.ok) throw new Error('bad');
+        S.qAdmin = res;
+        // 걸러진 결과에 없는 학생이 선택되어 있으면 선택을 풀어 준다.
+        var still = (S.qAdmin.summary.students || []).filter(function (st) { return st.id === S.qStudent; }).length;
+        if (S.qStudent && !still) S.qStudent = '';
         if (S.screen === 'admin') render();
-      }).catch(function () { S.qAdmin = null; });
+      }).catch(function () {
+        // 한 번 실패하면 1.2초 뒤 한 번 재시도, 그래도 실패하면 받아 둔 목록 유지(빈 패널 방지). v35
+        if (!retry) return new Promise(function (ok) { setTimeout(ok, 1200); }).then(function () { return loadAdminQuestions(true); });
+      });
   }
 
   function pickGrade(g) {
