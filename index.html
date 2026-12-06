@@ -411,6 +411,15 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
   .nt-strip img{width:66px;height:88px;object-fit:cover;border-radius:9px;border:1px solid var(--line);flex:0 0 auto;cursor:zoom-in;background:#F2EEE4}
   .nt-cnt{display:inline-block;font-size:10.5px;font-weight:900;border-radius:99px;padding:2px 8px;margin-left:5px;background:#EEF3FB;color:#2C4A78;border:1px solid #BECFEF;vertical-align:1px}
   .nt-job{font-size:12px;font-weight:800;color:#2C4A78;background:#EEF3FB;border-radius:10px;padding:8px 11px;margin:0 0 10px}
+  /* ── 💬 선생님 한마디 (2026-12-06 v34) ── */
+  .nt-say{position:relative;margin-top:9px;background:#F2F8F3;border:1.5px solid #CBE3D5;border-left:4px solid var(--ok);border-radius:12px;padding:10px 12px 11px}
+  .nt-say .who{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:900;color:#1B7A4F;margin-bottom:4px}
+  .nt-say .who .av{width:19px;height:19px;border-radius:99px;background:#1B7A4F;color:#fff;font-size:11px;line-height:19px;text-align:center;font-weight:900;flex:0 0 auto}
+  .nt-say .tx{font-size:13px;line-height:1.62;white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere;color:#1E3327}
+  .nt-say .at{font-size:10.5px;font-weight:700;color:#7E8C84;margin-top:5px}
+  .nt-say .sayimg{display:block;width:100%;max-width:100%;border-radius:10px;border:1px solid #CBE3D5;margin-top:8px;cursor:zoom-in;background:#F2EEE4}
+  .nt-adminrow button.cmt{background:#F2F8F3;border-color:#CBE3D5;color:#1B6B48}
+  .nt-adminrow button.cmt.on{background:#1B7A4F;border-color:#1B7A4F;color:#fff}
 
   /* ── 질문 (학생 · 원장님) ── */
   .tabs.tabs3 button{font-size:12.5px;padding:11px 3px;letter-spacing:-.3px}
@@ -3665,6 +3674,29 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
            ' data-act="ntZoom" data-src="' + esc(big) + '">';
   }
 
+  /** v34 — 선생님 한마디 말풍선 (학생 화면)
+   *  첨삭지 사진(fileUrl)은 서버 응답에 있을 때만 그린다 — 지금은 서버가 늘 빈 값을 보낸다. */
+  function ntSayHtml(text, at, fileUrl) {
+    var t = String(text || '').trim();
+    var img = String(fileUrl || '').trim();
+    if (!t && !img) return '';
+    var when = String(at || '').trim();
+    return '<div class="nt-say">' +
+      '<div class="who"><span class="av">선</span>선생님 한마디</div>' +
+      (t ? '<div class="tx">' + esc(t) + '</div>' : '') +
+      /* TODO: 첨삭지 첨부(파일ID 연결) — 서버 noteComment 가 fileId 를 저장하게 되면 그대로 사진이 뜬다. */
+      (img ? '<img class="sayimg nt-zoom" src="' + esc(img) + '" alt="선생님 첨삭 사진" loading="lazy"' +
+             ' data-act="ntZoom" data-src="' + esc(img) + '">' : '') +
+      (when ? '<div class="at">' + esc(when.slice(0, 16)) + '</div>' : '') +
+      '</div>';
+  }
+
+  /** 묶음(사진 여러 장) 안에서 한마디가 달린 기록 찾기 — 묶음 전체에 같은 한마디가 붙어 내려온다 */
+  function ntGroupComment(g) {
+    var hit = (g || []).filter(function (x) { return String(x.comment || '').trim(); })[0];
+    return hit || null;
+  }
+
   /** 묶음 안의 작은 사진들 (가로 스크롤) */
   function ntMiniThumb(r) {
     if (!r.url) return '';
@@ -3730,11 +3762,13 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     var listHtml = groups.length
       ? groups.map(function (g) {
           var r = g[0];
+          var cgc = ntGroupComment(g);
           var body = '<div class="l1"><span class="part">' + esc(r.title || '내 노트') + '</span>' + ntVerifyBadge(r.verdict) + ntBadge(r.conv) +
             (g.length > 1 ? '<span class="nt-cnt">사진 ' + g.length + '장</span>' : '') +
             '<span class="when">' + esc(String(r.date || '').slice(5).replace('-', '/')) +
             (g.length === 1 && r.kb ? ' · ' + r.kb + 'KB' : '') + '</span></div>' +
-            (r.memo ? '<div class="mm">' + esc(r.memo) + '</div>' : '');
+            (r.memo ? '<div class="mm">' + esc(r.memo) + '</div>' : '') +
+            (cgc ? ntSayHtml(cgc.comment, cgc.commentAt, cgc.commentFileUrl) : '');
           return g.length > 1
             ? '<div class="ci-item nt-batch"><div class="bd">' + body + ntStrip(g) + '</div></div>'
             : '<div class="ci-item">' + ntThumb(r) + '<div class="bd">' + body + '</div></div>';
@@ -3918,17 +3952,21 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     var groups = ntGroups(d.records || []).slice(0, 25);
     var items = groups.map(function (g) {
       var r = g[0], ids = g.map(function (x) { return x.id; }).join(',');
+      var cg = ntGroupComment(g);
       var btns = NT_STATUS.map(function (st) {
         return '<button data-act="ntSetStatus" data-id="' + esc(r.id) + '" data-st="' + esc(st) + '"' +
           (r.conv === st ? ' class="on"' : '') + '>' + esc(st) + '</button>';
       }).join('') +
         '<button data-act="ntSetStatus" data-id="' + esc(r.id) + '" data-st="">해제</button>' +
-        '<button data-act="ntDel" data-ids="' + esc(ids) + '">🗑 삭제' + (g.length > 1 ? ' (' + g.length + '장)' : '') + '</button>';
+        '<button data-act="ntDel" data-ids="' + esc(ids) + '">🗑 삭제' + (g.length > 1 ? ' (' + g.length + '장)' : '') + '</button>' +
+        '<button class="cmt' + (cg ? ' on' : '') + '" data-act="ntComment" data-id="' + esc(r.id) + '">' +
+          (cg ? '💬 한마디 고치기' : '💬 한마디') + '</button>';
       var body = '<div class="l1"><span class="part">' + esc(r.name) + ' · ' + esc(r.title || '노트') + '</span>' + ntBadge(r.conv) +
         (g.length > 1 ? '<span class="nt-cnt">사진 ' + g.length + '장</span>' : '') +
         '<span class="when">' + esc(String(r.at || '').slice(5, 16)) + '</span></div>' +
         (r.memo ? '<div class="mm">' + esc(r.memo) + '</div>' : '') +
         (g.length > 1 ? ntStrip(g) : '') +
+        (cg ? ntSayHtml(cg.comment, cg.commentAt, cg.commentFileUrl) : '') +
         '<div class="nt-adminrow">' + btns + '</div>';
       return g.length > 1
         ? '<div class="ci-item nt-batch"><div class="bd">' + body + '</div></div>'
@@ -3972,6 +4010,27 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
       toast(res.message || (res.convert ? '학생 화면에 변환 요청을 켰어요.' : '학생 화면에서 변환 요청을 껐어요.'));
       loadNoteAdmin();
     }).catch(function () { busy(false); toast('바꾸지 못했어요.'); });
+  }
+
+  /**
+   * v34 — 원장님: 노트 인증 한 건(또는 묶음)에 '선생님 한마디' 남기기
+   *   모바일에서는 window.prompt 가 가장 간단해 입력창으로 받는다. 비우고 확인하면 지움.
+   */
+  function ntComment(id) {
+    if (!id) return;
+    /* TODO: 첨삭지 첨부(파일ID 연결) — 지금은 글자만. 사진 첨부는 서버 업로드 API 와 함께 붙인다. */
+    var rec = null;
+    ((S.noteAdmin || {}).records || []).forEach(function (x) { if (!rec && x.id === id) rec = x; });
+    var cur = rec ? String(rec.comment || '') : '';
+    var txt = window.prompt('학생에게 남길 선생님 한마디\n(예: 어느 학교 몇 년도 기출인지 적어 주세요)\n※ 비우고 확인하면 지워집니다', cur);
+    if (txt === null) return;
+    busy(true);
+    call('apiNoteComment', [S.adminToken, S.pin || '', id, txt]).then(function (res) {
+      busy(false);
+      if (!res || !res.ok) { toast((res && res.message) || '한마디를 남기지 못했어요.'); return; }
+      toast(res.message || '한마디를 남겼어요.');
+      loadNoteAdmin();
+    }).catch(function () { busy(false); toast('한마디를 남기지 못했어요.'); });
   }
 
   function ntSetStatus(id, st) {
@@ -7471,6 +7530,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     else if (act === 'hwaAdd') { hwaAdd(); }
     else if (act === 'ntSetStatus') { ntSetStatus(t.getAttribute('data-id'), t.getAttribute('data-st') || ''); }
     else if (act === 'ntDel') { ntDelete(t.getAttribute('data-ids') || t.getAttribute('data-id')); }
+    else if (act === 'ntComment') { ntComment(t.getAttribute('data-id')); }
     else if (act === 'ntAPick') { ntAdminPick(); }
     else if (act === 'ntAAdd') { ntAdminAdd(); }
     else if (act === 'pickq') { toggleQ(Number(t.getAttribute('data-q'))); }
