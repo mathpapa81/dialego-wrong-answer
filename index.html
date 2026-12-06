@@ -4589,6 +4589,13 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
   }
 
   function render() {
+    /* 다시 그리기 전에 '지금 입력 중인 칸'의 글자·커서를 기억했다가 되돌린다 (v33c) */
+    var _fEl = document.activeElement, _fId = '', _fVal = null, _fs = 0, _fe = 0;
+    try {
+      if (_fEl && (_fEl.tagName === 'INPUT' || _fEl.tagName === 'TEXTAREA') && _fEl.id) {
+        _fId = _fEl.id; _fVal = _fEl.value; _fs = _fEl.selectionStart; _fe = _fEl.selectionEnd;
+      }
+    } catch (e) {}
     var html = '';
     if (S.screen === 'login') html = screenLogin();
     else if (S.screen === 'main') html = screenMain();
@@ -4606,6 +4613,16 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     if (S.pwOpen) {
       var pe = document.getElementById('in-curpw');
       if (pe) { try { pe.focus(); } catch (e2) {} }
+    }
+    if (_fId && _fVal !== null) {      // 입력 중이던 칸 복원
+      var _fNew = document.getElementById(_fId);
+      if (_fNew && _fNew.value !== _fVal) {
+        try {
+          _fNew.value = _fVal;
+          _fNew.focus();
+          _fNew.setSelectionRange(_fs, _fe);
+        } catch (e3) {}
+      }
     }
     saveSnapSoon();
   }
