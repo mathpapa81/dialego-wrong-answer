@@ -424,7 +424,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
   .nt-attach{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
   .nt-attach .thumb{position:relative;width:calc(50% - 3px);max-width:220px;aspect-ratio:3/4;border-radius:9px;overflow:hidden;border:1px solid #CBE3D5;background:#F2EEE4;cursor:zoom-in}
   .nt-attach .thumb img{width:100%;height:100%;object-fit:cover;display:block}
-  .nt-attach .thumb .badge{position:absolute;left:0;right:0;bottom:0;background:rgba(15,27,51,.6);color:#fff;font-size:9.5px;font-weight:800;text-align:center;padding:2px 0}
+  .nt-attach .thumb .badge{position:absolute;left:0;right:0;bottom:0;background:rgba(15,27,51,.6);color:#fff;font-size:9.5px;font-weight:800;text-align:center;padding:2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .nt-attach .thumb.loading{display:flex;align-items:center;justify-content:center;font-size:10.5px;font-weight:800;color:#8C8677;aspect-ratio:3/4;cursor:default}
   .nt-attach .pdfbtn{display:flex;align-items:center;gap:6px;width:100%;border:1.2px solid #CBE3D5;background:#fff;color:#1B6B48;border-radius:10px;padding:9px 10px;font-family:inherit;font-size:12px;font-weight:800;text-align:left;cursor:pointer}
   .nt-attach .pdfbtn .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -3782,12 +3782,12 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
         if (src.indexOf('data:') === 0) {
           return '<div class="thumb" data-act="ntZoomData" data-k="' + esc(k) + '">' +
             '<img src="' + src + '" alt="선생님 첨삭 사진">' +
-            '<span class="badge">' + (f.idx + 1) + '/' + list.length + ' · 크게 보기</span></div>';
+            '<span class="badge">' + (f.idx + 1) + '/' + list.length + '</span></div>';
         }
         return '<button class="thumb pick" data-act="ntLoadAttach" data-id="' + esc(rid) + '" data-idx="' + f.idx + '">' +
           '<span class="ic">' + (err ? '⚠️' : '🖼') + '</span>' +
-          '<span class="lb">' + (busyNow ? '불러오는 중…' : (err ? '다시 시도' : '첨삭지 ' + (f.idx + 1) + ' 보기')) + '</span>' +
-          '<span class="badge">' + (f.idx + 1) + '/' + list.length + (err ? ' · ' + esc(err) : ' · 누르면 내려받아요') + '</span></button>';
+          '<span class="lb">' + (busyNow ? '불러오는 중…' : (err ? '다시 시도' : '눌러서 보기')) + '</span>' +
+          '<span class="badge">' + (f.idx + 1) + '/' + list.length + '</span></button>';
       }
       return '<button class="pdfbtn" data-act="ntOpenFile" data-id="' + esc(rid) + '" data-idx="' + f.idx + '">' +
         '<span>📎</span><span class="nm">' + esc(f.name || '첨삭지') + '</span><span class="sub">열기</span></button>';
