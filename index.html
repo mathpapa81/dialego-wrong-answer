@@ -900,8 +900,46 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
   .soko .b{background:linear-gradient(160deg,#D8A85A,#B6832F);box-shadow:inset 0 0 0 2px #8A6322;border-radius:4px}
   .soko .b.on{background:linear-gradient(160deg,#8FD0AA,#3E9A6B);box-shadow:inset 0 0 0 2px #226B48}
   .soko .p{display:flex;align-items:center;justify-content:center;width:100%;height:100%;line-height:0}
-  .soko .p img{display:block;width:84%;height:84%;aspect-ratio:1 / 1;object-fit:cover;object-position:center;
-               border-radius:50%;flex:0 0 auto}
+  /* v35g — 캐릭터 전신(머리~발)이 칸 안에 온전히 보이게: 원형 크롭 대신 contain */
+  .soko .p img{display:block;width:100%;height:100%;object-fit:contain;object-position:center bottom;
+               border-radius:0;flex:0 0 auto;filter:drop-shadow(0 1px 1px rgba(8,14,26,.45))}
+  /* v35g — 상자를 밀 때만 느껴지는 묵직한 저항감 */
+  .soko .p{transform-origin:50% 85%;will-change:transform}
+  .soko .p.sk-push{animation:skPush .2s cubic-bezier(.3,.85,.35,1.25) both}
+  @keyframes skPush{
+    0%{transform:translate(var(--skpx,0px),var(--skpy,0px)) scale(1.1,.9)}
+    55%{transform:translate(calc(var(--skpx,0px) * -.3),calc(var(--skpy,0px) * -.3)) scale(.98,1.02)}
+    100%{transform:translate(0,0) scale(1,1)}
+  }
+  .soko .b.sk-shove{animation:skShove .22s cubic-bezier(.32,.8,.3,1) both;will-change:transform}
+  @keyframes skShove{
+    0%{transform:translate(var(--skbx,0px),var(--skby,0px)) scale(1.03,.97)}
+    70%{transform:translate(calc(var(--skbx,0px) * -.07),calc(var(--skby,0px) * -.07)) scale(1,1)}
+    100%{transform:translate(0,0) scale(1,1)}
+  }
+  .soko .b.on.sk-shove{animation:skShove .22s cubic-bezier(.32,.8,.3,1) both,skGlow .6s ease-out}
+  @keyframes skGlow{
+    0%{box-shadow:inset 0 0 0 2px #226B48,0 0 0 0 rgba(255,236,178,.95)}
+    55%{box-shadow:inset 0 0 0 2px #226B48,0 0 11px 4px rgba(255,236,178,.75)}
+    100%{box-shadow:inset 0 0 0 2px #226B48,0 0 0 0 rgba(255,236,178,0)}
+  }
+  .sksnd{padding:7px 8px;font-size:13px;line-height:1}
+  .sksnd.off{opacity:.5}
+  /* v35g — 스테이지 클리어 공부 명언 카드 */
+  .gmov .box.skq-box{padding:16px 15px 14px}
+  .skqhero{width:84px;display:block;margin:0 auto 2px;filter:drop-shadow(0 3px 6px rgba(20,30,50,.18))}
+  .skq{position:relative;margin:12px 0 4px;padding:14px 13px 12px 16px;text-align:left;
+       background:linear-gradient(165deg,#FCF5E3,#F7EBCC);border:1.5px solid var(--gold);border-radius:14px;
+       box-shadow:0 6px 16px rgba(140,100,20,.14)}
+  .skq .qh{font-size:9.5px;font-weight:900;letter-spacing:1.8px;color:#8A6322}
+  .skq .qt{margin-top:6px;font-size:14.5px;line-height:1.52;font-weight:900;color:#3B2D11;letter-spacing:-.3px;
+           word-break:keep-all}
+  .skq .qa{margin-top:7px;font-size:11px;font-weight:800;color:#8A6322;text-align:right}
+  .skauto{margin-top:11px}
+  .skauto .bar{height:4px;border-radius:99px;background:rgba(15,27,51,.08);overflow:hidden}
+  .skauto .bar i{display:block;height:100%;border-radius:99px;background:var(--gold);animation:skBar 5.5s linear forwards}
+  .skauto .t{font-size:10.5px;font-weight:800;color:var(--muted);margin-top:5px}
+  @keyframes skBar{from{width:100%}to{width:0%}}
   .skhead{display:flex;align-items:center;gap:9px;margin:0 2px 8px}
   .skava{width:38px;height:38px;border-radius:50%;flex:0 0 auto;overflow:hidden;border:2px solid var(--gold);
          background:var(--surface3)}
@@ -6928,6 +6966,22 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
 
   function gmOverlayHtml() {
     var o = GM.ov; if (!o) return '';
+    if (o.soko && o.quote) {          /* 소코반 클리어 — 공부 명언 카드 */
+      var q = o.quote;
+      return '<div class="gmov"><div class="box skq-box">' +
+        (o.last ? '<div class="em">🏆</div>' : '<img class="skqhero" src="' + SOKO_HERO + '" alt="개념맨">') +
+        '<div class="t1">' + o.title + '</div>' +
+        '<div class="t2">' + o.sub + '</div>' +
+        (o.xp ? '<div class="xp">+' + o.xp + ' XP</div>' : '') +
+        '<div class="skq"><div class="qh">📖 오늘의 공부 명언</div>' +
+          '<div class="qt">' + q.q + '</div>' +
+          '<div class="qa">— ' + q.a + '</div></div>' +
+        '<button class="btn gold" data-gm="next">' + (o.last ? '목록으로' : '다음 스테이지 →') + '</button>' +
+        (o.last ? '' :
+          '<button class="btn line" data-gm="list">그만하기</button>' +
+          '<div class="skauto"><div class="bar"><i></i></div><div class="t">잠시 뒤 자동으로 다음 스테이지로 넘어가요</div></div>') +
+        '</div></div>';
+    }
     var btns = '';
     if (o.ok) {
       btns = '<button class="btn gold" data-gm="next">' + (o.last ? '목록으로' : '다음 스테이지 →') + '</button>' +
@@ -7439,6 +7493,188 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
   /* ══════════ 5. 소코반 (상자 옮기기) — 30 스테이지 ══════════ */
   /* 2026-12-05: 클리어 판정·클리어 시 자동 다음 스테이지·캐릭터 비율·30스테이지 확장.
      스테이지 30개는 전부 BFS/A* 솔버로 풀 수 있음을 검증했습니다(수순 재생 확인). */
+  /* ══════════ 소코반 v3 (2026-12-06 v35g) ══════════
+     · 보드 캐릭터는 개념맨 '전신' 스프라이트(art/cm_hero.png) — 머리부터 부츠까지 다 보입니다.
+     · 상자를 밀 때만 묵직한 저항감(상자가 이전 칸에서 밀려 들어오고, 캐릭터는 압축 후 복원).
+     · Web Audio 로 효과음(밀기·목표 안착·클리어) — 오디오 파일 없음. 🔊 토글.
+     · 스테이지마다 다른 공부 명언 카드. */
+  var SOKO_HERO = 'art/cm_hero.png';
+  var SOKO_SND_KEY = 'dil_soko_snd_v1';
+  var SOKO_AUD = { ctx: null, noise: null };
+
+  var SOKO_QUOTES = [
+    { q: '천 리 길도 한 걸음에서 시작된다.', a: '노자, 도덕경' },
+    { q: '아는 것을 안다 하고 모르는 것을 모른다 하는 것, 그게 진짜 아는 것이다.', a: '공자, 논어' },
+    { q: '배우고 때때로 익히면 어찌 기쁘지 않겠는가.', a: '공자, 논어' },
+    { q: '옛것을 익혀 새것을 안다.', a: '공자, 논어' },
+    { q: '기하학에 왕도는 없다.', a: '유클리드' },
+    { q: '천재는 1퍼센트의 영감과 99퍼센트의 노력이다.', a: '토머스 에디슨' },
+    { q: '실패한 게 아니다. 작동하지 않는 방법을 만 가지 발견했을 뿐이다.', a: '토머스 에디슨' },
+    { q: '아는 것이 힘이다.', a: '프랜시스 베이컨' },
+    { q: '내가 더 멀리 보았다면, 거인들의 어깨 위에 서 있었기 때문이다.', a: '아이작 뉴턴' },
+    { q: '자연이라는 책은 수학의 언어로 쓰여 있다.', a: '갈릴레오 갈릴레이' },
+    { q: '탁월함은 행동이 아니라 습관이다.', a: '윌 듀런트' },
+    { q: '필사즉생 필생즉사. 죽을 각오로 하면 살고, 살려고 하면 죽는다.', a: '이순신' },
+    { q: '서두르지 말고, 그러나 멈추지도 말라.', a: '요한 볼프강 폰 괴테' },
+    { q: '부끄러워하는 사람은 배우지 못한다.', a: '미쉬나 아보트' },
+    { q: '내가 만들 수 없는 것은 아직 이해한 게 아니다.', a: '리처드 파인만' },
+    { q: '두려워할 것은 없다. 이해해야 할 것만 있다.', a: '마리 퀴리' },
+    { q: '중요한 것은 질문을 멈추지 않는 것이다.', a: '알베르트 아인슈타인' },
+    { q: '감히 알려고 하라.', a: '호라티우스' },
+    { q: '하루도 선을 긋지 않는 날이 없게 하라.', a: '플리니우스' },
+    { q: '반복은 배움의 어머니다.', a: '라틴 격언' },
+    { q: '연습이 완벽을 만든다.', a: '영국 속담' },
+    { q: '배움의 뿌리는 쓰지만 그 열매는 달다.', a: '아리스토텔레스' },
+    { q: '시작이 반이다.', a: '한국 속담' },
+    { q: '돌다리도 두들겨 보고 건너라.', a: '한국 속담' },
+    { q: '열 번 찍어 안 넘어가는 나무 없다.', a: '한국 속담' },
+    { q: '우물을 파도 한 우물을 파라.', a: '한국 속담' },
+    { q: '물방울도 오래 떨어지면 돌을 뚫는다.', a: '중국 속담' },
+    { q: '배움은 물을 거슬러 가는 배와 같아, 나아가지 않으면 뒤로 간다.', a: '중국 격언' },
+    { q: '우공이 산을 옮긴다. 매일 조금씩이면 된다.', a: '중국 고사' },
+    { q: '반딧불과 눈빛으로도 공부는 된다. 조건이 아니라 마음이다.', a: '고사성어 형설지공' },
+    { q: '수학은 스포츠다. 쓰는 만큼 늘어난다.', a: '디알레고' },
+    { q: '틀린 문제는 네가 어디서 멈췄는지 알려 주는 지도야.', a: '개념맨' },
+    { q: '막히면 답부터 보지 말고 조건부터 다시 읽어 봐.', a: '개념맨' },
+    { q: '포기하고 싶은 그 문제가 너를 한 단계 올려 줄 문제다.', a: '개념맨' },
+    { q: '모르면 물어봐. 묻는 순간 이미 이긴 거야.', a: '디알레고' }
+  ];
+
+  function sokoSndOn() { var v = lsGet(SOKO_SND_KEY); return !(v === 0 || v === '0' || v === false); }
+  function sokoCtx() {
+    if (SOKO_AUD.ctx) return SOKO_AUD.ctx;
+    try {
+      var C = window.AudioContext || window.webkitAudioContext;
+      if (!C) return null;
+      SOKO_AUD.ctx = new C();
+    } catch (e) { SOKO_AUD.ctx = null; }
+    return SOKO_AUD.ctx;
+  }
+  function sokoResume() {
+    var c = SOKO_AUD.ctx;
+    if (c && c.state === 'suspended') { try { c.resume(); } catch (e) {} }
+  }
+  function sokoNoise(c) {
+    if (SOKO_AUD.noise) return SOKO_AUD.noise;
+    try {
+      var n = Math.floor(c.sampleRate * 0.3), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0);
+      for (var i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+      SOKO_AUD.noise = b;
+    } catch (e) { SOKO_AUD.noise = null; }
+    return SOKO_AUD.noise;
+  }
+  function sokoVibrate(ms) {
+    if (!sokoSndOn()) return;
+    try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {}
+  }
+  /* 상자를 미는 소리 — 낮은 둔탁함 + 바닥을 긁는 마찰(슥-쿵) */
+  function sokoSndPush() {
+    if (!sokoSndOn()) return;
+    var c = sokoCtx(); if (!c) return; sokoResume();
+    var t = c.currentTime + 0.005;
+    try {
+      var o = c.createOscillator(), g = c.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(148, t);
+      o.frequency.exponentialRampToValueAtTime(56, t + 0.17);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.30, t + 0.014);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.21);
+      o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + 0.22);
+      var o2 = c.createOscillator(), g2 = c.createGain();
+      o2.type = 'triangle';
+      o2.frequency.setValueAtTime(250, t + 0.01);
+      o2.frequency.exponentialRampToValueAtTime(150, t + 0.11);
+      g2.gain.setValueAtTime(0.0001, t + 0.01);
+      g2.gain.exponentialRampToValueAtTime(0.09, t + 0.025);
+      g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.15);
+      o2.connect(g2); g2.connect(c.destination); o2.start(t + 0.01); o2.stop(t + 0.16);
+      var nb = sokoNoise(c);
+      if (nb) {
+        var s = c.createBufferSource(); s.buffer = nb;
+        var bp = c.createBiquadFilter(); bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(760, t); bp.Q.value = 0.9;
+        var ng = c.createGain();
+        ng.gain.setValueAtTime(0.0001, t);
+        ng.gain.exponentialRampToValueAtTime(0.13, t + 0.02);
+        ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.19);
+        s.connect(bp); bp.connect(ng); ng.connect(c.destination); s.start(t); s.stop(t + 0.2);
+      }
+    } catch (e) {}
+  }
+  /* 상자가 목표 칸에 쏙 — 맑은 찰칵 */
+  function sokoSndDrop() {
+    if (!sokoSndOn()) return;
+    var c = sokoCtx(); if (!c) return; sokoResume();
+    var t = c.currentTime + 0.055;
+    try {
+      [[1046.5, 0.15], [1568, 0.10], [2093, 0.055]].forEach(function (p) {
+        var o = c.createOscillator(), g = c.createGain();
+        o.type = 'sine'; o.frequency.setValueAtTime(p[0], t);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(p[1], t + 0.008);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.26);
+        o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + 0.28);
+      });
+      var nb = sokoNoise(c);
+      if (nb) {
+        var s = c.createBufferSource(); s.buffer = nb;
+        var hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 2600;
+        var g3 = c.createGain();
+        g3.gain.setValueAtTime(0.09, t);
+        g3.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
+        s.connect(hp); hp.connect(g3); g3.connect(c.destination); s.start(t); s.stop(t + 0.06);
+      }
+    } catch (e) {}
+  }
+  /* 스테이지 클리어 — 짧은 맑은 화음(도-미-솔-도) */
+  function sokoSndClear() {
+    if (!sokoSndOn()) return;
+    var c = sokoCtx(); if (!c) return; sokoResume();
+    var t = c.currentTime + 0.02;
+    try {
+      [523.25, 659.25, 783.99, 1046.5].forEach(function (f, i) {
+        var tt = t + i * 0.085;
+        var o = c.createOscillator(), g = c.createGain();
+        o.type = (i === 3) ? 'triangle' : 'sine';
+        o.frequency.setValueAtTime(f, tt);
+        g.gain.setValueAtTime(0.0001, tt);
+        g.gain.exponentialRampToValueAtTime(0.16, tt + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, tt + 0.55);
+        o.connect(g); g.connect(c.destination); o.start(tt); o.stop(tt + 0.6);
+      });
+    } catch (e) {}
+  }
+  function sokoToggleSnd() {
+    var on = !sokoSndOn();
+    lsSet(SOKO_SND_KEY, on ? 1 : 0);
+    if (on) { sokoResume(); sokoSndDrop(); }
+    render();
+  }
+  /* 밀기 모션 — 상자는 '이전 칸'에서 밀려 들어오고, 캐릭터는 눌렸다 복원된다 */
+  function sokoAnimatePush(dir, bx, by, W) {
+    try {
+      var board = document.getElementById('sk-board'); if (!board) return;
+      var d = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[dir]; if (!d) return;
+      var first = board.children[0];
+      var cell = (first && first.offsetWidth) ? first.offsetWidth : 32;
+      var pEl = board.querySelector('.p');
+      if (pEl) {
+        pEl.style.setProperty('--skpx', (-d[0] * cell * 0.13).toFixed(1) + 'px');
+        pEl.style.setProperty('--skpy', (-d[1] * cell * 0.13).toFixed(1) + 'px');
+        pEl.classList.remove('sk-push');
+        void pEl.offsetWidth;
+        pEl.classList.add('sk-push');
+      }
+      var bEl = board.children[by * W + bx];
+      if (bEl && bEl.className.indexOf('b') >= 0) {
+        bEl.style.setProperty('--skbx', (-d[0] * cell).toFixed(1) + 'px');
+        bEl.style.setProperty('--skby', (-d[1] * cell).toFixed(1) + 'px');
+        bEl.classList.add('sk-shove');
+      }
+    } catch (e) {}
+  }
+
   var SOKO_STAGES = [
     { d: '입문', m: ['#####', '# . #', '# $ #', '# @ #', '#####'] },
     { d: '입문', m: ['######', '# .  #', '#    #', '# $  #', '#  @ #', '######'] },
@@ -7536,6 +7772,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
           '<div class="t">스테이지 <b>' + (st.level + 1) + '</b> <span class="tier">' + SOKO_STAGES[st.level].d + '</span></div>' +
           '<div class="s">목표 <b>' + c.on + '/' + c.goals + '</b> · 이동 <b>' + st.moves + '</b> · 밀기 <b>' + st.pushes + '</b></div>' +
         '</div>' +
+        '<button class="skpick sksnd' + (sokoSndOn() ? '' : ' off') + '" data-gm="sksnd" aria-label="효과음 켜기·끄기">' + (sokoSndOn() ? '🔊' : '🔇') + '</button>' +
         '<button class="skpick" data-gm="skpick">' + (st.sel ? '닫기' : '☰ ' + total + '/' + SOKO_STAGES.length) + '</button>' +
       '</div>' +
       '<div class="skprog"><i style="width:' + pct + '%"></i></div>';
@@ -7546,7 +7783,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     var p = sokoParse(st.rows);
     var vw = Math.min((window.innerWidth || 390), 480);
     var cell = Math.floor((vw - 46 - (p.W - 1) * 2) / p.W);
-    cell = Math.max(18, Math.min(40, cell));
+    cell = Math.max(18, Math.min(46, cell));      /* v35g — 전신 캐릭터가 잘 보이게 조금 크게 */
     var html = '';
     for (var y = 0; y < p.H; y++) {
       for (var x = 0; x < p.W; x++) {
@@ -7557,7 +7794,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
         var inner = '';
         if (p.boxes[k] && p.goals[k]) cls += ' b on';
         else if (p.boxes[k]) cls += ' b';
-        if (p.player === k) inner = '<span class="p"><img src="' + charImg() + '" alt=""></span>';
+        if (p.player === k) inner = '<span class="p"><img src="' + SOKO_HERO + '" alt="' + charName() + ' 전신"></span>';
         html += '<div class="' + cls + '" style="width:' + cell + 'px;height:' + cell + 'px">' + inner + '</div>';
       }
     }
@@ -7598,15 +7835,16 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     var parts = p.player.split(','), x = +parts[0], y = +parts[1];
     var nx = x + d[0], ny = y + d[1], nk = nx + ',' + ny;
     if (p.walls[nk] || nx < 0 || ny < 0 || nx >= p.W || ny >= p.H) return;
-    var moved = false;
+    var moved = false, pushed = false, onGoal = false, bx = -1, by = -1;
     if (p.boxes[nk]) {
-      var bx = nx + d[0], by = ny + d[1], bk = bx + ',' + by;
-      if (p.walls[bk] || p.boxes[bk] || bx < 0 || by < 0 || bx >= p.W || by >= p.H) return;
+      var tbx = nx + d[0], tby = ny + d[1], bk = tbx + ',' + tby;
+      if (p.walls[bk] || p.boxes[bk] || tbx < 0 || tby < 0 || tbx >= p.W || tby >= p.H) return;
       st.undo.push(st.rows.slice());
       st.rows[y] = setChar(st.rows[y], x, p.goals[x + ',' + y] ? '.' : ' ');
       st.rows[ny] = setChar(st.rows[ny], nx, p.goals[nk] ? '+' : '@');
-      st.rows[by] = setChar(st.rows[by], bx, p.goals[bk] ? '*' : '$');
+      st.rows[tby] = setChar(st.rows[tby], tbx, p.goals[bk] ? '*' : '$');
       st.pushes++;
+      pushed = true; onGoal = !!p.goals[bk]; bx = tbx; by = tby;
       moved = true;
     } else {
       st.undo.push(st.rows.slice());
@@ -7617,8 +7855,14 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     if (!moved) return;
     st.moves++;
     if (st.undo.length > 200) st.undo.shift();
-    if (sokoSolved(sokoParse(st.rows))) { st.won = true; sokoClear(); return; }
-    render();
+    if (pushed) {                       /* 빈 칸 이동과 달리, 밀 때만 소리·진동·무게감 */
+      sokoSndPush();
+      if (onGoal) sokoSndDrop();
+      sokoVibrate(onGoal ? 20 : 14);
+    }
+    if (sokoSolved(sokoParse(st.rows))) { st.won = true; sokoClear(); }
+    else { render(); }
+    if (pushed) sokoAnimatePush(dir, bx, by, p.W);   /* 연타해도 상태는 위에서 이미 확정 */
   }
   function setChar(s, i, ch) { return s.substr(0, i) + ch + s.substr(i + 1); }
   /* 클리어 — 짧은 토스트를 띄우고 1초 뒤 바로 다음 스테이지로 자동 전환 */
@@ -7641,22 +7885,35 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     var last = lv >= SOKO_LAST;
     st.clearMsg = '스테이지 ' + (lv + 1) + ' 클리어!' + (got ? ' +' + got + ' XP' : '') + (last ? ' · 30개 완주 🏆' : '');
     render();
+    setTimeout(sokoSndClear, 240);      /* '찰칵' 안착음 뒤에 화음이 이어지게 */
     sokoCancelAuto();
     GM.skTimer = setTimeout(function () {
       GM.skTimer = null;
       var cur = GM.st;
       if (GM.game !== 'soko' || !cur || cur.level !== lv || !cur.won) return;
-      if (last) {
-        cur.won = true;
-        GM.ov = { ok: true, last: true,
-                  title: '소코반 30 스테이지 완주!',
-                  sub: '모든 상자를 목표 칸에 쌓았어요. 진짜 대단해요!', xp: 0 };
-        render();
-        return;
-      }
-      gmSokoStart(lv + 1);   /* 새 판은 토스트 없이 바로 시작 */
+      sokoShowClearCard(lv, got, last);
+    }, 620);
+  }
+  /* v35g — 클리어 카드: 스테이지마다 다른 공부 명언. 카드를 읽고 누르면 다음 스테이지,
+     가만히 있어도 5.5초 뒤 자동으로 넘어갑니다(예전 '클리어 즉시 다음 판' 흐름 유지). */
+  function sokoShowClearCard(lv, got, last) {
+    var qt = SOKO_QUOTES[Math.abs(lv) % SOKO_QUOTES.length] || SOKO_QUOTES[0];
+    GM.ov = { ok: true, last: last, soko: true, quote: qt,
+              title: '스테이지 ' + (lv + 1) + ' 클리어!',
+              sub: last ? '30 스테이지 완주! 상자를 모두 제자리에 넣었어요.'
+                        : SOKO_STAGES[lv].d + ' 단계 통과! 다음 판이 기다려요.',
+              xp: got };
+    render();
+    if (last) return;
+    sokoCancelAuto();
+    GM.skTimer = setTimeout(function () {
+      GM.skTimer = null;
+      var o = GM.ov;
+      if (GM.game !== 'soko' || !o || !o.soko) return;
+      GM.ov = null;
+      gmSokoStart(lv + 1);
       render();
-    }, 950);
+    }, 5500);
   }
 
 
@@ -7710,9 +7967,11 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     if (act === 'trans') { trAnswer(v); return; }
     if (act === 'trnext') { trNext(); return; }
     if (act === 'list') { gmStopTimer(); sokoCancelAuto(); GM.game = ''; GM.st = null; GM.ov = null; GM.trick = null; render(); return; }
+    if (act === 'sksnd') { sokoToggleSnd(); return; }
     if (act === 'skpick') { var sstt = GM.st; if (sstt) { sstt.sel = !sstt.sel; render(); } return; }
     if (act === 'skstart') { sokoCancelAuto(); gmSokoStart(Number(v)); render(); return; }
     if (act === 'next') {
+      sokoCancelAuto();
       var o = GM.ov;
       GM.ov = null;
       var st = GM.st;
@@ -7778,6 +8037,13 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     if (act === 'jclose') { GM.journey = false; render(); return; }
     if (act === 'upclose') { S.v22up = null; render(); return; }
   }
+
+  /* 첫 터치/클릭에서 오디오 잠금을 풀어 둔다(모바일 브라우저 정책) */
+  (function () {
+    var unlock = function () { sokoResume(); };
+    document.addEventListener('pointerdown', unlock, { passive: true });
+    document.addEventListener('touchstart', unlock, { passive: true });
+  })();
 
   /* 김에: 스와이프 */
   (function () {
