@@ -557,34 +557,6 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
   .sxrow .at2{font-size:10.5px;font-weight:700;color:#9A958A;margin-top:2px}
   .stuall .sxfoot{font-size:11px;font-weight:700;color:#5A6474;margin-top:8px;line-height:1.55;
                   white-space:normal;word-break:break-word;overflow-wrap:anywhere}
-  /* ── v33e: 세로 화면(360~390px)에서 학생 상세가 오른쪽으로 잘리지 않게 ──
-     .panel{overflow:hidden} 이라 넘친 부분은 스크롤도 안 되고 그냥 잘렸다.
-     grid 의 1fr 은 min-width:auto 라 입력칸 최소폭만큼 열이 밀려나므로 minmax(0,1fr) 로 바꾼다. */
-  .rrow{grid-template-columns:26px minmax(0,1fr)}
-  .rrow > *{min-width:0}
-  .rrow .rb{min-width:0;max-width:100%}
-  .rrow .rf{flex-wrap:wrap;row-gap:4px}
-  .rrow .rin{width:100%;max-width:100%;min-width:0;box-sizing:border-box}
-  .rrow .rm,.recsum,.recsum .c{min-width:0;max-width:100%}
-  .ansnote,.rrow .ansnote{min-width:0;max-width:100%;white-space:normal;word-break:break-word;overflow-wrap:anywhere}
-  .panel .bd{max-width:100%;overflow-wrap:anywhere}
-  /* v33e — 🧑‍🎓 학생의 모든 시험 */
-  .stuall{border:1.5px solid var(--line);border-radius:12px;background:#FAF8F3;padding:9px 10px;margin-bottom:10px;max-width:100%}
-  .stuall .sh{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12.5px;color:var(--navy);margin-bottom:6px;min-width:0}
-  .stuall .sh .x{margin-left:auto;font-size:11px;font-weight:800;color:var(--muted)}
-  .sxrow{background:#fff;border:1px solid var(--line);border-radius:10px;padding:7px 9px;margin-top:6px;max-width:100%}
-  .sxrow.cur{border-color:var(--gold);background:#FFFDF6}
-  .sxrow.off{opacity:.55}
-  .sxrow .t1{display:flex;flex-wrap:wrap;gap:5px;align-items:center;min-width:0}
-  .sxrow .nm2{border:0;background:none;padding:0;margin:0;font:inherit;font-size:12.5px;font-weight:900;
-              color:var(--navy);text-align:left;cursor:pointer;min-width:0;max-width:100%;overflow-wrap:anywhere}
-  .sxrow .nm2:active{color:var(--gold-d)}
-  .sxrow .st{font-size:11.5px;font-weight:700;color:#3D4A5C;margin-top:3px;line-height:1.55;
-             white-space:normal;word-break:break-word;overflow-wrap:anywhere}
-  .sxrow .st .dim{color:#A9A498;font-weight:700}
-  .sxrow .at2{font-size:10.5px;font-weight:700;color:#9A958A;margin-top:2px}
-  .stuall .sxfoot{font-size:11px;font-weight:700;color:#5A6474;margin-top:8px;line-height:1.55;
-                  white-space:normal;word-break:break-word;overflow-wrap:anywhere}
   .lnkbtn{background:none;border:0;padding:0;font:inherit;font-weight:800;color:var(--navy);text-decoration:underline;text-decoration-style:dotted;cursor:pointer}
 
   .toast{
@@ -4048,7 +4020,6 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
         '</div>' +
       '</div>' +
       answerKeyPanel() +        /* v33e — '모든 문제 정답표'는 가장 아래 */
-      answerKeyPanel() +        /* v33e — '모든 문제 정답표'는 가장 아래 */
       '<div class="stamp">디알레고매쓰랩 · 원장님 전용</div>' +
     '</div>';
   }
@@ -4545,7 +4516,6 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
       : '2차 상태와 답안을 고치고, 오답 문항을 넣거나 뺄 수 있습니다. 이 시험은 <b>오답체크</b> 방식이라 점수는 없고 오답 건수만 바뀝니다. ';
     var resetLbl = isAuto ? '🔄 이 학생 기록 전체 초기화 (처음부터 다시 풀기)' : '🔄 이 학생의 이 시험 기록 전체 지우기';
     return html + sum + '<div style="margin-bottom:9px">' + badges + '</div>' + whoLine +
-      stuAllPanel() +   /* v33e — 이 학생의 모든 시험 · 최근 상황 */
       stuAllPanel() +   /* v33e — 이 학생의 모든 시험 · 최근 상황 */
       (isAuto && !answered
         ? '<div class="note" style="margin-bottom:9px">이 시험에 아직 <b>기록이 없습니다</b>. 학생이 이 시험을 풀고 제출하면 점수·답안이 여기에 나옵니다. 답안을 입력해 저장하면 원장님이 직접 채점 기록을 만들 수도 있습니다.</div>'
@@ -7324,8 +7294,6 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
       if (rp && rp.scrollIntoView) { try { rp.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) { rp.scrollIntoView(); } }
     }
     else if (act === 'recLoad') { loadAdminRecord(); }
-    else if (act === 'stuExamGo') { stuGoExam(t.getAttribute('data-exam')); }
-    else if (act === 'stuAllReload') { loadStudentAll(S.rec.studentId, true); }
     else if (act === 'stuExamGo') { stuGoExam(t.getAttribute('data-exam')); }
     else if (act === 'stuAllReload') { loadStudentAll(S.rec.studentId, true); }
     else if (act === 'recSave') { saveAdminRecord(); }
