@@ -3729,7 +3729,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
       S.noteFilesBusy[k] = false;
       if (!res || !res.ok) { S.noteFiles[k] = ''; return; }   // 실패는 조용히 (다음에 다시 시도)
       S.noteFiles[k] = 'data:' + (res.mime || 'application/octet-stream') + ';base64,' + res.dataB64;
-      if (S.tab === 'note') render();
+      if (S.tab === 'note' || S.screen === 'admin') render();   // 원장님 화면의 노트 목록도 다시 그린다
     }).catch(function () { S.noteFilesBusy[k] = false; });
   }
 
