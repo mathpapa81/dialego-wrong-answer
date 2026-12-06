@@ -1,13 +1,14 @@
 /* 디알레고의 전사 — 서비스워커 (2026-12-06)
    화면(index.html)은 항상 네트워크에서 새로 받고, 끊겼을 때만 저장본을 씁니다.
    Apps Script(다른 도메인) 호출은 건드리지 않습니다.
+   v35i: 학생 홈 — 유튜브·인스타 로고 낚시 배지 + '🚨 딱 걸렸다!' 팩폭 모달(개념맨 힘주는 표정 art/cm_push.png).
    v35h: 소코반 — 상자를 미는 순간 개념맨이 두 손으로 미는 포즈(art/cm_push.png)로 바뀌었다가 서 있는 전신으로 복귀.
    v35g: 소코반 — 캐릭터 전신(art/cm_hero.png)·상자 밀기 저항감·Web Audio 효과음(🔊 토글)·스테이지마다 공부 명언.
    v35f: 질문 작성 사진 안내에 '자동채점 시험지는 사진 없이 시험명·번호만 적어도 질문 가능' 한 줄 추가.
    v35e: 학생 질문 문제 사진(📷 최대 2장)은 화면만 바뀝니다(qimg 폴더와 무관).
    v29: 틀린 문항 문제 사진(qimg/T###/qNN.jpg)을 처음 볼 때만 받아 저장합니다(미리 받지 않음).
    화면을 크게 고치면 CACHE 이름의 버전을 올려 주세요. */
-var CACHE = 'dialego-warrior-v35h-20261207';
+var CACHE = 'dialego-warrior-v35i-20261207';
 var ASSETS = ['./', './index.html', './game.html', './manifest.webmanifest',
               './art/cm_hero.png', './art/cm_push.png',
               './icon-192.png', './icon-512.png', './apple-touch-icon.png',
