@@ -3721,7 +3721,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     S.noteFilesBusy = S.noteFilesBusy || {};
     if (S.noteFilesBusy[k] || S.noteFiles[k]) return;
     S.noteFilesBusy[k] = true;
-    call('apiNoteFile', [S.token, '', id, idx]).then(function (res) {
+    call('apiNoteFile', [S.token || S.adminToken, S.pin || '', id, idx]).then(function (res) {
       S.noteFilesBusy[k] = false;
       if (!res || !res.ok) { S.noteFiles[k] = ''; return; }   // 실패는 조용히 (다음에 다시 시도)
       S.noteFiles[k] = 'data:' + (res.mime || 'application/octet-stream') + ';base64,' + res.dataB64;
@@ -3800,7 +3800,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     var cached = (S.noteFiles || {})[k];
     if (cached && cached.indexOf('data:') === 0) { open(cached); return; }
     busy(true);
-    call('apiNoteFile', [S.token, '', id, idx]).then(function (res) {
+    call('apiNoteFile', [S.token || S.adminToken, S.pin || '', id, idx]).then(function (res) {
       busy(false);
       if (!res || !res.ok) { toast((res && res.message) || '파일을 불러오지 못했어요.'); return; }
       var dataUrl = 'data:' + (res.mime || 'application/octet-stream') + ';base64,' + res.dataB64;
