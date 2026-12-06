@@ -3847,6 +3847,17 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     if (d && d.parentNode) d.parentNode.removeChild(d);
   }
 
+  // 라이트박스는 #app 밖(body)에 붙기 때문에 앱의 클릭 위임이 닿지 않는다 → 문서에서 직접 닫는다.
+  //  (노트 첨삭지·질문 첨삭지가 같은 창을 쓴다. 2026-12-06 v35b)
+  document.addEventListener('click', function (ev) {
+    var d = document.getElementById('nt-lightbox');
+    if (!d || !ev.target) return;
+    if (ev.target === d || (d.contains && d.contains(ev.target))) ntLightboxClose();
+  });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape') ntLightboxClose();
+  });
+
   /** PDF 등 — noteFile 로 받아 새 탭/뷰어로 연다 (미리 받아 두지 않는다) */
   function ntOpenFile(id, idx) {
     var k = ntFileKey(id, idx);
