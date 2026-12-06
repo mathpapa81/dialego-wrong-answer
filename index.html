@@ -4913,6 +4913,16 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     }).catch(function () { busy(false); toast('저장에 문제가 있어요.'); });
   }
 
+  /* 원장님 모드에서 학생 화면으로 — 이 폰에 학생 로그인이 살아 있으면 저장본으로 바로 연다 */
+  function backToStudent() {
+    var sv = lsGet(LS_KEY);
+    if (!S.student && sv && sv.token) { window.location.href = window.location.pathname; return true; }
+    S.screen = S.student ? 'main' : 'login';
+    S.loginMsg = '';
+    S.pwOpen = false;
+    render();
+    return false;
+  }
   function openAdmin() {
     if (S.adminToken) { S.screen = 'admin'; loadAdmin(); return; }
     S.screen = 'adminLogin';
@@ -6899,14 +6909,12 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     else if (act === 'submit') { submitWrongs(); }
     else if (act === 'mark') { markStatus(Number(t.getAttribute('data-q')), t.getAttribute('data-st')); }
     else if (act === 'adminOpen') { openAdmin(); }
-    else if (act === 'adminExit') { S.screen = S.student ? 'main' : 'login'; S.loginMsg = ''; S.pwOpen = false; render(); }
+    else if (act === 'adminExit') { backToStudent(); }
     else if (act === 'adminLogin') { doAdminLogin(); }
     else if (act === 'adminLogout') {
       sesDel(ADMIN_SESS);
       S.adminToken = null; S.admin = null; S.adminExams = []; S.adminExamId = ''; S.adminStudents = []; S.pin = '';
-      S.screen = S.student ? 'main' : 'login';
-      render();
-      toast('원장님 모드를 잠갔어요.');
+      if (!backToStudent()) toast('원장님 모드를 잠갔어요.');
     }
     else if (act === 'pwOpen') { openPwModal(); }
     else if (act === 'pwClose') {
