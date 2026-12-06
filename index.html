@@ -7083,18 +7083,64 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
       return;
     }
 
-    if (isAdminUrl) { S.screen = 'adminLogin'; render(); return; }
+    if (isAdminUrl) {
+      /* 원장님 모드 — 같은 탭에서 새로고침하면 다시 PIN 을 묻지 않는다(sessionStorage).
+         학생 접속에는 이 토큰이 실리지 않는다. */
+      var asess = sesGet(ADMIN_SESS);
+      if (asess && asess.token) {
+        S.adminToken = asess.token;
+        S.pin = asess.pin || '';
+        S.screen = 'admin';
+        render();
+        call('apiAdminExams', [S.adminToken]).then(function (r) {
+          if (!r || !r.ok) { sesDel(ADMIN_SESS); S.adminToken = null; S.screen = 'adminLogin'; render(); return; }
+          S.adminExams = r.exams || [];
+          if (!S.adminExamId || !S.adminExams.filter(function (e) { return e.id === S.adminExamId; }).length) {
+            S.adminExamId = S.adminExams.length ? S.adminExams[0].id : '';
+          }
+          loadAdmin();
+        }).catch(function () { /* 연결이 잠깐 끊겨도 원장님 화면은 그대로 둔다 */ });
+        return;
+      }
+      S.screen = 'adminLogin';
+      render();
+      return;
+    }
 
     var saved = lsGet(LS_KEY);
     if (saved && saved.token) {
       S.token = saved.token;
       if (isDemoToken(saved.token)) window.__demoLogged = true;   // 체험 계정은 새로 열어도 데모로
+      // ① 마지막 화면이 있으면 서버를 기다리지 않고 바로 그린다 → 뒤에서 최신 정보 갱신
+      if (restoreSnap(saved)) { refreshMe(); return; }
+      // ② 저장본이 없을 때(이 기기 첫 입장)만 서버에 물어본다
       busy(true);
       call('apiMe', [saved.token]).then(function (res) {
         busy(false);
-        if (res.ok) { applyMe(res); }
-        else { lsDel(LS_KEY); S.screen = 'login'; render(); }
-      }).catch(function () { busy(false); S.screen = 'login'; render(); });
+        if (res && res.ok) { applyMe(res); return; }
+        if (res && res.code === 'unauthorized') {   // 서버가 '토큰 무효'라고 답한 경우만 로그아웃
+          clearSnap();
+          lsDel(LS_KEY);
+          S.token = null;
+          S.screen = 'login';
+          S.loginMsg = '다시 로그인해 주세요.';
+          S.loginMsgType = 'bad';
+          render();
+          return;
+        }
+        // 통신 순단·서버 오류 — 토큰은 그대로 두고 다시 시도하게 한다
+        S.screen = 'login';
+        S.loginMsg = '연결이 잠깐 끊겼어요. 한 번 더 눌러 주세요.';
+        S.loginMsgType = 'bad';
+        S.last4 = saved.last4 || S.last4;
+        render();
+      }).catch(function () {
+        busy(false);
+        S.screen = 'login';
+        S.loginMsg = '연결이 잠깐 끊겼어요. 한 번 더 눌러 주세요.';
+        S.loginMsgType = 'bad';
+        render();
+      });
       return;
     }
     S.screen = 'login';

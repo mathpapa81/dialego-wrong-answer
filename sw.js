@@ -43,6 +43,21 @@ self.addEventListener('fetch', function (e) {
     return;
   }
 
+  // 캐릭터 그림(art/)은 처음 볼 때만 받아 저장하고, 다음부터는 저장본을 씁니다.
+  if (/\/art\/[a-z0-9_]+\.(jpg|jpeg|png)$/.test(url.pathname)) {
+    e.respondWith(caches.match(req).then(function (hit) {
+      if (hit) return hit;
+      return fetch(req).then(function (r) {
+        if (r && r.ok) {
+          var cp = r.clone();
+          caches.open(CACHE).then(function (c) { c.put(req, cp); }).catch(function () {});
+        }
+        return r;
+      });
+    }));
+    return;
+  }
+
   // 문제 사진은 처음 볼 때만 받아 저장하고, 다음부터는 저장본을 씁니다. (7MB 전체 미리 받기 방지)
   if (/\/qimg\/T\d{3}\/q\d{2}\.jpg$/.test(url.pathname)) {
     e.respondWith(caches.match(req).then(function (hit) {
