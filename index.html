@@ -210,6 +210,42 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
   @keyframes snarePop{0%{transform:scale(.3) rotate(-8deg);opacity:0}60%{transform:scale(1.12) rotate(2deg)}100%{transform:none;opacity:1}}
   @keyframes snareShake{0%,100%{transform:rotate(0)}15%{transform:rotate(-5deg)}30%{transform:rotate(4deg)}45%{transform:rotate(-3deg)}60%{transform:rotate(2deg)}80%{transform:rotate(-1deg)}}
   @media (prefers-reduced-motion:reduce){.snare-alarm,.snare-cm{animation:none}}
+
+  /* ── 🧚 질문요정 디아(워터걸) — 학생 홈 플로팅 질문 버튼 (2026-12-07 v36) ── */
+  .body.diapad{padding-bottom:104px}
+  .diafab{position:fixed;right:14px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:44;
+    display:block;width:64px;height:64px;background:none;border:0;padding:0;margin:0;
+    font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .diafab .bub{position:absolute;right:0;bottom:calc(100% + 9px);width:max-content;max-width:192px;
+    background:linear-gradient(180deg,#FFFFFF 0%,#F2FAFF 100%);border:1.5px solid #B9E2F7;
+    border-radius:15px 15px 5px 15px;padding:8px 11px 8px 12px;font-size:12px;font-weight:800;line-height:1.45;
+    color:var(--ink);text-align:left;letter-spacing:-.01em;word-break:keep-all;
+    box-shadow:0 8px 20px rgba(15,27,51,.16);
+    transition:opacity .28s ease,transform .28s ease,visibility .28s}
+  .diafab .bub:after{content:'';position:absolute;right:14px;bottom:-6.5px;width:11px;height:11px;
+    background:#F4FBFF;border-right:1.5px solid #B9E2F7;border-bottom:1.5px solid #B9E2F7;
+    transform:rotate(45deg);border-bottom-right-radius:2px}
+  .diafab.mini .bub{opacity:0;visibility:hidden;transform:translateY(6px) scale(.94)}
+  .diafab .bub b{color:#1573B8}
+  .diafab .bub .sp{display:inline-block;animation:diaDrop 1.9s ease-in-out infinite}
+  .diafab .bub.pop{animation:diaBubPop .38s cubic-bezier(.2,1.5,.4,1) both}
+  .diafab .av{position:relative;display:block;width:64px;height:64px;border-radius:50%;
+    background:radial-gradient(circle at 50% 36%,#FFFFFF 0%,#DDEEFF 56%,#B3DCF9 100%);
+    border:2.5px solid #fff;box-shadow:0 10px 22px rgba(15,27,51,.28),0 0 0 3px rgba(120,190,245,.32);
+    animation:diaBob 3.6s ease-in-out infinite;transition:transform .12s}
+  .diafab .av img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
+  .diafab .av .q{position:absolute;right:-4px;bottom:-3px;width:23px;height:23px;border-radius:50%;
+    background:linear-gradient(180deg,#4FB3F7,#1573B8);color:#fff;font-size:13.5px;font-weight:900;line-height:1;
+    display:flex;align-items:center;justify-content:center;border:2px solid #fff;
+    box-shadow:0 3px 8px rgba(21,115,184,.45)}
+  .diafab:active .av{transform:scale(.93)}
+  @keyframes diaBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+  @keyframes diaDrop{0%,100%{transform:translateY(0);opacity:.6}50%{transform:translateY(-4px);opacity:1}}
+  @keyframes diaBubPop{0%{transform:scale(.9);opacity:.4}100%{transform:none;opacity:1}}
+  @media (prefers-reduced-motion:reduce){
+    .diafab .av,.diafab .bub .sp,.diafab .bub.pop,.diafab .bub{animation:none;transition:none}
+  }
+  #dia-qcard{scroll-margin-top:74px}
   /* ── 🏅 XP·선물 규칙 시트 (2026-12-06) ── */
   .xps{font-size:12.5px;color:#4A4638}
   .xps .sec{font-size:12px;font-weight:900;color:var(--navy2);margin:16px 0 7px;letter-spacing:-.2px}
@@ -2222,6 +2258,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
         '</div>';
     var kOpen = isAuto && ((!S.gradeResult && !!S.activeQ) || (S.tab === 'check' && !S.grade2 && !!S.activeQ2) ||
       (S.tab === 'check' && S.stage3 && !!S.activeQ3));
+    var diaOn = !kOpen && S.tab !== 'game';      // 게임 조작부·수학 키패드 위에는 띄우지 않는다
 
     return topbar({
       title: '<div class="t">' + esc(st.name) + ' <span style="color:var(--topsub);font-weight:600;font-size:12px">' + esc(st.grade) + '</span>' +
@@ -2231,7 +2268,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
       action: '<button class="ghost" data-act="adminOpen">원장님</button>' +
               '<button class="ghost" data-act="logout">학생 변경</button>'
     }) +
-    '<div class="body' + (kOpen ? ' kopen' : '') + '">' +
+    '<div class="body' + (kOpen ? ' kopen' : '') + (diaOn ? ' diapad' : '') + '">' +
       lvCardHtml() +
       '<div class="quickbar">' +
         '<button class="tiny" data-act="xpOpen">🏅 XP·선물</button>' +
@@ -2249,6 +2286,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
       tabHtml + tabPane +
       (isDemoToken(S.token) ? '<div class="hint" style="text-align:center">체험 계정 <b>만점테스트</b>로 보는 중이에요. 연습용 화면이라 여기서 남긴 기록은 저장되지 않습니다.</div>' : '') +
       '<div class="stamp">디알레고매쓰랩 · 디알레고의 전사</div>' +
+      (diaOn ? diaFairyHtml() : '') +
     '</div>';
   }
 
@@ -3464,10 +3502,100 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     return list.length ? list.map(studentQCard).join('') : qnaEmptyCard();
   }
 
+
+  /* ─────────────── 🧚 질문요정 디아(워터걸) — 질문 독려 (2026-12-07 v36) ───────────────
+     학생 홈 오른쪽 아래에 디아 아바타 + 말풍선. 누르면 💬 질문 탭의 질문 입력 칸으로 간다.
+     · 말풍선은 11초 뒤 접혀 아바타만 남는다(화면을 오래 가리지 않게). 탭을 옮기면 다시 펴진다.
+     · 게임 탭·수학 키패드가 열리면 숨긴다. 원장님 모드·로그인 화면에는 그리지 않는다. */
+  var DIA_LINES = [
+    '<b>모르는 거?</b> 디아한테 물어봐 💧',
+    '막힌 문제, 나한테 <b>물어봐!</b> 🌊',
+    '질문하면 <b>손풀이</b>가 와요 ✍️',
+    '<b>한 줄만</b> 적어도 돼! 🫧',
+    '어디서 막혔는지 <b>말해 줘</b> 💭'
+  ];
+  var DIA_I = 0, DIA_T = null, DIA_HIDE = false, DIA_HT = null;
+  var DIA_ROT_MS = 6000, DIA_HIDE_MS = 11000;
+
+  function diaFairyHtml() {
+    return '<button class="diafab' + (DIA_HIDE ? ' mini' : '') + '" id="dia-fab" data-act="diaAsk" aria-label="질문요정 디아에게 질문하기">' +
+      '<span class="bub" id="dia-bub"><span id="dia-bub-t">' + DIA_LINES[DIA_I % DIA_LINES.length] + '</span></span>' +
+      '<span class="av"><img src="art/dia_avatar.png" alt="질문요정 디아(워터걸)"><span class="q" aria-hidden="true">?</span></span>' +
+    '</button>';
+  }
+  function diaNextLine() {
+    var el = document.getElementById('dia-bub-t');
+    if (!el) { diaStop(); return; }
+    if (DIA_HIDE) return;                       // 접힌 동안에는 문구를 바꾸지 않는다
+    DIA_I = (DIA_I + 1) % DIA_LINES.length;
+    el.innerHTML = DIA_LINES[DIA_I];
+    var b = document.getElementById('dia-bub');
+    if (b) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
+  }
+  function diaArmHide() {
+    if (DIA_HIDE || DIA_HT) return;
+    DIA_HT = setTimeout(function () {
+      DIA_HT = null;
+      if (DIA_HIDE) return;
+      var f = document.getElementById('dia-fab');
+      if (!f) return;
+      DIA_HIDE = true;
+      f.classList.add('mini');                  // 말풍선만 접고 아바타는 그대로
+    }, DIA_HIDE_MS);
+  }
+  function diaStart() {
+    if (DIA_T) { diaArmHide(); return; }
+    DIA_T = setInterval(diaNextLine, DIA_ROT_MS);
+    diaArmHide();
+  }
+  function diaStop() {
+    if (DIA_T) { clearInterval(DIA_T); DIA_T = null; }
+    if (DIA_HT) { clearTimeout(DIA_HT); DIA_HT = null; }
+  }
+  /** 탭을 옮기거나 '질문하러 가기'를 누르면 말풍선을 다시 편다. */
+  function diaShow() {
+    DIA_HIDE = false;
+    if (DIA_HT) { clearTimeout(DIA_HT); DIA_HT = null; }
+    var f = document.getElementById('dia-fab');
+    if (f) f.classList.remove('mini');
+    diaArmHide();
+  }
+
+  /** 질문 칸이 화면에 보이게 올린다. focus 면 커서까지 넣는다(이미 질문 탭일 때). */
+  function diaFocusQ(focus) {
+    var card = document.getElementById('dia-qcard') || document.getElementById('in-qsubj');
+    if (card && card.scrollIntoView) {
+      try { card.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+      catch (e) { try { card.scrollIntoView(); } catch (e2) {} }
+    }
+    if (focus) {
+      var el = document.getElementById('in-qsubj');
+      if (el) {
+        try { el.focus({ preventScroll: true }); } catch (e3) { try { el.focus(); } catch (e4) {} }
+      }
+    }
+  }
+
+  function diaAsk() {
+    var wasQna = (S.tab === 'qna');
+    diaShow();
+    if (!wasQna) {
+      gmStopTimer();
+      S.tab = 'qna'; S.selected = {};
+      render();
+      if (typeof loadMyQuestions === 'function') loadMyQuestions();
+      toast('요정 디아가 질문 칸을 열었어! 💧');
+      setTimeout(function () { diaFocusQ(false); }, 60);
+    } else {
+      diaFocusQ(true);
+      toast('여기다 적어 주면 돼! 막힌 건 다 물어봐 💧');
+    }
+  }
+
   function paneQna() {
     var list = S.questions || [];
     return '' +
-      '<div class="card pad" style="margin-bottom:16px">' +
+      '<div class="card pad" id="dia-qcard" style="margin-bottom:16px">' +
         '<div class="sechead" style="margin:0 0 10px"><h2>선생님께 질문하기</h2><span class="cnt">수업 밖에서 막힌 문제</span></div>' +
         '<div class="field"><label>교재 / 단원 / 문제 번호</label>' +
           '<input id="in-qsubj" class="input" type="text" maxlength="120" placeholder="예: 신기박기 3단원 12번"></div>' +
@@ -5980,6 +6108,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     if (S.v22up) html += lvUpHtml();
     if (GM.journey) html += journeyHtml();
     app.innerHTML = html;
+    if (S.screen === 'main') diaStart(); else diaStop();
     if (S.screen === 'login') {
       var el = document.getElementById('in-last4');
       if (el && !S.last4) el.focus();
@@ -8612,6 +8741,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
       gmStopTimer();
       S.tab = t.getAttribute('data-tab');
       S.selected = {};
+      diaShow();
       render();
       if (S.tab === 'qna') loadMyQuestions();
       if (S.tab === 'daily') loadDaily();
@@ -8706,6 +8836,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
       if (!backToStudent()) toast('원장님 모드를 잠갔어요.');
     }
     else if (act === 'snare') { openSnare(t.getAttribute('data-sns')); }
+    else if (act === 'diaAsk') { diaAsk(); }
     else if (act === 'xpOpen') { openXpSheet(); }
     else if (act === 'xpClose') {
       var xpWrap = t.classList && t.classList.contains('modalwrap');
