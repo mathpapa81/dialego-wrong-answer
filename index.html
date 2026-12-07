@@ -1451,7 +1451,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
         message: '체험 화면이라 저장되지 않았어요. (사진 ' + n + '장)' };
     },
     apiAdminLogin: function (pin) {
-      if (String(pin || '').trim() !== '0717') return { ok: false, code: 'bad_pin', message: 'PIN이 맞지 않습니다.' };
+      if (String(pin || '').trim() !== '0816') return { ok: false, code: 'bad_pin', message: 'PIN이 맞지 않습니다.' };
       return { ok: true, token: 'demo:admin' };
     },
     apiAdminExams: function () {
@@ -2072,7 +2072,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
           '<div class="card pad" style="text-align:left">' +
             '<div class="field">' +
               '<label>전화번호 뒤 4자리 <span style="color:#A9A498;font-weight:600">(또는 변경한 비밀번호)</span></label>' +
-              '<input id="in-last4" class="input code" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="20" placeholder="0000" value="' + esc(S.last4) + '">' +
+              '<input id="in-last4" class="input code" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="20" placeholder="PIN 4자리" value="' + esc(S.last4) + '">' +
             '</div>' +
             '<div class="field">' +
               '<label>이름 <span style="color:#A9A498;font-weight:600">(같은 번호가 있을 때만)</span></label>' +
@@ -5012,10 +5012,9 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
         '<div class="card pad" style="text-align:center">' +
           '<div style="font-size:34px;margin:6px 0 8px">🔑</div>' +
           '<div style="font-weight:800;margin-bottom:14px">원장님 PIN을 입력해 주세요</div>' +
-          '<input id="in-pin" class="input center" type="tel" inputmode="numeric" maxlength="4" placeholder="0000" value="' + esc(S.pin) + '">' +
+          '<input id="in-pin" class="input center" type="tel" inputmode="numeric" maxlength="4" placeholder="PIN 4자리" value="' + esc(S.pin) + '">' +
           (S.loginMsg ? '<div class="alert bad">' + esc(S.loginMsg) + '</div>' : '') +
           '<button class="btn" data-act="adminLogin" style="margin-top:14px">들어가기</button>' +
-          '<div class="hint">PIN은 Apps Script <b>Code.gs</b>의 <b>ADMIN_PIN</b>(기본 0717)에서 바꿀 수 있습니다.</div>' +
           pwaInstallHtml() +
         '</div>' +
       '</div>';
