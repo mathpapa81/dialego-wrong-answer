@@ -568,6 +568,10 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
   /* ── 자동채점: 답안 입력 · 수학 키패드 · 채점 결과 (2026-12-01 v14) ── */
   .autohint{font-size:11.5px;color:var(--muted);line-height:1.6;margin:-2px 2px 10px}
   .autohint b{color:var(--navy2)}
+  /* v37: 자동채점 임시저장 안내 (2026-12-08) */
+  .omrdraft{display:flex;align-items:center;gap:8px;margin:0 0 10px;padding:8px 10px;border:1.5px solid #E7C468;background:#FFF9E8;border-radius:11px;font-size:11.5px;font-weight:800;color:#6B5416;line-height:1.45}
+  .omrdraft .txt{flex:1;min-width:0;word-break:keep-all}
+  .omrdraft button{flex:0 0 auto;height:28px;padding:0 10px;border:1.5px solid #E0C06A;border-radius:9px;background:var(--white);font-family:inherit;font-size:11px;font-weight:900;color:#6B5416;cursor:pointer}
   .aqlist{display:flex;flex-direction:column;gap:8px}
   .aq{border:1.5px solid var(--line);background:var(--white);border-radius:13px;padding:10px 11px;box-shadow:0 2px 8px rgba(15,27,51,.05);cursor:pointer}
   .aq.active{border-color:var(--navy);box-shadow:0 0 0 3px rgba(15,27,51,.10)}
@@ -1814,6 +1818,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     exams: [], examId: '', exam: null, tab: 'grid',
     records: [], selected: {}, submitting: false, perfect: false, perfectAt: '', confirmPerfect: false,
     questions: [], answers: {}, essay: {}, activeQ: null, gradeResult: null,
+    omrDraft: null,                                        /* v37 — 임시저장 답안을 불러왔다는 표시 */
     answers2: {}, grade2: null, activeQ2: null, g2Submitting: false,
     answers3: {}, grade3: null, activeQ3: null, g3Submitting: false, stage3: false,
     reveal: false, revealAns: {}, revealNote: {},
@@ -2538,10 +2543,105 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
 
   /* ─────────────── 자동채점: 답안 입력 · 수학 키패드 · 채점 결과 (v14) ─────────────── */
   function autoKey(id) { return 'dil_auto_' + id + '_' + S.examId; }
+
+  /* ─────────── 자동채점 답안 임시저장 (2026-12-08 v37) ───────────
+     답을 고를 때마다 폰 localStorage 에 남겨 두었다가, 같은 시험 화면에 다시 들어오거나
+     앱을 껐다 켜도 그대로 불러옵니다. 채점을 제출하면 그 시험의 임시저장은 지웁니다.
+     키: dialego_omr_draft_{학생ID}_{시험ID}   (체험 계정은 demo- 를 붙여 실제 학생과 섞이지 않게) */
+  var OMR_DRAFT_PREFIX = 'dialego_omr_draft_';
+  function omrDraftSid() {
+    var id = String((S.student || {}).id || '');
+    if (!id) return '';
+    return (isDemo() ? 'demo-' : '') + id;
+  }
+  function omrDraftKey() {
+    var sid = omrDraftSid();
+    if (!sid || !S.examId) return '';
+    return OMR_DRAFT_PREFIX + sid + '_' + S.examId;
+  }
+  var _omrDraftTimer = null;
+  /** 지금 화면에서 실제로 입력된 답안 수(N) / 채점 대상 문항 수(M) */
+  function omrDraftFilled() {
+    var n = 0, m = 0;
+    (S.questions || []).forEach(function (it) {
+      if (!it.hasKey) return;
+      m++;
+      if (it.type === '서술형') return;                 // 스스로 채점하는 문항은 입력 수에서 뺀다
+      if (String((S.answers || {})[it.q] || '').trim()) n++;
+    });
+    return { n: n, m: m };
+  }
+  function omrDraftPayload() {
+    return { v: 1, at: Date.now(),
+             answers: S.answers || {}, essay: S.essay || {},
+             answers2: S.answers2 || {}, answers3: S.answers3 || {}, stage3: !!S.stage3 };
+  }
+  function saveOmrDraft() {
+    var k = omrDraftKey();
+    if (!k) return;
+    if (S.gradeResult) return;                          // 채점을 마친 뒤에는 새 임시저장을 만들지 않는다
+    var c = omrDraftFilled();
+    if (!c.n) { lsDel(k); return; }                     // 다 지운 답안은 남기지 않는다
+    lsSet(k, omrDraftPayload());
+  }
+  /** 답을 칠 때마다 바로 저장하되, 연속 입력은 0.3초 모아서 한 번만 쓴다 */
+  function saveOmrDraftSoon() {
+    if (_omrDraftTimer) return;
+    _omrDraftTimer = setTimeout(function () { _omrDraftTimer = null; saveOmrDraft(); }, 300);
+  }
+  /** 저장된 임시 답안을 화면 값으로 올린다. 불러왔으면 true */
+  function loadOmrDraft() {
+    S.omrDraft = null;
+    var k = omrDraftKey();
+    if (!k) return false;
+    var d = lsGet(k);
+    if (!d || !d.answers) return false;
+    S.answers = d.answers || {};
+    S.essay = d.essay || {};
+    if (d.answers2) S.answers2 = d.answers2;
+    if (d.answers3) S.answers3 = d.answers3;
+    if (typeof d.stage3 === 'boolean') S.stage3 = d.stage3;
+    if (!omrDraftFilled().n) return false;              // 빈 저장본은 무시
+    S.omrDraft = { at: d.at || 0 };
+    return true;
+  }
+  /** 제출 성공 · 처음부터 다시 — 이 시험의 임시저장 삭제 */
+  function dropOmrDraft() {
+    if (_omrDraftTimer) { clearTimeout(_omrDraftTimer); _omrDraftTimer = null; }
+    var k = omrDraftKey();
+    if (k) lsDel(k);
+    S.omrDraft = null;
+  }
+  /** [처음부터 다시] — 이 시험의 임시저장 답안을 비우고 첫 문항부터 */
+  function resetOmrDraft() {
+    if (!S.exam || S.gradeResult) return;
+    var c = omrDraftFilled();
+    if (c.n && window.confirm &&
+        !window.confirm('임시저장된 답안 ' + c.n + '개를 지우고 처음부터 다시 할까요?')) return;
+    dropOmrDraft();
+    lsDel(autoKey((S.student || {}).id));               // 1차 답안 캐시도 함께 비운다
+    S.answers = {}; S.essay = {};
+    S.answers2 = {}; S.answers3 = {}; S.stage3 = false;
+    S.gradeResult = null;
+    S.activeQ = firstShortUnanswered();
+    render();
+    toast('답안을 모두 비웠어요. 처음부터 다시 입력해 주세요.');
+  }
+  /** 자동채점 화면 맨 위 — 임시저장 안내 + [처음부터 다시] */
+  function omrDraftBanner() {
+    if (!S.omrDraft || S.gradeResult) return '';
+    var c = omrDraftFilled();
+    if (!c.n) return '';
+    return '<div class="omrdraft"><div class="txt">💾 임시저장된 답안을 불러왔어요 (' +
+      c.n + '/' + c.m + '문항 입력)</div>' +
+      '<button type="button" data-act="omrReset">처음부터 다시</button></div>';
+  }
+
   function saveAuto() {
     var id = (S.student || {}).id;
     if (!id || !S.examId) return;
     lsSet(autoKey(id), { answers: S.answers, essay: S.essay, result: S.gradeResult });
+    saveOmrDraftSoon();                                 // v37 — 임시저장(dialego_omr_draft_…)도 함께 갱신
   }
   function qMeta(q) {
     var qs = S.questions || [];
@@ -2762,6 +2862,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
         '<button class="btn gold" data-act="gradeSubmit"' + (grad ? '' : ' disabled') + '>채점하기 (' + done + '/' + grad + ')</button></div>';
     }
     return (res ? gradeCard(res) : '') +
+      omrDraftBanner() +                                /* v37 — 임시저장 답안 안내 */
       '<div class="sechead"><h2>' + (res ? '문항별 결과' : '문항별 답안') + '</h2>' +
       '<span class="cnt"' + (res ? '' : ' id="auto-prog"') + '>' + (res ? '맞음 ' + res.correct + ' · 틀림 ' + res.wrongCount : done + '/' + grad + ' 입력') + '</span></div>' +
       (res ? '' : '<div class="autohint">객관식은 <b>번호</b>를 누르고, 단답형은 문제를 누른 뒤 <b>아래 수학 키패드</b>로 입력하세요. 서술형은 스스로 <b>맞게 썼어요 / 못 썼어요</b>를 골라 주세요.<br>답을 모르면 <b>모름</b>을 누르면 돼요(오답으로 채점됩니다).</div>') +
@@ -2887,6 +2988,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
       S.perfectAt = res.perfectAt || '';
       S.activeQ = null;
       saveAuto();
+      dropOmrDraft();                                   // v37 — 제출을 마쳤으니 임시저장은 지운다
       render();
       toast(res.message || '채점했어요.');
       try { window.scrollTo(0, 0); } catch (e) {}
@@ -2939,6 +3041,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     var id = (S.student || {}).id;
     if (!id || !S.examId) return;
     lsSet(auto2Key(id), { answers: S.answers2, result: S.grade2 });
+    saveOmrDraftSoon();                                 // v37
   }
   function loadAuto2() {
     var id = (S.student || {}).id;
@@ -2952,6 +3055,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     var id = (S.student || {}).id;
     if (!id || !S.examId) return;
     lsSet(auto3Key(id), { answers: S.answers3, result: S.grade3, open: S.stage3 });
+    saveOmrDraftSoon();                                 // v37
   }
   function loadAuto3() {
     var id = (S.student || {}).id;
@@ -3374,6 +3478,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
         S.revealNote = res.notes || {};
       }
       saveAuto3();
+      dropOmrDraft();                                   // v37
       render();
       toast(res.message || '3차 채점했어요.');
       try { window.scrollTo(0, 0); } catch (e) { }
@@ -3446,6 +3551,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
       S.records = res.records || S.records;
       S.activeQ2 = null;
       saveAuto2();
+      dropOmrDraft();                                   // v37
       render();
       toast(res.message || '2차 채점했어요.');
       try { window.scrollTo(0, 0); } catch (e) { }
@@ -6194,6 +6300,16 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     if (t === 'check' || t === 'auto' || t === 'grid') S.tab = t;
     else S.tab = S.exam && S.exam.mode === '자동채점' ? 'auto' : 'grid';
     if (S.tab === 'auto' && !(S.exam && S.exam.mode === '자동채점')) S.tab = 'grid';
+    /* v37 — 앱을 껐다 켠 직후에도 임시 답안이 바로 보이게 (서버 응답을 기다리지 않음) */
+    if (S.exam && S.exam.mode === '자동채점') {
+      var savedAuto0 = lsGet(autoKey((S.student || {}).id)) || {};
+      S.answers = savedAuto0.answers || {};
+      S.essay = savedAuto0.essay || {};
+      S.gradeResult = savedAuto0.result || null;
+      loadAuto2();
+      loadAuto3();
+      if (!S.gradeResult) loadOmrDraft();
+    }
     S.screen = 'main';
     xpSync(true);
     render();
@@ -6248,6 +6364,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
         }
         loadAuto2();
         loadAuto3();
+        if (!S.gradeResult) loadOmrDraft();             // v37 — 임시저장된 답안이 있으면 그대로 살린다
         S.activeQ2 = null;
         S.activeQ3 = null;
         if (S.tab !== 'check' && S.tab !== 'qna' && S.tab !== 'daily' && S.tab !== 'note') S.tab = 'auto';
@@ -8813,6 +8930,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     else if (act === 'k3close') { S.activeQ3 = null; render(); }
     else if (act === 'k3next') { nextShort3(); }
     else if (act === 'autoEdit') { autoEdit(); }
+    else if (act === 'omrReset') { resetOmrDraft(); }
     else if (act === 'submit') { submitWrongs(); }
     else if (act === 'mark') { markStatus(Number(t.getAttribute('data-q')), t.getAttribute('data-st')); }
     else if (act === 'adminOpen') { openAdmin(); }
