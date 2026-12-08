@@ -7,6 +7,8 @@
 <meta name="theme-color" id="mtColor" content="#0F1B33">
 <meta name="application-name" content="디알레고의 전사">
 <meta name="apple-mobile-web-app-title" content="디알레고의 전사">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://script.google.com" crossorigin>
 <link rel="dns-prefetch" href="https://script.google.com">
 <link rel="manifest" href="manifest.webmanifest">
@@ -2214,6 +2216,17 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
       '<span class="pt"><b>손풀이 오면 바로 알림·아이콘 숫자 받기</b>' +
         '<span>한 번만 켜 두면 앱을 닫아 둬도 알려 드려요.</span></span>' +
       '<button class="pb" data-act="pushOn">' + (PS.busy ? '켜는 중…' : '알림 켜기') + '</button></div>';
+  }
+  /* 알림을 눌렀는데 앱이 이미 열려 있으면(sw 의 push-open) 질문 탭으로 데려간다 */
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.addEventListener('message', function (ev) {
+      var d = (ev && ev.data) || {};
+      if (d.type !== 'push-open' || S.screen !== 'main' || isDemo()) return;
+      S.tab = 'qna'; S.selected = {};
+      render();
+      loadMyQuestions();
+      pushMarkSeen();
+    });
   }
   /* 앱이 화면으로 돌아올 때마다 아이콘 숫자를 다시 맞춘다 (홈 화면 앱 전환·다른 탭 갔다 오기) */
   document.addEventListener('visibilitychange', function () {

@@ -15,7 +15,7 @@
    v35e: 학생 질문 문제 사진(📷 최대 2장)은 화면만 바뀝니다(qimg 폴더와 무관).
    v29: 틀린 문항 문제 사진(qimg/T###/qNN.jpg)을 처음 볼 때만 받아 저장합니다(미리 받지 않음).
    화면을 크게 고치면 CACHE 이름의 버전을 올려 주세요. */
-var CACHE = 'dialego-warrior-v40-20261208';
+var CACHE = 'dialego-warrior-v40b-20261208';
 var ASSETS = ['./', './index.html', './game.html', './manifest.webmanifest',
               './art/cm_hero.png', './art/cm_push.png', './art/dia_avatar.png',
               './icon-192.png', './icon-512.png', './apple-touch-icon.png',
