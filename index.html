@@ -5914,7 +5914,8 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
         if (r.points) meta.push(esc(r.points) + '점');
         var badge = !r.hasKey ? '<span class="pill">채점 제외</span>'
           : (!answered ? '<span class="pill">미채점</span>'
-            : (r.ok1 ? '<span class="pill done">정답</span>' : '<span class="pill fail">오답</span>'));
+            : (r.blank ? '<span class="pill">미입력</span>'
+              : (r.ok1 ? '<span class="pill done">정답</span>' : '<span class="pill fail">오답</span>')));   /* v38 */
         var l1 = '<div class="rf"><span class="rl">1차</span>' +
           '<input id="in-rec1-' + r.q + '" class="rin" type="text" value="' + esc(r.mine) + '" placeholder="답안" autocomplete="off" autocapitalize="off" spellcheck="false">' +
           badge + '</div>';
@@ -5926,7 +5927,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
             '<option value="맞음"' + (mo === '맞음' ? ' selected' : '') + '>맞게 씀 (정답)</option>' +
             '<option value="틀림"' + (mo === '틀림' ? ' selected' : '') + '>못 씀 (오답)</option></select>' +
             '</div>';
-        } else if (answered && r.ok1 === false) {
+        } else if (answered && !r.blank && r.ok1 === false) {
           var stc = r.status === '해결완료' ? 'done' : (r.status === '미해결' ? 'fail' : '');
           l2 = '<div class="rf"><span class="rl">2차</span>' +
             '<input id="in-rec2-' + r.q + '" class="rin" type="text" value="' + esc(r.mine2) + '" placeholder="2차 답안(비우면 미시도)" autocomplete="off" autocapitalize="off" spellcheck="false">' +
@@ -5935,7 +5936,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
             '<input id="in-rec3-' + r.q + '" class="rin" type="text" value="' + esc(r.mine3 || '') + '" placeholder="3차 답안(비우면 미시도)" autocomplete="off" autocapitalize="off" spellcheck="false">' +
             (r.ok3 === true ? '<span class="pill done">3차 정답</span>' : (r.ok3 === false ? '<span class="pill fail">3차 오답</span>' : '')) + '</div>';
         }
-        return '<div class="rrow' + (answered && r.ok1 === false ? ' bad' : '') + '"><div class="rn">' + r.q + '</div><div class="rb">' +
+        return '<div class="rrow' + (answered && !r.blank && r.ok1 === false ? ' bad' : '') + '"><div class="rn">' + r.q + '</div><div class="rb">' +
           '<div class="rm">' + (meta.length ? meta.join('<i>·</i>') : '정답지 없음') + '</div>' + l1 + l2 +
           (r.note ? '<div class="ansnote" style="margin-top:5px">💡 ' + esc(r.note) + '</div>' : '') + '</div></div>';
       }).join('');
