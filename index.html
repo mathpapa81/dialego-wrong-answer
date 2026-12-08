@@ -6628,7 +6628,12 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
   }
 
   function render() {
-    if (PENDING_TAB && S.screen === 'main') { S.tab = PENDING_TAB; S.selected = {}; PENDING_TAB = ''; }
+    if (PENDING_TAB && S.screen === 'main') {
+      var _pt = PENDING_TAB; PENDING_TAB = '';
+      S.tab = _pt; S.selected = {};
+      /* 알림을 눌러 질문 탭으로 들어왔으면 본 것으로 처리(배지 숫자 내려감) */
+      if (_pt === 'qna') setTimeout(function () { try { pushMarkSeen(); } catch (e) {} }, 900);
+    }
     /* 다시 그리기 전에 '지금 입력 중인 칸'의 글자·커서를 기억했다가 되돌린다 (v33c) */
     var _fEl = document.activeElement, _fId = '', _fVal = null, _fs = 0, _fe = 0;
     try {
