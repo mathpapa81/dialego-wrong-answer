@@ -2627,13 +2627,13 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     render();
     toast('답안을 모두 비웠어요. 처음부터 다시 입력해 주세요.');
   }
-  /** 자동채점 화면 맨 위 — 임시저장 안내 + [처음부터 다시] */
+  /** 자동채점 화면 맨 위 — 임시저장 안내 + [처음부터 다시]
+      (문항 수는 아래 '문항별 답안' 카운터와 같은 기준으로 보여 준다) */
   function omrDraftBanner() {
     if (!S.omrDraft || S.gradeResult) return '';
-    var c = omrDraftFilled();
-    if (!c.n) return '';
+    if (!omrDraftFilled().n) return '';
     return '<div class="omrdraft"><div class="txt">💾 임시저장된 답안을 불러왔어요 (' +
-      c.n + '/' + c.m + '문항 입력)</div>' +
+      answeredCount() + '/' + gradableCount() + '문항 입력)</div>' +
       '<button type="button" data-act="omrReset">처음부터 다시</button></div>';
   }
 
