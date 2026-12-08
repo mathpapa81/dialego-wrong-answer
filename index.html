@@ -184,6 +184,20 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     padding:7px 13px;font-size:12px;font-weight:800;font-family:inherit;cursor:pointer;
   }
   .tiny:active{background:#FBF4DF}
+  /* ── 🔔 v40: 알림(웹 푸시) 안내 배너 — 학생 홈, 퀵바 바로 아래 ── */
+  .pushbar{display:flex;align-items:center;gap:10px;margin:-2px 0 12px;padding:10px 12px;
+    background:linear-gradient(135deg,#FFF9E9,#FFFFFF);border:1.5px solid var(--gold);border-radius:14px}
+  .pushbar .pi{font-size:20px;line-height:1;flex:0 0 auto}
+  .pushbar .pt{flex:1;min-width:0}
+  .pushbar .pt b{display:block;font-size:13px;font-weight:900;color:var(--ink);letter-spacing:-.01em}
+  .pushbar .pt span{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;line-height:1.45}
+  .pushbar .pb{flex:0 0 auto;background:var(--navy);color:#F6D48A;border:0;border-radius:99px;
+    padding:8px 13px;font-size:12.5px;font-weight:900;font-family:inherit;cursor:pointer}
+  .pushbar .pb:active{transform:scale(.96)}
+  .pushbar.mute{background:var(--surface3,#F4F6FA);border-color:var(--line)}
+  .pushbar.mute .pb{background:var(--white);color:var(--ink);border:1.5px solid var(--line)}
+  .newq{display:inline-block;margin-right:5px;background:#E8F6EC;color:#1C6B3C;border-radius:99px;
+    padding:1px 7px;font-size:10.5px;font-weight:900;vertical-align:1px}
   .input.code{text-align:center;letter-spacing:.12em;font-size:19px}
   .modalwrap{position:fixed;inset:0;background:rgba(12,20,34,.55);display:flex;align-items:flex-end;justify-content:center;z-index:90}
   .modal{width:100%;max-width:480px;background:var(--bg);border-radius:20px 20px 0 0;padding:18px 16px 22px;max-height:92vh;overflow:auto;box-shadow:0 -10px 30px rgba(0,0,0,.28)}
@@ -1789,6 +1803,11 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     apiNoteDetach:{ action: 'noteDetach',   params: ['token', 'pin', 'id', 'idx'] },
     apiNoteFile:{ action: 'noteFile',       params: ['token', 'pin', 'id', 'idx'] },
     apiSaveXp:   { action: 'saveXp',        params: ['token', 'total', 'lv', 'base', 'game', 'bonus'] },
+    /* 🔔 v40 — 웹 푸시 구독 · 아이콘 배지 */
+    savePushSub: { action: 'savePushSub', params: ['token', 'sub', 'ua'] },
+    delPushSub:  { action: 'delPushSub',  params: ['token', 'pin', 'endpoint'] },
+    pushSeen:    { action: 'pushSeen',    params: ['token', 'at'] },
+    pushSelf:    { action: 'pushSelf',    params: ['token', 'endpoint'] },
     apiTeamHomeworks:{ action: 'teamHomeworks', params: ['token', 'pin', 'team'] },
     apiSaveTeamHomework:{ action: 'saveTeamHomework',
       params: ['token', 'pin', 'id', 'team', 'assignedDate', 'content', 'dueDate', 'status', 'note'] },
@@ -1976,6 +1995,233 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
   }
   function sesSet(k, v) { try { window.sessionStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function sesDel(k) { try { window.sessionStorage.removeItem(k); } catch (e) {} }
+
+  /* ═══════════ 🔔 웹 푸시 + 바탕화면 아이콘 배지 (2026-12-08 v40) ═══════════
+     - 학생이 '알림 켜기'를 한 번 누르면, 앱을 닫아 둬도 손풀이가 올라올 때 알림이 오고
+       폰 바탕화면 앱 아이콘에 숫자(배지)가 뜨니다.
+     - 알림 발송은 원장님 PC/스케줄러의 send_push.py 가 합니다(무료 웹 푸시 · VAPID).
+       여기에는 **공개 키**만 있고, 비공개 키는 어디에도 넣지 않습니다.
+     - 배지 숫자 = 아직 안 본 손풀이·답변 + 남은 할 일(진행중 숙제 + 지금 시험의 안 푼 오답).
+       서버 Push.gs 의 pushBadgeParts_ 와 같은 규칙입니다. */
+  var PUSH_PUBLIC = 'BArGwIAVZQWjKdlIUJDRr444iUg1R15VWCokqY2luVrqcwN9eDeJ6YRetpZ4bq1Ur6pVl77ZvxBie-fL1kniEzc';
+  var PS = { ready: false, supported: false, perm: '', subscribed: false, endpoint: '', devices: 0,
+             busy: false, hide: false, last: '', triedFor: '' };
+  var PENDING_TAB = '';   // v40 — 알림을 눌러 ?tab=qna 로 들어왔을 때 그 탭으로 열기
+
+  function pushSupported() {
+    return ('serviceWorker' in navigator) && ('PushManager' in window) &&
+           ('Notification' in window) && location.protocol === 'https:';
+  }
+  function isIOSDevice() {
+    return /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+           (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  }
+  function pushSeenKey() { return 'dialego_push_seen_' + String((S.student && S.student.id) || 'x'); }
+  function pushSeenGet() { var v = lsGet(pushSeenKey()); return (v && v.at) ? String(v.at) : ''; }
+  function pushSeenSet(at) { lsSet(pushSeenKey(), { at: at }); }
+  function kstNow() {
+    var d = new Date(Date.now() + 9 * 3600000);
+    return d.getUTCFullYear() + '-' + ('0' + (d.getUTCMonth() + 1)).slice(-2) + '-' + ('0' + d.getUTCDate()).slice(-2) +
+      ' ' + ('0' + d.getUTCHours()).slice(-2) + ':' + ('0' + d.getUTCMinutes()).slice(-2) + ':' + ('0' + d.getUTCSeconds()).slice(-2);
+  }
+  /** 그 질문의 새 소식(답변·첨삭지)이 올라온 시각 ('yyyy-MM-dd HH:mm:ss' 또는 '') */
+  function qFreshAt(q) {
+    var t = String(q.repliedAt || '');
+    (q.files || []).forEach(function (f) { if (f && f.at && f.at > t) t = String(f.at); });
+    return t;
+  }
+  function qIsNew(q) {
+    var t = qFreshAt(q);
+    if (!t) return false;
+    var seen = pushSeenGet();
+    return !seen || t > seen;
+  }
+  /** 배지 숫자 — 안 본 손풀이·답변 + 남은 숙제 + 안 푼 오답 (서버와 같은 규칙) */
+  function badgeParts() {
+    var answers = 0;
+    (S.questions || []).forEach(function (q) { if (qIsNew(q)) answers++; });
+    var hw = (S.hw && S.hw.list) ? S.hw.list.length : 0;
+    var wrong = (S.records || []).filter(function (r) { return r.status !== ST_DONE; }).length;
+    return { answers: answers, homework: hw, wrong: wrong,
+             total: Math.min(99, answers + hw + wrong) };
+  }
+  /** 폰 바탕화면 아이콘 숫자 맞추기 (지원 기기만) */
+  function pushSyncBadge() {
+    var p = badgeParts();
+    PS.last = String(p.total);
+    if (!('setAppBadge' in navigator) && !('clearAppBadge' in navigator)) return p;
+    if (isDemo()) return p;
+    try {
+      if (p.total > 0) { if (navigator.setAppBadge) navigator.setAppBadge(p.total); }
+      else if (navigator.clearAppBadge) navigator.clearAppBadge();
+    } catch (e) {}
+    return p;
+  }
+  function urlB64ToBytes(b64) {
+    var pad = new Array(((4 - (b64.length % 4)) % 4) + 1).join('=');
+    var s = String(b64).replace(/-/g, '+').replace(/_/g, '/') + pad;
+    var raw = window.atob(s), out = new Uint8Array(raw.length);
+    for (var i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+    return out;
+  }
+  /** 앱이 열리거나 다시 보일 때 — 이 기기가 알림을 켰는지 확인하고 배지를 맞춘다 */
+  function pushInit(force) {
+    PS.supported = pushSupported();
+    PS.perm = (function () { try { return Notification.permission || ''; } catch (e) { return ''; } })();
+    if (isDemo()) return;
+    pushSyncBadge();
+    if (!PS.supported) return;
+    var reg = navigator.serviceWorker.ready;
+    reg.then(function (r) {
+      PS.ready = true;
+      return r.pushManager.getSubscription();
+    }).then(function (sub) {
+      PS.subscribed = !!sub;
+      PS.endpoint = sub ? sub.endpoint : '';
+      if (PS.subscribed) PS.perm = 'granted';
+      if (!force && !sub) { if (S.screen === 'main') render(); }
+      return call('pushSelf', [S.token, PS.endpoint]);
+    }).then(function (res) {
+      if (!res || !res.ok) return;
+      PS.devices = Number(res.devices || 0);
+      var sr = res.badge || {};
+      if (sr.seen && (!pushSeenGet() || String(sr.seen) > pushSeenGet())) pushSeenSet(String(sr.seen));
+      if (S.screen === 'main') render();
+    }).catch(function () {});
+  }
+  /** 알림 켜기 — 권한 요청 → 구독 → 서버(푸시 구독 탭) 저장 */
+  function pushOn() {
+    if (PS.busy) return;
+    if (isDemo()) { toast('체험 계정에서는 알림을 켜지 않아요.'); return; }
+    if (!pushSupported()) {
+      if (isIOSDevice() && !pwaStandalone()) {
+        S.pwaGuide = true;
+        toast('아이폰은 홈 화면에 추가한 뒤 그 앱에서 알림을 켤 수 있어요.');
+        render();
+        return;
+      }
+      toast('이 브라우저는 알림을 지원하지 않아요. 크롬·삼성인터넷에서 열어 주세요.');
+      return;
+    }
+    PS.busy = true; render();
+    Notification.requestPermission().then(function (perm) {
+      PS.perm = perm;
+      if (perm !== 'granted') {
+        PS.busy = false; render();
+        toast(perm === 'denied'
+          ? '알림이 꺼져 있어요. 폰 설정 → 앱 → 알림에서 허용해 주세요.'
+          : '알림을 켜지 않았어요. 필요하면 다시 눌러 주세요.');
+        return null;
+      }
+      return navigator.serviceWorker.ready.then(function (reg) {
+        return reg.pushManager.getSubscription().then(function (sub) {
+          if (sub) return sub;
+          return reg.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: urlB64ToBytes(PUSH_PUBLIC)
+          });
+        });
+      }).then(function (sub) {
+        PS.endpoint = sub.endpoint;
+        var json = { endpoint: sub.endpoint, keys: {} };
+        try {
+          var j = sub.toJSON ? sub.toJSON() : null;
+          if (j && j.keys) json.keys = j.keys;
+        } catch (e) {}
+        if (!json.keys.p256dh && sub.getKey) {
+          var k1 = sub.getKey('p256dh'), k2 = sub.getKey('auth');
+          json.keys = { p256dh: k1 ? b64urlOf(k1) : '', auth: k2 ? b64urlOf(k2) : '' };
+        }
+        return call('savePushSub', [S.token, JSON.stringify(json), navigator.userAgent]);
+      }).then(function (res) {
+        PS.busy = false;
+        PS.subscribed = true;
+        if (res && res.ok) {
+          PS.devices = Number(res.count || 1);
+          toast('알림을 켰어요! 손풀이가 오면 이 아이콘에 숫자가 떠요 🔔');
+        } else {
+          toast((res && res.message) || '알림을 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.');
+        }
+        pushSyncBadge();
+        if (S.screen === 'main') render();
+      });
+    }).catch(function (err) {
+      PS.busy = false;
+      if (S.screen === 'main') render();
+      toast('알림을 켜지 못했어요: ' + String((err && err.message) || err));
+    });
+  }
+  function b64urlOf(buf) {
+    var b = new Uint8Array(buf), s = '';
+    for (var i = 0; i < b.length; i++) s += String.fromCharCode(b[i]);
+    return window.btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  /** 알림 끄기 — 구독 해지 + 서버 줄 삭제 */
+  function pushOff() {
+    if (PS.busy) return;
+    PS.busy = true; render();
+    var ep = PS.endpoint;
+    navigator.serviceWorker.ready.then(function (reg) {
+      return reg.pushManager.getSubscription();
+    }).then(function (sub) {
+      if (!sub) return null;
+      ep = sub.endpoint || ep;
+      return sub.unsubscribe();
+    }).then(function () {
+      return call('delPushSub', [S.token, '', ep]);
+    }).then(function (res) {
+      PS.busy = false; PS.subscribed = false; PS.endpoint = '';
+      PS.devices = Math.max(0, PS.devices - 1);
+      if (navigator.clearAppBadge) { try { navigator.clearAppBadge(); } catch (e) {} }
+      toast('알림을 껐어요.');
+      if (S.screen === 'main') render();
+    }).catch(function () {
+      PS.busy = false;
+      if (S.screen === 'main') render();
+      toast('알림을 끄지 못했어요. 잠시 뒤 다시 시도해 주세요.');
+    });
+  }
+  /** 질문 탭을 열었을 때 — '여기까지 봤어요'를 서버에 남기고 배지를 줄인다 */
+  function pushMarkSeen() {
+    if (isDemo() || !S.token) return;
+    var before = badgeParts();
+    if (!before.answers) return;                     // 새 소식이 없으면 시트에 쓰지 않는다
+    var at = kstNow();
+    pushSeenSet(at);
+    pushSyncBadge();
+    call('pushSeen', [S.token, at]).catch(function () {});
+    if (S.screen === 'main') render();
+  }
+  /** 학생 홈 퀵바 아래 — 알림 켜기 안내 (이미 켰으면 숨김) */
+  function pushBannerHtml() {
+    if (S.screen !== 'main' || isDemo() || PS.hide) return '';
+    if (PS.subscribed && PS.perm === 'granted') return '';
+    if (PS.perm === 'denied') {
+      return '<div class="pushbar mute">' +
+        '<span class="pi">🔕</span>' +
+        '<span class="pt"><b>알림이 꺼져 있어요</b><span>폰 설정 → 앱 → 알림 허용을 켜면 아이콘 숫자를 받아요.</span></span>' +
+        '<button class="pb" data-act="pushHide">숨기기</button></div>';
+    }
+    if (isIOSDevice() && !pwaStandalone()) {
+      return '<div class="pushbar">' +
+        '<span class="pi">🔔</span>' +
+        '<span class="pt"><b>홈 화면에 추가 후 알림 허용</b><span>아이폰은 홈 화면 앱에서만 알림·아이콘 숫자를 쓸 수 있어요.</span></span>' +
+        '<button class="pb" data-act="installApp">추가하기</button></div>';
+    }
+    if (!PS.supported) return '';
+    return '<div class="pushbar">' +
+      '<span class="pi">🔔</span>' +
+      '<span class="pt"><b>손풀이 오면 바로 알림·아이콘 숫자 받기</b>' +
+        '<span>한 번만 켜 두면 앱을 닫아 둬도 알려 드려요.</span></span>' +
+      '<button class="pb" data-act="pushOn">' + (PS.busy ? '켜는 중…' : '알림 켜기') + '</button></div>';
+  }
+  /* 앱이 화면으로 돌아올 때마다 아이콘 숫자를 다시 맞춘다 (홈 화면 앱 전환·다른 탭 갔다 오기) */
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && S.screen === 'main' && !isDemo()) pushSyncBadge();
+  });
+  window.addEventListener('focus', function () {
+    if (S.screen === 'main' && !isDemo()) pushSyncBadge();
+  });
 
   /* ─────────── 4종 테마 (2026-12-05) ─────────── */
   var THEME_KEY = 'dialego-warrior-theme';
@@ -2321,6 +2567,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     var doneCnt = recs.filter(function (r) { return r.status === ST_DONE; }).length;
     var qs = S.questions || [];
     var qWaiting = qs.filter(function (q) { return q.status === '대기'; }).length;
+    var qNew = qs.filter(qIsNew).length;      // v40 — 아직 안 본 손풀이·답변
     var isAuto = !!(S.exam && S.exam.mode === '자동채점');
     var tabPane;
     if (S.tab === 'qna') tabPane = paneQna();
@@ -2333,7 +2580,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     var ciTab = '<button data-act="tab" data-tab="daily" class="' + (S.tab === 'daily' ? 'on' : '') + '"><span class="e">📸</span> 매일 인증' +
       (S.ci && S.ci.todayCount ? '<span class="n">✓</span>' : '') + '</button>';
     var ntTab = '<button data-act="tab" data-tab="note" class="' + (S.tab === 'note' ? 'on' : '') + '"><span class="e">📒</span> 노트 인증</button>';
-    var qTab = '<button data-act="tab" data-tab="qna" class="' + (S.tab === 'qna' ? 'on' : '') + '"><span class="e">💬</span> 질문' + (qWaiting ? '<span class="n">' + qWaiting + '</span>' : '') + '</button>';
+    var qTab = '<button data-act="tab" data-tab="qna" class="' + (S.tab === 'qna' ? 'on' : '') + '"><span class="e">💬</span> 질문' + (qNew ? '<span class="n" style="background:#E8543F;color:#fff">' + qNew + '</span>' : (qWaiting ? '<span class="n">' + qWaiting + '</span>' : '')) + '</button>';
     var gmTab = '<button data-act="tab" data-tab="game" class="' + (S.tab === 'game' ? 'on' : '') + '"><span class="e">🎮</span> 게임</button>';
     var tabHtml = isAuto
       ? '<div class="tabs tabs6">' +
@@ -2363,8 +2610,10 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
       '<div class="quickbar">' +
         '<button class="tiny" data-act="xpOpen">🏅 XP·선물</button>' +
         '<button class="tiny" data-act="pwOpen">🔑 비번 변경</button>' +
+        ((PS.subscribed && PS.perm === 'granted') && !isDemo() ? '<button class="tiny" data-act="pushOff">🔕 알림 끄기</button>' : '') +
         (pwaStandalone() ? '' : '<button class="tiny" data-act="installApp">📲 홈 화면에 추가</button>') +
       '</div>' +
+      pushBannerHtml() +
       snareBarHtml() +
       (S.tab !== 'game' ? diaFairyHtml() : '') +
       (S.pwaGuide && !pwaStandalone() ? '<div style="margin:-2px 0 12px">' + pwaGuideHtml() + '</div>' : '') +
@@ -3760,7 +4009,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     var reply = String(q.reply || '').trim();
     return '' +
       '<div class="qitem">' +
-        '<div class="top">' + statusPill(q.status) +
+        '<div class="top">' + (qIsNew(q) ? '<span class="newq">🆕 새 손풀이</span>' : '') + statusPill(q.status) +
           '<span class="meta">' + esc(q.at || '') + '</span></div>' +
         (q.subject ? '<div class="subj">' + esc(q.subject) + '</div>' : '') +
         '<div class="content">' + esc(q.content) + '</div>' +
@@ -6366,6 +6615,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
   }
 
   function render() {
+    if (PENDING_TAB && S.screen === 'main') { S.tab = PENDING_TAB; S.selected = {}; PENDING_TAB = ''; }
     /* 다시 그리기 전에 '지금 입력 중인 칸'의 글자·커서를 기억했다가 되돌린다 (v33c) */
     var _fEl = document.activeElement, _fId = '', _fVal = null, _fs = 0, _fe = 0;
     try {
@@ -6404,6 +6654,11 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
       }
     }
     saveSnapSoon();
+    if (S.screen === 'main') {
+      var _sid = (S.student && S.student.id) || '';
+      if (PS.triedFor !== _sid) { PS.triedFor = _sid; pushInit(); }
+      pushSyncBadge();   // v40 — 아이콘 숫자도 같이 맞춘다
+    }
   }
 
   /* ─────────────────────── 동작 ─────────────────────── */
@@ -8999,6 +9254,9 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     if (!t) return;
     var act = t.getAttribute('data-act');
     if (act === 'themeOpen') { openThemeSheet(); return; }
+    if (act === 'pushOn') { pushOn(); return; }
+    if (act === 'pushOff') { pushOff(); return; }
+    if (act === 'pushHide') { PS.hide = true; render(); return; }
     if (act === 'login') { doLogin(); }
     else if (act === 'demo') { enterDemo(); }
     else if (act === 'installApp') { installApp(); }
@@ -9030,7 +9288,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
       S.tab = t.getAttribute('data-tab');
       S.selected = {};
       render();
-      if (S.tab === 'qna') loadMyQuestions();
+      if (S.tab === 'qna') { loadMyQuestions(); pushMarkSeen(); }
       if (S.tab === 'daily') loadDaily();
       if (S.tab === 'note') loadNote();
     }
@@ -9296,6 +9554,8 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
 
   function bootWith(qs) {
     var isAdminUrl = qs.mode === 'admin';
+    var _wantTab = String(qs.tab == null ? '' : qs.tab).trim();
+    if (_wantTab && ['grid', 'check', 'auto', 'qna', 'daily', 'note', 'game'].indexOf(_wantTab) >= 0 && !isAdminUrl) PENDING_TAB = _wantTab;
 
     if (!IS_GAS && !IS_REMOTE) {
       // 로컬 미리보기(데모): 주소의 view 파라미터로 화면을 고른다.
