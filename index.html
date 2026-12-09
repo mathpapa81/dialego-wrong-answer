@@ -966,6 +966,69 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
   .hwrow{display:flex;gap:6px;margin-top:7px}
   .hwrow .btn{width:auto;flex:0 0 auto;padding:8px 11px;font-size:12px;border-radius:11px;box-shadow:none;letter-spacing:0}
   .hwrow .btn.main{flex:1 1 auto;min-width:0}
+  /* v41: 📚 숙제 인증 */
+  .hwqentry{display:flex;align-items:center;gap:11px;width:100%;text-align:left;background:var(--card);
+            border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:16px;
+            padding:12px 14px;margin-bottom:11px;box-shadow:var(--shadow);cursor:pointer;font-family:inherit}
+  .hwqentry:active{transform:translateY(1px)}
+  .hwqentry .ic{font-size:22px;line-height:1}
+  .hwqentry .tx{flex:1;min-width:0}
+  .hwqentry .tx b{display:block;font-size:14px;font-weight:900;color:var(--navy);letter-spacing:-.2px}
+  .hwqentry .tx i{display:block;font-style:normal;font-size:11.5px;color:var(--muted);font-weight:700;margin-top:3px}
+  .hwqentry .go{color:var(--navy);font-size:22px;font-weight:900;line-height:1;opacity:.5}
+  .hwqcard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;
+           margin-bottom:12px;box-shadow:var(--shadow)}
+  .hwqcard h3{margin:0 0 10px;font-size:13.5px;font-weight:900;color:var(--navy);letter-spacing:-.2px}
+  .hwqcard h3 .n{font-size:10.5px;font-weight:900;color:#6B4E12;background:#F3E2AE;border-radius:99px;padding:2px 7px;margin-left:5px;vertical-align:1px}
+  .hwqlead{font-size:12.5px;line-height:1.65;color:var(--muted);font-weight:700;margin:0 0 12px}
+  .hwqlead b{color:var(--navy)}
+  .hwqchips{display:flex;gap:7px}
+  .hwqchip{flex:1;min-width:0;padding:11px 6px;border-radius:12px;border:1.5px solid var(--line);background:#fff;
+           font-family:inherit;font-size:12.8px;font-weight:900;color:#2C4A78;cursor:pointer;letter-spacing:-.3px;line-height:1.3}
+  .hwqchip.on{background:linear-gradient(180deg,var(--top2),var(--top1));color:var(--gold-l);border-color:transparent;
+              box-shadow:0 5px 12px rgba(15,27,51,.20)}
+  .hwqrange{display:flex;align-items:center;gap:7px;margin-top:9px}
+  .hwqrange input{flex:1;min-width:0;padding:11px 8px;border:1.5px solid var(--line);border-radius:12px;background:#fff;
+                  font-family:inherit;font-size:16px;font-weight:900;text-align:center;color:var(--ink);outline:none}
+  .hwqrange input:focus{border-color:var(--navy);box-shadow:0 0 0 3px rgba(20,33,61,.08)}
+  .hwqrange .sep{color:var(--muted);font-weight:900;font-size:13px}
+  .hwqquick{display:flex;gap:5px;margin-top:8px;flex-wrap:wrap}
+  .hwqquick button{background:#F5F1E6;border:0;border-radius:99px;padding:5px 10px;font-family:inherit;
+                   font-size:11px;font-weight:900;color:#6B4E12;cursor:pointer}
+  .hwqgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:12px}
+  .hwqc{position:relative;height:47px;border-radius:11px;border:1.5px solid #CFE3D6;background:#F1FAF4;
+        color:#1E4A36;font-family:inherit;font-size:15px;font-weight:900;cursor:pointer;
+        touch-action:manipulation;padding:0;line-height:1}
+  .hwqc .mk{position:absolute;top:3px;right:4px;font-size:9px;line-height:1;font-weight:900}
+  .hwqc.u{background:#FDE7E1;border-color:#F0AE9E;color:#9A2B16}
+  .hwqc.n{background:#ECF0F5;border-color:#C6D0DC;color:#54657A}
+  .hwqc:active{transform:scale(.95)}
+  .hwqsum{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:11px;
+          padding:9px 11px;border-radius:12px;background:var(--surface2);font-size:12px;font-weight:800;color:var(--muted)}
+  .hwqsum b{color:var(--navy);font-size:13.5px}
+  .hwqsum .u{color:#B23A22}
+  .hwqsum .n{color:#54657A}
+  .hwqlegend{display:flex;gap:11px;flex-wrap:wrap;margin-top:9px;font-size:10.8px;font-weight:800;color:var(--muted)}
+  .hwqlegend span{display:flex;align-items:center;gap:4px}
+  .hwqdot{width:11px;height:11px;border-radius:3px;display:inline-block;border:1px solid rgba(0,0,0,.08)}
+  .hwqmemo{width:100%;box-sizing:border-box;margin-top:12px;padding:11px 12px;border:1.5px solid var(--line);
+           border-radius:12px;background:#fff;font-family:inherit;font-size:13.5px;font-weight:700;color:var(--ink);outline:none}
+  .hwqmemo:focus{border-color:var(--navy);box-shadow:0 0 0 3px rgba(20,33,61,.08)}
+  .hwqdone{display:flex;align-items:center;gap:9px;margin-bottom:12px;padding:13px 14px;border-radius:14px;
+           background:#E9F8EF;border:1.5px solid #A9DCC0;color:#1F5A3C;font-size:13.5px;font-weight:900;line-height:1.45}
+  .hwqdone .ic{font-size:20px;line-height:1}
+  .hwqdone b{color:#134630}
+  .hwqrecent{margin-bottom:12px}
+  .hwqrecent .hd{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:900;color:var(--navy);margin:2px 2px 8px}
+  .hwqrecent .hd button{margin-left:auto;background:none;border:0;color:var(--muted);font-size:15px;font-weight:900;cursor:pointer;padding:2px 5px}
+  .hwqrow{display:flex;align-items:center;gap:8px;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:13px;margin-bottom:7px}
+  .hwqrow .d{font-size:11px;font-weight:900;color:var(--muted);flex:0 0 auto;min-width:34px}
+  .hwqrow .b{font-size:12.5px;font-weight:900;color:var(--navy);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .hwqrow .b i{display:block;font-style:normal;font-size:10.5px;font-weight:700;color:var(--muted);margin-top:2px}
+  .hwqrow .u{flex:0 0 auto;font-size:10.5px;font-weight:900;color:#9A2B16;background:#FDE7E1;border-radius:99px;padding:3px 8px}
+  .hwqrow .u.zero{color:#1F5A3C;background:#E9F8EF}
+  .hwqempty{padding:14px;text-align:center;font-size:12px;font-weight:700;color:var(--muted)}
+  .hwqerr{margin-top:9px;padding:9px 11px;border-radius:11px;background:#FDE7E1;color:#9A2B16;font-size:12px;font-weight:800}
   /* ══════════ 소코반 v2 (2026-12-05) — 정사각 칸·캐릭터 비율 유지·30스테이지 UI ══════════ */
   .sokowrap{display:flex;flex-direction:column;align-items:center;position:relative}
   .soko{display:grid;gap:2px;background:#22385F;padding:7px;border-radius:14px;
@@ -1267,8 +1330,22 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     demo = { exams: DEMO_EXAMS.map(function (e) { return { id: e.id, name: e.name, total: e.total, active: e.active, date: e.date, mode: e.mode || '오답체크' }; }), recs: recs, perfects: [], r3: {} };
     return demo;
   }
-  function demoStudent(sid) {
-    for (var i = 0; i < DEMO_STUDENTS.length; i++) if (DEMO_STUDENTS[i].id === sid) return DEMO_STUDENTS[i];
+  /* 체험 계정용 숙제 인증 샘플 (서버·시트를 부르지 않음) */
+  function demoHwqList() {
+    demoInit();
+    if (!demo.hwq) {
+      demo.hwq = [
+        { id: 'HW-DEMO-02', at: '2026-12-08 21:10:00', date: '2026-12-08', book: 'RPM',
+          page: '118~124', qRange: '1~20', total: 20, unknown: '4,11', unsolved: '17',
+          unknownCount: 2, unsolvedCount: 1, memo: '12번에서 막혔어요' },
+        { id: 'HW-DEMO-01', at: '2026-12-07 20:40:00', date: '2026-12-07', book: '개념원리 공통수학1',
+          page: '30~34', qRange: '1~15', total: 15, unknown: '', unsolved: '',
+          unknownCount: 0, unsolvedCount: 0, memo: '' }
+      ];
+    }
+    return demo.hwq;
+  }
+  function demoStudent(sid) {    for (var i = 0; i < DEMO_STUDENTS.length; i++) if (DEMO_STUDENTS[i].id === sid) return DEMO_STUDENTS[i];
     return null;
   }
   function demoRecords(sid, examId) {
@@ -1332,6 +1409,27 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     });
   }
   var mockApi = {
+    apiHomeworkList: function (token) {
+      var list = demoHwqList();
+      return { ok: true, scope: 'demo', books: HWQ_BOOKS, todayCount: 0, total: list.length, records: list.slice(0, 20) };
+    },
+    apiAddHomework: function (token, book, pf, pt, qf, qt, unk, uns, memo) {
+      var list = demoHwqList();
+      var u = String(unk || '').split(',').filter(function (x) { return String(x).trim() !== ''; });
+      var s = String(uns || '').split(',').filter(function (x) { return String(x).trim() !== ''; });
+      var a = parseInt(qf, 10) || 1, b = parseInt(qt, 10) || a;
+      var n = b - a + 1;
+      var seq = list.length + 1;
+      var rec = {
+        id: 'HW-DEMO-' + (seq < 10 ? '0' + seq : seq), at: '방금', date: '2026-12-09',
+        book: book, page: (String(pf) === String(pt) ? String(pf) : pf + '~' + pt),
+        qRange: (a === b ? String(a) : a + '~' + b), total: n,
+        unknown: u.join(','), unsolved: s.join(','),
+        unknownCount: u.length, unsolvedCount: s.length, memo: String(memo || '')
+      };
+      list.unshift(rec);
+      return { ok: true, record: rec, counts: { total: n, unknown: u.length, unsolved: s.length }, total: list.length };
+    },
     apiTeamHomeworks: function (token, pin, team) {
       var t = String(team || '').trim();
       var list = DEMO_HOMEWORKS.filter(function (h) { return !t || t === '전체' || h.team === t; });
@@ -1814,7 +1912,11 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     apiSaveTeamHomework:{ action: 'saveTeamHomework',
       params: ['token', 'pin', 'id', 'team', 'assignedDate', 'content', 'dueDate', 'status', 'note'] },
     apiToggleTeamHomework:{ action: 'toggleTeamHomework', params: ['token', 'pin', 'id', 'status'] },
-    apiDeleteTeamHomework:{ action: 'deleteTeamHomework', params: ['token', 'pin', 'id'] }
+    apiDeleteTeamHomework:{ action: 'deleteTeamHomework', params: ['token', 'pin', 'id'] },
+    /* 📚 v41 — 숙제 인증 */
+    apiAddHomework:  { action: 'addHomework',  params: ['token', 'book', 'pageFrom', 'pageTo', 'qFrom', 'qTo', 'unknown', 'unsolved', 'memo'] },
+    apiHomeworkList:{ action: 'homeworkList', params: ['token'] },
+    apiAdminHomework:{ action: 'adminHomework', params: ['token', 'pin', 'student'] }
   };
   var cbSeq = 0;
   function jsonpCall(url) {
@@ -1942,6 +2044,8 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     noteAdmin: { records: [], roster: [], summary: {}, title: '', memo: '', photos: [], busy: false },
     noteAdminSel: '',
     hw: { list: null, team: '', err: '', loading: false, open: false },
+    hwq: { book: 'RPM', pf: '', pt: '', qf: '', qt: '', marks: {}, memo: '', busy: false,
+           result: null, recent: null, err: '', loading: false },   /* v41 📚 숙제 인증 */
     hwAdmin: { list: null, err: '', team: '전체' },
     questions: [], qAdmin: null, qGrade: '', qStudent: '', qPendingOnly: false, qReplyOpen: null,
     qFiles: {}, qFilesBusy: {}, qFilesErr: {}, qAttachFor: '', qAttaching: '',
@@ -2631,6 +2735,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
       (S.tab !== 'game' ? diaFairyHtml() : '') +
       (S.pwaGuide && !pwaStandalone() ? '<div style="margin:-2px 0 12px">' + pwaGuideHtml() + '</div>' : '') +
       cautionBannerHtml() +
+      hwqEntryHtml() +
       hwCardHtml() +
       (S.exams.length
         ? '<div class="examrow"><div class="sel"><select id="sel-exam">' + opts + '</select><span class="caret">▼</span></div></div>' +
@@ -2736,6 +2841,262 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
         '<button class="hwrefresh" data-act="hwReload" title="새로고침">↻</button></div>' +
       inner +
     '</div>';
+  }
+
+  /* ─────────────── 📚 숙제 인증 (v41 · 2026-12-09) ───────────────
+     중3 학생만 보입니다. 교재(RPM·개념원리 공통수학1) → 페이지 → 문제 번호 순서로 남기고,
+     번호 칸을 탭하면 풀었음 → 모름 → 못 풂 → 풀었음 으로 돕니다. 기본값은 풀었음. */
+  var HWQ_BOOKS = ['RPM', '개념원리 공통수학1'];
+  var HWQ_MAX_CELLS = 200;
+
+  function hwqIsTarget() {
+    var g = String((S.student || {}).grade || '').replace(/\s+/g, '');
+    return g === '중3' || g.slice(-2) === '중3';
+  }
+  function hwqNum(v) {
+    var n = parseInt(String(v == null ? '' : v).replace(/[^0-9]/g, ''), 10);
+    return n > 0 ? n : 0;
+  }
+  /** 지금 입력된 문제 범위(뒤집혀 있으면 바로잡는다) */
+  function hwqRangeNow() {
+    var q = S.hwq;
+    var a = hwqNum(q.qf), b = hwqNum(q.qt);
+    if (!a) return null;
+    if (!b) b = a;
+    if (b < a) { var t = a; a = b; b = t; }
+    if (b > 500) b = 500;
+    if (b - a + 1 > HWQ_MAX_CELLS) b = a + HWQ_MAX_CELLS - 1;
+    return { a: a, b: b, n: b - a + 1 };
+  }
+  function hwqCounts() {
+    var r = hwqRangeNow(), u = 0, n = 0;
+    if (!r) return { total: 0, unknown: 0, unsolved: 0 };
+    for (var i = r.a; i <= r.b; i++) {
+      var m = S.hwq.marks[i] || 0;
+      if (m === 1) u++; else if (m === 2) n++;
+    }
+    return { total: r.n, unknown: u, unsolved: n };
+  }
+  function hwqStateName(m) { return m === 1 ? '모름' : (m === 2 ? '못 풂' : '풀었음'); }
+  function hwqCellInner(n, m) {
+    return String(n) + (m === 1 ? '<span class="mk">?</span>' : (m === 2 ? '<span class="mk">—</span>' : ''));
+  }
+
+  /** 홈 화면 진입 카드 — 중3 에게만 */
+  function hwqEntryHtml() {
+    if (!hwqIsTarget()) return '';
+    return '<button class="hwqentry" data-act="hwqOpen">' +
+      '<span class="ic">📚</span>' +
+      '<span class="tx"><b>숙제 인증</b><i>RPM·개념원리 공통수학1 — 푼 문제 번호 남기기</i></span>' +
+      '<span class="go">›</span>' +
+    '</button>';
+  }
+
+  function hwqRecentHtml() {
+    var q = S.hwq, list = q.recent;
+    if (list === null) return '<div class="hwqempty">불러오는 중…</div>';
+    if (!list.length) return '<div class="hwqempty">아직 남긴 기록이 없어요.<br>첫 숙제를 남겨 보세요!</div>';
+    return list.map(function (x) {
+      return '<div class="hwqrow">' +
+        '<span class="d">' + esc(mdLabel(x.date)) + '</span>' +
+        '<span class="b">' + esc(x.book) +
+          '<i>p.' + esc(x.page) + ' · ' + esc(x.qRange) + (x.memo ? ' · ' + esc(x.memo) : '') + '</i></span>' +
+        '<span class="u' + ((x.unknownCount || 0) ? '' : ' zero') + '">모름 ' + (x.unknownCount || 0) + '</span>' +
+      '</div>';
+    }).join('');
+  }
+
+  function screenHomework() {
+    var q = S.hwq, st = S.student || {};
+    var r = hwqRangeNow(), c = hwqCounts();
+    var bookChips = HWQ_BOOKS.map(function (b) {
+      return '<button class="hwqchip' + (q.book === b ? ' on' : '') + '" data-act="hwqBook" data-book="' + esc(b) + '">' + esc(b) + '</button>';
+    }).join('');
+
+    var grid;
+    if (r) {
+      var cells = '';
+      for (var i = r.a; i <= r.b; i++) {
+        var m = q.marks[i] || 0;
+        cells += '<button class="hwqc' + (m === 1 ? ' u' : (m === 2 ? ' n' : '')) + '" id="hwq-c-' + i + '"' +
+          ' data-act="hwqCell" data-q="' + i + '" aria-label="' + i + '번 ' + hwqStateName(m) + '">' +
+          hwqCellInner(i, m) + '</button>';
+      }
+      grid = '<div class="hwqgrid">' + cells + '</div>' +
+        '<div class="hwqsum">' +
+          '<span>전체 <b id="hwq-total">' + c.total + '</b>문제</span>' +
+          '<span class="u">모름 <b id="hwq-unk" style="color:#B23A22">' + c.unknown + '</b></span>' +
+          '<span class="n">못 풂 <b id="hwq-uns" style="color:#54657A">' + c.unsolved + '</b></span>' +
+        '</div>' +
+        '<div class="hwqlegend">' +
+          '<span><i class="hwqdot" style="background:#F1FAF4;border-color:#CFE3D6"></i>풀었음(기본)</span>' +
+          '<span><i class="hwqdot" style="background:#FDE7E1;border-color:#F0AE9E"></i>모름</span>' +
+          '<span><i class="hwqdot" style="background:#ECF0F5;border-color:#C6D0DC"></i>못 풂</span>' +
+        '</div>';
+    } else {
+      grid = '<div class="hwqempty" style="padding:18px 8px">문제 번호 범위를 적으면<br>번호 칸이 생겨요</div>';
+    }
+
+    var result = q.result
+      ? '<div class="hwqdone"><span class="ic">✅</span><span>기록했어요 · <b>' + q.result.total + '문제</b> 중 ' +
+        '<b>모름 ' + q.result.unknown + '개</b>' + (q.result.unsolved ? ' · 못 풂 ' + q.result.unsolved + '개' : '') + '</span></div>'
+      : '';
+    var err = q.err ? '<div class="hwqerr">' + esc(q.err) + '</div>' : '';
+
+    return topbar({
+      title: '<div class="t">📚 숙제 인증</div><div class="s">' + esc(st.name || '') + (st.grade ? ' · ' + esc(st.grade) : '') + '</div>',
+      action: '<button class="ghost" data-act="hwqBack">‹ 홈</button>'
+    }) +
+    '<div class="body">' +
+      result +
+      '<div class="hwqcard">' +
+        '<p class="hwqlead">오늘 푼 교재와 번호를 남겨 주세요. <b>기본은 풀었음</b>이에요.<br>' +
+          '모르는 문제만 탭해서 <b>모름</b>, 아예 못 푼 문제는 한 번 더 탭해 <b>못 풂</b>으로 바꿔 주세요.</p>' +
+        '<h3>1. 교재</h3>' +
+        '<div class="hwqchips">' + bookChips + '</div>' +
+        '<h3 style="margin-top:15px">2. 페이지</h3>' +
+        '<div class="hwqrange">' +
+          '<input id="hwq-pf" inputmode="numeric" type="tel" maxlength="4" placeholder="시작" value="' + esc(q.pf) + '">' +
+          '<span class="sep">~</span>' +
+          '<input id="hwq-pt" inputmode="numeric" type="tel" maxlength="4" placeholder="끝" value="' + esc(q.pt) + '">' +
+        '</div>' +
+        '<div class="hwqquick">' +
+          '<button data-act="hwqPageSame">한 쪽만</button>' +
+          '<button data-act="hwqPageClear">지우기</button>' +
+        '</div>' +
+        '<h3 style="margin-top:15px">3. 문제 번호</h3>' +
+        '<div class="hwqrange">' +
+          '<input id="hwq-qf" inputmode="numeric" type="tel" maxlength="3" placeholder="시작" value="' + esc(q.qf) + '">' +
+          '<span class="sep">~</span>' +
+          '<input id="hwq-qt" inputmode="numeric" type="tel" maxlength="3" placeholder="끝" value="' + esc(q.qt) + '">' +
+        '</div>' +
+        '<div class="hwqquick">' +
+          '<button data-act="hwqQuick" data-a="1" data-b="10">1~10</button>' +
+          '<button data-act="hwqQuick" data-a="1" data-b="20">1~20</button>' +
+          '<button data-act="hwqQuick" data-a="1" data-b="30">1~30</button>' +
+          '<button data-act="hwqRangeClear">지우기</button>' +
+        '</div>' +
+        grid +
+        '<h3 style="margin-top:15px">4. 메모 <span style="font-weight:700;color:var(--muted);font-size:11px">(선택)</span></h3>' +
+        '<input class="hwqmemo" id="hwq-memo" maxlength="200" placeholder="예) 12번은 풀이 중간에 막혔어요" value="' + esc(q.memo) + '">' +
+        err +
+        '<div style="margin-top:13px">' +
+          '<button class="btn" data-act="hwqSubmit"' + (q.busy ? ' disabled' : '') + '>' +
+            (q.busy ? '저장 중…' : '숙제 인증 남기기') + '</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="hwqrecent">' +
+        '<div class="hd">내 최근 기록' + (S.hwq.totalCount ? '<span class="hwqcount" style="font-size:10.5px;font-weight:900;color:#6B4E12;background:#F3E2AE;border-radius:99px;padding:2px 7px">' + S.hwq.totalCount + '</span>' : '') +
+          '<button data-act="hwqReload" title="새로고침">↻</button></div>' +
+        hwqRecentHtml() +
+      '</div>' +
+      '<div class="hint" style="text-align:center">번호 칸을 누를 때마다 풀었음 → 모름 → 못 풂 순서로 바뀝니다.</div>' +
+      '<div class="stamp">디알레고매쓰랩 · 디알레고의 전사</div>' +
+    '</div>';
+  }
+
+  function hwqOpen() {
+    if (!hwqIsTarget()) { toast('숙제 인증은 중3반만 쓸 수 있어요.'); return; }
+    S.screen = 'hw';
+    S.hwq.result = null;
+    render();
+    hwqLoad();
+  }
+  function hwqBack() { S.screen = 'main'; render(); }
+  function hwqReload() {
+    S.hwq.recent = null;
+    hwqLoad();
+  }
+  function hwqLoad() {
+    var q = S.hwq;
+    q.err = '';
+    if (isDemo()) {              // 체험 계정: 이 폰 안에서만 (서버 쓰기 없음)
+      q.loading = false;
+      if (q.recent === null) q.recent = demoHwqList();
+      if (S.screen === 'hw') render();
+      return Promise.resolve();
+    }
+    q.loading = true;
+    if (S.screen === 'hw') render();
+    return call('apiHomeworkList', [S.token]).then(function (res) {
+      q.loading = false;
+      if (res && res.ok) {
+        q.recent = res.records || [];
+        q.totalCount = res.total || 0;
+        q.err = '';
+      } else {
+        if (q.recent === null) q.recent = [];
+        q.err = (res && res.message) || '기록을 불러오지 못했어요.';
+      }
+      if (S.screen === 'hw') render();
+    }).catch(function () {
+      q.loading = false;
+      if (q.recent === null) q.recent = [];
+      q.err = '기록을 불러오지 못했어요. 잠시 뒤 다시 해 주세요.';
+      if (S.screen === 'hw') render();
+    });
+  }
+  /** 번호 칸 탭 — 다시 그리지 않고 그 칸과 숫자만 바꾼다(연속 탭이 빠르게) */
+  function hwqTap(n) {
+    var q = S.hwq;
+    var m = q.marks[n] || 0;
+    m = (m + 1) % 3;
+    if (m) q.marks[n] = m; else delete q.marks[n];
+    var el = document.getElementById('hwq-c-' + n);
+    if (el) {
+      el.className = 'hwqc' + (m === 1 ? ' u' : (m === 2 ? ' n' : ''));
+      el.setAttribute('aria-label', n + '번 ' + hwqStateName(m));
+      el.innerHTML = hwqCellInner(n, m);
+    }
+    var c = hwqCounts();
+    var t = document.getElementById('hwq-total');
+    var u = document.getElementById('hwq-unk');
+    var s = document.getElementById('hwq-uns');
+    if (t) t.textContent = c.total;
+    if (u) u.textContent = c.unknown;
+    if (s) s.textContent = c.unsolved;
+  }
+  function hwqSubmit() {
+    var q = S.hwq;
+    if (q.busy) return;
+    var pf = hwqNum(q.pf), pt = hwqNum(q.pt) || pf;
+    if (!pf) { toast('페이지 번호를 적어 주세요.'); return; }
+    var r = hwqRangeNow();
+    if (!r) { toast('문제 번호 범위를 적어 주세요.'); return; }
+    var unk = [], uns = [];
+    for (var i = r.a; i <= r.b; i++) {
+      var m = q.marks[i] || 0;
+      if (m === 1) unk.push(i); else if (m === 2) uns.push(i);
+    }
+    q.busy = true; q.err = '';
+    render();
+    call('apiAddHomework', [S.token, q.book, String(pf), String(pt), String(r.a), String(r.b),
+                            unk.join(','), uns.join(','), String(q.memo || '').trim()]).then(function (res) {
+      q.busy = false;
+      if (!res || !res.ok) {
+        q.err = (res && res.message) || '저장하지 못했어요. 잠시 뒤 다시 해 주세요.';
+        render();
+        toast(q.err);
+        return;
+      }
+      var c = res.counts || { total: r.n, unknown: unk.length, unsolved: uns.length };
+      q.result = { total: c.total, unknown: c.unknown, unsolved: c.unsolved };
+      if (res.record) {
+        q.recent = (q.recent || []).filter(function (x) { return x.id !== res.record.id; });
+        q.recent.unshift(res.record);
+        q.recent = q.recent.slice(0, 20);
+      }
+      if (res.total != null) q.totalCount = res.total;
+      q.marks = {}; q.memo = '';
+      render();
+      try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { try { window.scrollTo(0, 0); } catch (e2) {} }
+      toast('숙제 인증을 남겼어요!');
+    }).catch(function () {
+      q.busy = false;
+      q.err = '저장하지 못했어요. 잠시 뒤 다시 해 주세요.';
+      render();
+      toast(q.err);
+    });
   }
 
   /* ─────────────── 원장님: 📚 팀별 숙제 (조회 · 등록 · 완료) ─────────────── */
@@ -6646,6 +7007,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     else if (S.screen === 'main') html = screenMain();
     else if (S.screen === 'adminLogin') html = screenAdminLogin();
     else if (S.screen === 'admin') html = screenAdmin();
+    else if (S.screen === 'hw') html = screenHomework();
     else html = '<div class="body"><div class="empty">불러오는 중…</div></div>';
     if (S.pwOpen) html += pwModal();
     if (S.xpOpen) html += xpSheet();
@@ -9325,6 +9687,20 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     else if (act === 'qimgmore') { qimgToggle(t); }
     else if (act === 'ntToggleConvert') { ntToggleConvert(); }
     else if (act === 'hwToggle') { S.hw.open = !S.hw.open; render(); }
+    else if (act === 'hwqOpen') { hwqOpen(); }
+    else if (act === 'hwqBack') { hwqBack(); }
+    else if (act === 'hwqReload') { hwqReload(); }
+    else if (act === 'hwqBook') { S.hwq.book = t.getAttribute('data-book') || 'RPM'; S.hwq.marks = {}; S.hwq.result = null; render(); }
+    else if (act === 'hwqCell') { hwqTap(Number(t.getAttribute('data-q'))); }
+    else if (act === 'hwqQuick') {
+      S.hwq.qf = t.getAttribute('data-a') || '';
+      S.hwq.qt = t.getAttribute('data-b') || '';
+      S.hwq.marks = {}; S.hwq.result = null; render();
+    }
+    else if (act === 'hwqRangeClear') { S.hwq.qf = ''; S.hwq.qt = ''; S.hwq.marks = {}; S.hwq.result = null; render(); }
+    else if (act === 'hwqPageSame') { S.hwq.pt = S.hwq.pf; render(); }
+    else if (act === 'hwqPageClear') { S.hwq.pf = ''; S.hwq.pt = ''; render(); }
+    else if (act === 'hwqSubmit') { hwqSubmit(); }
     else if (act === 'hwReload') { loadHomeworks(); }
     else if (act === 'hwaFilter') { S.hwAdmin.team = t.getAttribute('data-team') || '전체'; render(); }
     else if (act === 'hwaToggle') { hwaToggle(t.getAttribute('data-id'), t.getAttribute('data-st')); }
@@ -9504,6 +9880,17 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
       S.note.want = !!ev.target.checked;
     } else if (ev.target && ev.target.id === 'sel-ntstudent') {
       S.noteAdminSel = ev.target.value;
+    } else if (ev.target && (ev.target.id === 'hwq-pf' || ev.target.id === 'hwq-pt')) {
+      var hv = String(ev.target.value || '').replace(/[^0-9]/g, '').slice(0, 4);
+      if (ev.target.id === 'hwq-pf') { S.hwq.pf = hv; if (hv && !S.hwq.pt) S.hwq.pt = hv; }
+      else S.hwq.pt = hv;
+      render();
+    } else if (ev.target && (ev.target.id === 'hwq-qf' || ev.target.id === 'hwq-qt')) {
+      var hq = String(ev.target.value || '').replace(/[^0-9]/g, '').slice(0, 3);
+      if (ev.target.id === 'hwq-qf') { S.hwq.qf = hq; if (hq && !S.hwq.qt) S.hwq.qt = hq; }
+      else S.hwq.qt = hq;
+      S.hwq.marks = {}; S.hwq.result = null;
+      render();
     } else if (ev.target && ev.target.id === 'ci-mins') {
       S.ci.minutes = Number(String(ev.target.value).replace(/[^0-9]/g, '')) || 0;
     } else if (ev.target && ev.target.id === 'sel-stdteam') {
@@ -9531,6 +9918,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
   app.addEventListener('input', function (ev) {
     if (!ev.target) return;
     if (ev.target.id === 'ci-memo') S.ci.memo = ev.target.value;
+    else if (ev.target.id === 'hwq-memo') S.hwq.memo = ev.target.value;
     else if (ev.target.id === 'nt-memo') S.note.memo = ev.target.value;
     else if (ev.target.id === 'nt-title') S.note.title = ev.target.value;
     else if (ev.target.id === 'in-nttitle') S.noteAdmin.title = ev.target.value;
