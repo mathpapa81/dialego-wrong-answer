@@ -304,6 +304,14 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
   .sel select:focus{border-color:var(--gold)}
   .sel .caret{position:absolute;right:14px;top:50%;transform:translateY(-50%);pointer-events:none;color:var(--gold-d);font-size:12px}
   .exammeta{font-size:12px;color:var(--muted);margin:-6px 0 14px 2px}
+  /* v42 — 전체 시험 보기 토글 · 내 목록 핀 */
+  .exbar{display:flex;align-items:center;gap:7px;margin:-6px 2px 10px;flex-wrap:wrap}
+  .exchip{border:1.5px solid var(--line);background:var(--white);color:var(--muted);font-family:inherit;
+    font-size:11.5px;font-weight:800;border-radius:99px;padding:6px 11px;line-height:1.2;cursor:pointer}
+  .exchip.on{background:var(--navy);border-color:var(--navy);color:#F6D48A}
+  .exchip.pin{border-color:var(--gold-d);color:var(--gold-d);background:#FFF9EA}
+  .exchip.pin.on{background:var(--gold);border-color:var(--gold);color:#20180A}
+  .exchip.hot{border-color:#E8543F;color:#9C2B24;background:#FFF1EE}
 
   .tabs{display:flex;background:var(--tabtrack);border-radius:14px;padding:4px;gap:4px;margin-bottom:16px}
   .tabs button{
@@ -1227,8 +1235,9 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     {id:'S000',name:'만점테스트',grade:'중3',team:'목·토반',last4:'0000'}
   ];
   var DEMO_EXAMS = [
-    {id:'T001',name:'미송중24',total:25,active:true,date:'2026-11-30'},
-    {id:'T900',name:'자동채점 시범 (객관식·분수·루트)',total:8,active:true,date:'2026-12-01',mode:'자동채점'}
+    {id:'T001',name:'미송중24',total:25,active:true,date:'2026-11-30',target:'중2'},
+    {id:'T900',name:'자동채점 시범 (객관식·분수·루트)',total:8,active:true,date:'2026-12-01',mode:'자동채점',target:'중3'},
+    {id:'T901',name:'누테 1회 (체험용)',total:30,active:true,date:'2026-12-08',mode:'자동채점',target:''}
   ];
   /* 자동채점 데모 정답지 (로컬 미리보기 전용) */
   /* 체험 계정에서 보이는 샘플 숙제 (시트를 부르지 않음) */
@@ -1327,7 +1336,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
         });
       });
     });
-    demo = { exams: DEMO_EXAMS.map(function (e) { return { id: e.id, name: e.name, total: e.total, active: e.active, date: e.date, mode: e.mode || '오답체크' }; }), recs: recs, perfects: [], r3: {} };
+    demo = { exams: DEMO_EXAMS.map(function (e) { return { id: e.id, name: e.name, total: e.total, active: e.active, date: e.date, mode: e.mode || '오답체크', target: e.target || '', matched: true }; }), recs: recs, perfects: [], r3: {} };
     return demo;
   }
   /* 체험 계정용 숙제 인증 샘플 (서버·시트를 부르지 않음) */
@@ -1864,7 +1873,8 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     apiAdminLogin:   { action: 'adminLogin', params: ['pin'] },
     apiAdminExams:   { action: 'adminExams', params: ['token'] },
     apiAdminOverview:{ action: 'overview',   params: ['token', 'exam'] },
-    apiAddExam:      { action: 'addExam',    params: ['token', 'name', 'total', 'mode'] },
+    apiAddExam:      { action: 'addExam',    params: ['token', 'name', 'total', 'mode', 'target'] },
+    apiSetExamTarget:{ action: 'examTarget', params: ['token', 'exam', 'target'] },
     apiAnswerKey:    { action: 'answerKey',  params: ['token', 'exam'] },
     apiSaveAnswerKey:{ action: 'saveAnswerKey', params: ['token', 'exam', 'rows', 'text', 'defaultType'] },
     apiGradeExam:    { action: 'grade',      params: ['token', 'exam', 'answers', 'self'] },
@@ -2024,6 +2034,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     screen: 'boot',
     student: null, token: null,
     exams: [], examId: '', exam: null, tab: 'grid',
+    showAllExams: false, pinnedExams: [],          /* v42 — 전체 시험 보기 · 내 목록(핀) */
     records: [], selected: {}, submitting: false, perfect: false, perfectAt: '', confirmPerfect: false,
     questions: [], answers: {}, essay: {}, activeQ: null, gradeResult: null,
     omrDraft: null,                                        /* v37 — 임시저장 답안을 불러왔다는 표시 */
@@ -2673,12 +2684,88 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     '</div>';
   }
 
+  /* ─────────────── v42: 학년·반 시험 필터 · 내 목록(핀) ─────────────── */
+  function pinKey() {
+    var sid = (S.student && S.student.id) || '';
+    if (isDemo() || isDemoToken(S.token)) sid = 'demo';
+    return 'dialego_pinned_exams_' + (sid || 'demo');
+  }
+  function loadPinned() {
+    try {
+      var v = JSON.parse(window.localStorage.getItem(pinKey()) || '[]');
+      S.pinnedExams = Object.prototype.toString.call(v) === '[object Array]' ? v.map(String) : [];
+    } catch (e) { S.pinnedExams = []; }
+    return S.pinnedExams;
+  }
+  function savePinned() {
+    try { window.localStorage.setItem(pinKey(), JSON.stringify(S.pinnedExams || [])); } catch (e) {}
+  }
+  function isPinned(id) { return (S.pinnedExams || []).indexOf(String(id)) >= 0; }
+  /** 내 목록에 보이는 시험인가 (서버 매칭 + 내가 핀한 시험) */
+  function examInMyList(e) { return !!e && (e.matched !== false || isPinned(e.id)); }
+  function myExamList() {
+    var all = S.exams || [];
+    var mine = all.filter(examInMyList);
+    if (S.showAllExams || !mine.length) return all;   /* 전체 보기 / 내 시험이 없으면 전체 */
+    return mine;
+  }
+  function toggleAllExams() {
+    S.showAllExams = !S.showAllExams;
+    var list = myExamList();
+    if (!list.filter(function (e) { return e.id === S.examId; }).length) {
+      S.examId = list.length ? list[0].id : '';
+      S.selected = {}; S.gradeResult = null; S.grade2 = null; S.grade3 = null;
+      loadExam();
+      return;
+    }
+    render();
+  }
+  function togglePinExam() {
+    var cur = (S.exams || []).filter(function (e) { return e.id === S.examId; })[0];
+    if (!cur) return;
+    if (isPinned(cur.id)) {
+      S.pinnedExams = (S.pinnedExams || []).filter(function (x) { return x !== cur.id; });
+      savePinned();
+      toast('내 목록에서 뺐어요.');
+      if (!S.showAllExams && !examInMyList(cur)) {
+        var list = myExamList();
+        S.examId = list.length ? list[0].id : '';
+        S.selected = {}; S.gradeResult = null; S.grade2 = null; S.grade3 = null;
+        loadExam();
+        return;
+      }
+      render();
+      return;
+    }
+    S.pinnedExams = (S.pinnedExams || []).concat([cur.id]);
+    savePinned();
+    toast('내 시험 목록에 추가했어요');
+    render();
+  }
+
   function screenMain() {
     var st = S.student || { name: '', grade: '', team: '' };
-    var opts = S.exams.map(function (e) {
+    var list = myExamList();
+    var opts = list.map(function (e) {
       return '<option value="' + esc(e.id) + '"' + (e.id === S.examId ? ' selected' : '') + '>' +
         esc(e.name) + ' · ' + e.total + '문항</option>';
     }).join('');
+    var allCnt = (S.exams || []).length;
+    var mineCnt = (S.exams || []).filter(function (e) { return e.matched !== false; }).length;
+    var curMeta = (S.exams || []).filter(function (e) { return e.id === S.examId; })[0];
+    var showPin = !!(curMeta && curMeta.matched === false);
+    var exChip;
+    if (!mineCnt) {
+      exChip = '<span class="exchip hot">내 학년·반 시험 없음 · 전체 ' + allCnt + '개</span>';
+    } else if (S.showAllExams) {
+      exChip = '<button class="exchip on" data-act="toggleAllExams">내 학년·반만 보기</button>';
+    } else {
+      exChip = '<button class="exchip" data-act="toggleAllExams">전체 시험 보기 (' + allCnt + ')</button>';
+    }
+    var pinChip = showPin
+      ? '<button class="exchip pin' + (isPinned(S.examId) ? ' on' : '') + '" data-act="pinExam">' +
+        (isPinned(S.examId) ? '📌 내 목록에 있음 · 빼기' : '📌 내 목록에 추가') + '</button>'
+      : '';
     var total = S.exam ? S.exam.total : 0;
     var recs = S.records || [];
     var doneCnt = recs.filter(function (r) { return r.status === ST_DONE; }).length;
@@ -2739,6 +2826,8 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
       hwCardHtml() +
       (S.exams.length
         ? '<div class="examrow"><div class="sel"><select id="sel-exam">' + opts + '</select><span class="caret">▼</span></div></div>' +
+          '<div class="exbar">' + exChip + pinChip + '</div>' +
+          (!mineCnt ? '<div class="hint" style="margin:-2px 2px 10px">내 학년·반 시험은 아직 없어요. 전체 시험에서 골라 <b>📌 내 목록에 추가</b>하면 다음에도 바로 보여요.</div>' : '') +
           '<div class="exammeta">' + (S.exam ? '총 ' + S.exam.total + '문항 · ' + (isAuto ? '자동채점 · ' : '') + (S.exam.active === false ? '지금은 마감' : '지금 입력 가능') : '') + '</div>'
         : '') +
       tabHtml + tabPane +
@@ -6046,11 +6135,34 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
       '</div>';
   }
 
+  /* ── v42: 시험 '대상' (학년·반·이름) 고르기 ── */
+  function targetDatalistHtml() {
+    var vals = ['전체', '중1', '중2', '중3', '고1', '고2', '고3'];
+    (teamList() || []).forEach(function (t) { if (vals.indexOf(t) < 0) vals.push(t); });
+    return '<datalist id="target-options">' + vals.map(function (v) {
+      return '<option value="' + esc(v) + '"></option>';
+    }).join('') + '</datalist>';
+  }
+  function examTargetPanel(cur) {
+    if (!cur) return '';
+    return '<div class="panel">' +
+      '<div class="hd"><h3>🎯 시험 대상</h3><span class="x">누구에게 보여 줄까요</span></div>' +
+      '<div class="bd">' +
+        '<div class="formrow"><input id="in-aextarget" class="input" type="text" list="target-options" value="' +
+          esc(cur.target || '') + '" placeholder="비우면 전체 · 예: 중3, 조희연"></div>' +
+        targetDatalistHtml() +
+        '<button class="btn sm" data-act="saveExamTarget">대상 저장</button>' +
+        '<div class="note" style="margin-top:9px">지금: <b>' + esc(cur.target || '전체') + '</b> · 쉼표로 여러 개(예: <b>중3, 조희연</b>, <b>중2, 정조장</b>). 비우면 모든 학생에게 보입니다. 저장하면 시트 <b>시험 목록</b> G열 <b>대상</b>에 바로 들어갑니다.</div>' +
+      '</div>' +
+    '</div>';
+  }
+
   function screenAdmin() {
     var d = S.admin;
     var opts = S.adminExams.map(function (e) {
       return '<option value="' + esc(e.id) + '"' + (e.id === S.adminExamId ? ' selected' : '') + '>' +
-        esc(e.name) + ' · ' + e.total + '문항' + (e.mode === '자동채점' ? ' · 자동채점' : '') + (e.active ? '' : ' (마감)') + '</option>';
+        esc(e.name) + ' · ' + e.total + '문항' + (e.mode === '자동채점' ? ' · 자동채점' : '') +
+        ' · [' + esc(e.target || '전체') + ']' + (e.active ? '' : ' (마감)') + '</option>';
     }).join('');
     var body = d
       ? adminBody(d)
@@ -6066,6 +6178,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     }) +
     '<div class="body">' +
       '<div class="examrow"><div class="sel"><select id="sel-aexam">' + opts + '</select><span class="caret">▼</span></div>' + toggle + '</div>' +
+      examTargetPanel(cur) +    /* v42 — 이 시험의 대상(학년·반) */
       body +                    /* v33e — 문제 풀이한 학생 현황이 가장 먼저 */
       recordAdminPanel() +      /* v33e — 고른 학생의 문항 상세 + 모든 시험 */
       qnaAdminPanel() +
@@ -6082,8 +6195,10 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
             '<option value="오답체크">입력 방식: 오답체크 (지금까지 쓰던 방식)</option>' +
             '<option value="자동채점">입력 방식: 자동채점 (답안 입력 → 바로 채점)</option>' +
           '</select></div>' +
+          '<div class="formrow"><input id="in-extarget" class="input" type="text" list="target-options" placeholder="대상 (비우면 전체 · 예: 중2 / 정조장 / 조희연)"></div>' +
+          targetDatalistHtml() +
           '<button class="btn sm" data-act="addExam">시험 추가하기</button>' +
-          '<div class="note" style="margin-top:9px">추가하면 학생 화면 드롭다운과 시트 집계 행이 함께 생깁니다. <b>자동채점</b>으로 열면 시험을 고른 뒤 <b>📝 정답지</b>를 꼭 넣어 주세요. 시트에 직접 적었다면 아래 <b>집계 동기화</b>를 한 번 눌러 주세요.</div>' +
+          '<div class="note" style="margin-top:9px">추가하면 학생 화면 드롭다운과 시트 집계 행이 함께 생깁니다. <b>자동채점</b>으로 열면 시험을 고른 뒤 <b>📝 정답지</b>를 꼭 넣어 주세요. 시트에 직접 적었다면 아래 <b>집계 동기화</b>를 한 번 눌러 주세요. <b>대상</b>을 비우면 모든 학생에게 보이고, 학년·반·학생 이름을 쉼표로 섞어 적을 수 있어요(예: <b>중3, 조희연</b>).</div>' +
           '<button class="btn sm line" data-act="syncAgg" style="margin-top:9px">집계 동기화</button>' +
         '</div>' +
       '</div>' +
@@ -7045,14 +7160,16 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
   function applyMe(res) {
     S.student = res.student;
     S.exams = res.exams || [];
+    loadPinned();                                  /* v42 — 내 목록(핀) */
     loadMyQuestions();
     loadNote();
     loadDaily();
     loadHomeworks();
     XPS = null; GMS = null;
     if (!S.exams.length) { S.examId = ''; S.records = []; S.perfect = false; S.perfectAt = ''; S.confirmPerfect = false; S.screen = 'main'; render(); return Promise.resolve(); }
-    var found = S.exams.filter(function (e) { return e.id === S.examId; })[0];
-    if (!found) S.examId = S.exams[0].id;
+    var list = myExamList();
+    var found = list.filter(function (e) { return e.id === S.examId; })[0];
+    if (!found) S.examId = list.length ? list[0].id : S.exams[0].id;   /* v42 — 내 학년·반(또는 핀) 시험 먼저 */
     return loadExam();
   }
 
@@ -7098,6 +7215,8 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     S.exams = snap.exams || [];
     S.examId = snap.examId || '';
     S.exam = snap.exam || null;
+    loadPinned();
+    if (S.examId && !myExamList().filter(function (e) { return e.id === S.examId; }).length) S.showAllExams = true;
     S.records = snap.records || [];
     S.perfect = !!snap.perfect; S.perfectAt = snap.perfectAt || '';
     S.questions = snap.questions || [];
@@ -7491,9 +7610,10 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     var nm = (document.getElementById('in-exname') || {}).value || '';
     var nq = (document.getElementById('in-extotal') || {}).value || '';
     var md = fieldVal('in-exmode') || '오답체크';
+    var tg = String((document.getElementById('in-extarget') || {}).value || '').trim();
     if (!nm.trim()) { toast('시험명을 적어 주세요.'); return; }
     busy(true);
-    call('apiAddExam', [S.adminToken, nm, nq, md]).then(function (res) {
+    call('apiAddExam', [S.adminToken, nm, nq, md, tg]).then(function (res) {
       busy(false);
       if (!res.ok) { toast(res.message || '추가하지 못했어요.'); return; }
       toast(res.exam.name + ' 시험을 열었어요.');
@@ -7506,6 +7626,21 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
         call('apiMe', [S.token]).then(function (me) { if (me.ok) S.exams = me.exams || []; });
       }
     }).catch(function () { busy(false); toast('추가하지 못했어요.'); });
+  }
+
+  function saveExamTarget() {
+    var cur = S.adminExams.filter(function (e) { return e.id === S.adminExamId; })[0];
+    if (!cur) return;
+    var el = document.getElementById('in-aextarget');
+    var v = String((el || {}).value || '').trim();
+    busy(true);
+    call('apiSetExamTarget', [S.adminToken, cur.id, v]).then(function (res) {
+      busy(false);
+      if (!res.ok) { toast(res.message || '저장하지 못했어요.'); return; }
+      cur.target = (res.exam && res.exam.target) || '';
+      toast('[' + (cur.target || '전체') + '] 로 저장했어요.');
+      render();
+    }).catch(function () { busy(false); toast('저장하지 못했어요.'); });
   }
 
   function toggleExam() {
@@ -7917,7 +8052,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
   function xpScanExams() {
     var st = xpState();
     var todo = (S.exams || []).filter(function (e) {
-      return !st.scan[e.id] && e.id !== S.examId && !XP_SCANNING[e.id];
+      return examInMyList(e) && !st.scan[e.id] && e.id !== S.examId && !XP_SCANNING[e.id];
     }).slice(0, 10);
     todo.forEach(function (e, idx) {
       XP_SCANNING[e.id] = 1;
@@ -9816,6 +9951,9 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     else if (act === 'recAdd') { recAddWrong(); }
     else if (act === 'recDel') { recDelRow(Number(t.getAttribute('data-q'))); }
     else if (act === 'addExam') { addExam(); }
+    else if (act === 'saveExamTarget') { saveExamTarget(); }
+    else if (act === 'toggleAllExams') { toggleAllExams(); }
+    else if (act === 'pinExam') { togglePinExam(); }
     else if (act === 'keySave') { saveAnswerKey(); }
     else if (act === 'keyBulk') { keyBulkSave(); }
     else if (act === 'keyReload') { S.key = null; render(); loadAnswerKey(); }
@@ -9971,7 +10109,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
       if (view === 'admin') {
         window.__demoLogged = true;
         S.adminToken = 'demo:admin';
-        S.adminExams = demo.exams.map(function (e) { return { id: e.id, name: e.name, total: e.total, active: e.active, mode: e.mode, date: e.date }; });
+        S.adminExams = demo.exams.map(function (e) { return { id: e.id, name: e.name, total: e.total, active: e.active, mode: e.mode, date: e.date, target: e.target || '' }; });
         S.adminExamId = S.adminExams[0].id;
         S.screen = 'admin';
         loadAdmin();
@@ -9980,8 +10118,9 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
       window.__demoLogged = true;
       S.token = 'demo:S001';
       S.student = { id: 'S001', name: '박지안', grade: '중3', team: '목·토반' };
-      S.exams = demo.exams.map(function (e) { return { id: e.id, name: e.name, total: e.total }; });
-      S.examId = demo.exams[0].id;
+      S.exams = demo.exams.map(function (e) { return { id: e.id, name: e.name, total: e.total, matched: e.matched !== false, target: e.target || '' }; });
+      loadPinned();
+      S.examId = myExamList()[0].id;
       S.tab = (view === 'check') ? 'check' : (view === 'qna' ? 'qna' : 'grid');
       loadExam();
       loadMyQuestions();
