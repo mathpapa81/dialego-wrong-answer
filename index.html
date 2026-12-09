@@ -2124,6 +2124,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
   var PS = { ready: false, supported: false, perm: '', subscribed: false, endpoint: '', devices: 0,
              busy: false, hide: false, last: '', triedFor: '' };
   var PENDING_TAB = '';   // v40 — 알림을 눌러 ?tab=qna 로 들어왔을 때 그 탭으로 열기
+  var PENDING_EXAM = '';  // v44 — 시험지 QR(?exam=T024) 로 들어왔을 때 그 시험으로 열기
 
   function pushSupported() {
     return ('serviceWorker' in navigator) && ('PushManager' in window) &&
@@ -2720,6 +2721,32 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     }
     render();
   }
+  /* ─────────────── v44: 시험지 QR — ?exam=T024 ───────────────
+     시험지 1쪽의 QR 을 찍으면 그 시험이 바로 열린다.
+       · 서버(apiMe)는 '노출중' 시험만 내려주므로 숨김·없는 ID 는 조용히 무시한다(기본 화면 그대로).
+       · 내 학년·반 기본 목록에 없는 시험(예: 중2 학생이 중3 누테 QR)이면 '내 목록'(핀)에 넣어
+         드롭다운에 남긴다. 다음에 QR 없이 들어와도 목록에서 고를 수 있다.
+       · 자동채점 시험이면 '답안·채점' 탭, 아니면 '1차 오답' 탭으로 연다. */
+  function applyPendingExam() {
+    var want = String(PENDING_EXAM || '').toUpperCase();
+    if (!want) return false;
+    var hit = null;
+    (S.exams || []).forEach(function (e) {
+      if (String(e.id || '').toUpperCase() === want) hit = e;
+    });
+    if (!hit) return false;                       /* 숨김·없는 시험 → 그대로 둔다 */
+    PENDING_EXAM = '';
+    if (!examInMyList(hit) && !isPinned(hit.id)) {
+      S.pinnedExams = (S.pinnedExams || []).concat([hit.id]);
+      savePinned();
+    }
+    if (S.showAllExams) S.showAllExams = false;   /* 핀했으니 내 목록에서 보인다 */
+    S.examId = hit.id;
+    S.selected = {}; S.gradeResult = null; S.grade2 = null; S.grade3 = null;
+    S.tab = (hit.mode === '자동채점') ? 'auto' : 'grid';
+    return true;
+  }
+
   function togglePinExam() {
     var cur = (S.exams || []).filter(function (e) { return e.id === S.examId; })[0];
     if (!cur) return;
@@ -7167,6 +7194,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     loadHomeworks();
     XPS = null; GMS = null;
     if (!S.exams.length) { S.examId = ''; S.records = []; S.perfect = false; S.perfectAt = ''; S.confirmPerfect = false; S.screen = 'main'; render(); return Promise.resolve(); }
+    applyPendingExam();                                 /* v44 — ?exam=T024 QR 이면 그 시험으로 */
     var list = myExamList();
     var found = list.filter(function (e) { return e.id === S.examId; })[0];
     if (!found) S.examId = list.length ? list[0].id : S.exams[0].id;   /* v42 — 내 학년·반(또는 핀) 시험 먼저 */
@@ -7235,6 +7263,9 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     if (t === 'check' || t === 'auto' || t === 'grid') S.tab = t;
     else S.tab = S.exam && S.exam.mode === '자동채점' ? 'auto' : 'grid';
     if (S.tab === 'auto' && !(S.exam && S.exam.mode === '자동채점')) S.tab = 'grid';
+    /* v44 — ?exam=T024 QR: 저장본의 다른 시험이 잡혀 있어도 QR 시험으로 바꾼다. */
+    var _qr = applyPendingExam();
+    if (_qr) { S.exam = null; S.records = []; S.perfect = false; S.perfectAt = ''; S.questions = []; }
     /* v37 — 앱을 껐다 켠 직후에도 임시 답안이 바로 보이게 (서버 응답을 기다리지 않음) */
     if (S.exam && S.exam.mode === '자동채점') {
       var savedAuto0 = lsGet(autoKey((S.student || {}).id)) || {};
@@ -7248,6 +7279,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     S.screen = 'main';
     xpSync(true);
     render();
+    if (_qr) loadExam();          /* QR 로 고른 시험의 문항·기록을 바로 불러온다 */
     return true;
   }
   /* 저장본을 먼저 보여 준 뒤 조용히 최신 정보로 바꾼다. 실패해도 화면은 그대로 둔다. */
@@ -10100,6 +10132,8 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     var isAdminUrl = qs.mode === 'admin';
     var _wantTab = String(qs.tab == null ? '' : qs.tab).trim();
     if (_wantTab && ['grid', 'check', 'auto', 'qna', 'daily', 'note', 'game'].indexOf(_wantTab) >= 0 && !isAdminUrl) PENDING_TAB = _wantTab;
+    var _wantExam = String(qs.exam == null ? '' : qs.exam).trim();
+    if (_wantExam && !isAdminUrl) PENDING_EXAM = _wantExam.toUpperCase();   /* v44 — 시험지 QR */
 
     if (!IS_GAS && !IS_REMOTE) {
       // 로컬 미리보기(데모): 주소의 view 파라미터로 화면을 고른다.
