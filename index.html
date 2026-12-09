@@ -6161,8 +6161,8 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     var d = S.admin;
     var opts = S.adminExams.map(function (e) {
       return '<option value="' + esc(e.id) + '"' + (e.id === S.adminExamId ? ' selected' : '') + '>' +
-        esc(e.name) + ' · ' + e.total + '문항' + (e.mode === '자동채점' ? ' · 자동채점' : '') +
-        ' · [' + esc(e.target || '전체') + ']' + (e.active ? '' : ' (마감)') + '</option>';
+        '[' + esc(e.target || '전체') + '] ' + esc(e.name) + ' · ' + e.total + '문항' +
+        (e.mode === '자동채점' ? ' · 자동채점' : '') + (e.active ? '' : ' (마감)') + '</option>';
     }).join('');
     var body = d
       ? adminBody(d)
