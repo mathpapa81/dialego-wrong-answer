@@ -1181,6 +1181,12 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
   .trsum .t2{font-size:11.5px;font-weight:700;color:var(--muted);margin:4px 0 14px}
   .trsum .btn{width:100%;margin-top:8px;padding:13px}
 
+
+  @font-face{font-family:DiaGaeguNote;src:url('art/dia-gaegu.woff2') format('woff2');font-weight:400;font-display:swap}
+  .dia-full-solution{margin:10px 0;border:1px solid var(--line,#cfdbde);border-radius:12px;background:var(--white,#fff);overflow:hidden}
+  .dia-full-solution summary{cursor:pointer;padding:12px 14px;color:var(--ink,#173451);font-weight:700;line-height:1.4}
+  .dia-full-solution summary small{display:block;font-weight:400;margin-top:3px;color:var(--muted,#637583)}
+  .dia-full-solution__body{white-space:pre-wrap;overflow-wrap:anywhere;padding:11px 14px 16px;border-top:1px solid var(--line,#cfdbde);color:var(--ink,#173451);font:400 21px/1.5 DiaGaeguNote,system-ui,sans-serif;letter-spacing:-.02em}
 </style>
 </head>
 <body>
@@ -4494,24 +4500,36 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     return '<span class="pill">답변 대기</span>';
   }
 
+  function diaFullSolutionBody(reply) {
+    var m = /^\[디오 손풀이\][ \t]*\r?\n([\s\S]+)$/.exec(reply);
+    return m ? m[1].trim() : '';
+  }
+
+  function diaFullSolutionHtml(body, repliedAt) {
+    return '<details class="dia-full-solution">' +
+      '<summary>💧 디오의 단계별 손풀이 펼치기' +
+      (repliedAt ? '<small>' + esc(repliedAt) + '</small>' : '') + '</summary>' +
+      '<div class="dia-full-solution__body">' + esc(body) + '</div></details>';
+  }
+
   function studentQCard(q) {
     var answered = q.status !== '대기';
     var reply = String(q.reply || '').trim();
+    var fullSolution = diaFullSolutionBody(reply);
+    var diaReminder = '<div class="reply dia-q-followup"><div class="rh">💧 디아의 한마디</div><div class="rt">여기까지 이해됐어? 그럼 풀이는 아직 보지 말고, 네 힘으로 끝까지 풀어봐. 또 막히면 어느 줄에서 막혔는지 알려줘. 같이 이어서 풀어보자 😊</div></div>';
     return '' +
       '<div class="qitem">' +
         '<div class="top">' + (qIsNew(q) ? '<span class="newq">🆕 새 손풀이</span>' : '') + statusPill(q.status) +
           '<span class="meta">' + esc(q.at || '') + '</span></div>' +
         (q.subject ? '<div class="subj">' + esc(q.subject) + '</div>' : '') +
         '<div class="content">' + esc(q.content) + '</div>' +
-        (reply
+        (fullSolution ? diaReminder + diaFullSolutionHtml(fullSolution, q.repliedAt) : reply
           ? '<div class="reply"><div class="rh">선생님 답변' + (q.repliedAt ? ' · ' + esc(q.repliedAt) : '') + '</div><div class="rt">' + esc(reply) + '</div></div>'
           : (answered
               ? '<div class="reply"><div class="rh">선생님 확인</div><div class="rt">질문을 확인했어요. 자세한 설명이 필요하면 수업 때 함께 보면 좋아요.</div></div>'
               : '')) +
         qAttachHtml(q.studentFiles, q.id, 'student', '📷 내가 올린 문제 사진', '내가 올린 문제 사진') +
-        ((reply || (Array.isArray(q.files) && q.files.length))
-          ? '<div class="reply dia-q-followup"><div class="rh">💧 디아의 한마디</div><div class="rt">여기까지 이해됐어? 그럼 풀이는 아직 보지 말고, 네 힘으로 끝까지 풀어봐. 또 막히면 어느 줄에서 막혔는지 알려줘. 같이 이어서 풀어보자 😊</div></div>'
-          : '') +
+        (!fullSolution && (reply || (Array.isArray(q.files) && q.files.length)) ? diaReminder : '') +
         qAttachHtml(q.files, q.id, '', '📎 선생님 첨삭지', '선생님 첨삭 사진') +
       '</div>';
   }
