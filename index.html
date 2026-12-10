@@ -4540,7 +4540,13 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
       '<button type="button" class="tiny" data-act="diaStudyStatus" data-id="' + id + '" data-value="solved" aria-pressed="' + (state === 'solved') + '">해결</button>' +
       '<button type="button" class="tiny" data-act="diaStudyStatus" data-id="' + id + '" data-value="open" aria-pressed="' + (state === 'open') + '">아직 미해결</button>' +
       '<button type="button" class="tiny" data-act="diaAskAgain" data-id="' + id + '">이어서 질문</button></div>' +
-      '<p class="dia-study-actions__note" aria-live="polite">해결 여부는 이 브라우저에만 저장돼요.</p></section>';
+      '<p class="dia-study-actions__note" aria-live="polite">' + diaStudyNote(state) + '</p></section>';
+  }
+
+  function diaStudyNote(state) {
+    if (state === 'open') return '어느 줄에서 막혔는지 이어서 질문해 봐! 미해결 표시는 이 브라우저에만 남아요.';
+    if (state === 'solved') return '해결로 표시했어요. 이 브라우저에만 저장돼요.';
+    return '해결 여부는 이 브라우저에만 저장돼요.';
   }
 
   function diaStudyStatus(button) {
@@ -4556,7 +4562,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
       el.setAttribute('aria-pressed', el.getAttribute('data-value') === value ? 'true' : 'false');
     });
     panel.querySelector('.dia-study-actions__note').textContent = saved
-      ? (value === 'solved' ? '해결' : '아직 미해결') + '로 표시했어요. 이 브라우저에만 저장돼요.'
+      ? diaStudyNote(value)
       : '이 브라우저에 해결 여부를 저장하지 못했어요.';
   }
 
