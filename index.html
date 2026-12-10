@@ -1186,6 +1186,12 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
   .dia-full-solution{margin:10px 0;border:1px solid var(--line,#cfdbde);border-radius:12px;background:var(--white,#fff);overflow:hidden}
   .dia-full-solution summary{cursor:pointer;padding:12px 14px;color:var(--ink,#173451);font-weight:700;line-height:1.4}
   .dia-full-solution summary small{display:block;font-weight:400;margin-top:3px;color:var(--muted,#637583)}
+  .dia-study-actions{margin:12px 0 3px;padding:12px;border:1px solid var(--line,#cfdbde);border-radius:12px}
+  .dia-study-actions p{margin:0 0 7px}
+  .dia-study-actions__row{display:flex;gap:6px;flex-wrap:wrap}
+  .dia-study-actions__row button,.dia-follow-source{min-height:44px}
+  .dia-study-actions__row button[aria-pressed="true"]{outline:2px solid currentColor;text-decoration:underline}
+  .dia-study-actions__note{font-size:12px;color:var(--muted,#637583);margin-top:8px!important}
   .dia-full-solution__body{white-space:pre-wrap;overflow-wrap:anywhere;padding:11px 14px 16px;border-top:1px solid var(--line,#cfdbde);color:var(--ink,#173451);font:400 21px/1.5 DiaGaeguNote,system-ui,sans-serif;letter-spacing:-.02em}
 </style>
 </head>
@@ -4512,17 +4518,91 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
       '<div class="dia-full-solution__body">' + esc(body) + '</div></details>';
   }
 
+  function diaStudentQuestionKey(id) {
+    var sid = String((S.student || {}).id || '');
+    if (!sid || !/^Q[0-9]+$/.test(id)) return '';
+    return 'dialego_solution_retry_v1_' + (isDemo() ? 'demo-' : '') + sid + '_' + id;
+  }
+
+  function diaStudentQuestionById(id) {
+    if (!S.token || S.screen !== 'main' || S.tab !== 'qna' || !/^Q[0-9]+$/.test(id)) return null;
+    return (S.questions || []).find(function (item) { return item.id === id; }) || null;
+  }
+
+  function diaStudyActionsHtml(q) {
+    var id = String(q.id || '');
+    var key = diaStudentQuestionKey(id);
+    if (!key) return '';
+    var state = lsGet(key);
+    return '<section class="dia-study-actions" aria-label="다시 풀기 기록">' +
+      '<p><b>풀이를 덮고 혼자 다시 풀어 봤어?</b></p>' +
+      '<div class="dia-study-actions__row">' +
+      '<button type="button" class="tiny" data-act="diaStudyStatus" data-id="' + id + '" data-value="solved" aria-pressed="' + (state === 'solved') + '">해결</button>' +
+      '<button type="button" class="tiny" data-act="diaStudyStatus" data-id="' + id + '" data-value="open" aria-pressed="' + (state === 'open') + '">아직 미해결</button>' +
+      '<button type="button" class="tiny" data-act="diaAskAgain" data-id="' + id + '">이어서 질문</button></div>' +
+      '<p class="dia-study-actions__note" aria-live="polite">해결 여부는 이 브라우저에만 저장돼요.</p></section>';
+  }
+
+  function diaStudyStatus(button) {
+    var id = button.getAttribute('data-id') || '';
+    var value = button.getAttribute('data-value');
+    var q = diaStudentQuestionById(id);
+    var key = diaStudentQuestionKey(id);
+    var panel = button.closest('.dia-study-actions');
+    if (!q || !key || !panel || !diaFullSolutionBody(String(q.reply || '').trim()) || (value !== 'solved' && value !== 'open')) return;
+    lsSet(key, value);
+    var saved = lsGet(key) === value;
+    if (saved) Array.prototype.forEach.call(panel.querySelectorAll('button[data-act="diaStudyStatus"]'), function (el) {
+      el.setAttribute('aria-pressed', el.getAttribute('data-value') === value ? 'true' : 'false');
+    });
+    panel.querySelector('.dia-study-actions__note').textContent = saved
+      ? (value === 'solved' ? '해결' : '아직 미해결') + '로 표시했어요. 이 브라우저에만 저장돼요.'
+      : '이 브라우저에 해결 여부를 저장하지 못했어요.';
+  }
+
+  function diaAskAgain(id) {
+    var q = diaStudentQuestionById(id);
+    var title = document.getElementById('in-qsubj');
+    var body = document.getElementById('in-qbody');
+    if (!q || !title || !body || !diaFullSolutionBody(String(q.reply || '').trim())) return;
+    var prefix = '[이어질문 ' + id + '] ';
+    if (title.value.indexOf(prefix) !== 0 && (title.value.trim() || body.value.trim() || (S.qPhotos || []).length)) {
+      diaFocusQ(false);
+      toast('쓰던 질문이 있어요. 먼저 올리거나 비운 뒤 이어서 질문을 눌러 주세요.');
+      return;
+    }
+    title.value = (prefix + (q.subject || '같은 문제')).slice(0, 120);
+    diaFocusQ(false);
+    try { body.focus({ preventScroll: true }); } catch (e) { body.focus(); }
+    toast('같은 문제의 질문 칸을 열었어요. 막힌 내용을 적고 질문 올리기를 눌러 주세요.');
+  }
+
+  function diaFollowSourceHtml(q) {
+    var m = /^\[이어질문 (Q[0-9]+)\](?:\s|$)/.exec(String(q.subject || ''));
+    if (!m || m[1] === q.id || !(S.questions || []).some(function (item) { return item.id === m[1]; })) return '';
+    return '<button type="button" class="tiny dia-follow-source" data-act="diaGoOriginal" data-id="' + m[1] + '">원래 질문 보기</button>';
+  }
+
+  function diaGoOriginal(id) {
+    var q = diaStudentQuestionById(id);
+    var el = document.getElementById('dia-student-question-' + id);
+    if (!q || !el) return;
+    try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); }
+    el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }
+
   function studentQCard(q) {
     var answered = q.status !== '대기';
     var reply = String(q.reply || '').trim();
     var fullSolution = diaFullSolutionBody(reply);
     var diaReminder = '<div class="reply dia-q-followup"><div class="rh">💧 디아의 한마디</div><div class="rt">여기까지 이해됐어? 그럼 풀이는 아직 보지 말고, 네 힘으로 끝까지 풀어봐. 또 막히면 어느 줄에서 막혔는지 알려줘. 같이 이어서 풀어보자 😊</div></div>';
     return '' +
-      '<div class="qitem">' +
+      '<div class="qitem"' + (/^Q[0-9]+$/.test(q.id) ? ' id="dia-student-question-' + q.id + '" tabindex="-1"' : '') + '>' +
         '<div class="top">' + (qIsNew(q) ? '<span class="newq">🆕 새 손풀이</span>' : '') + statusPill(q.status) +
           '<span class="meta">' + esc(q.at || '') + '</span></div>' +
         (q.subject ? '<div class="subj">' + esc(q.subject) + '</div>' : '') +
         '<div class="content">' + esc(q.content) + '</div>' +
+        diaFollowSourceHtml(q) +
         (fullSolution ? diaReminder + diaFullSolutionHtml(fullSolution, q.repliedAt) : reply
           ? '<div class="reply"><div class="rh">선생님 답변' + (q.repliedAt ? ' · ' + esc(q.repliedAt) : '') + '</div><div class="rt">' + esc(reply) + '</div></div>'
           : (answered
@@ -4531,6 +4611,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
         qAttachHtml(q.studentFiles, q.id, 'student', '📷 내가 올린 문제 사진', '내가 올린 문제 사진') +
         (!fullSolution && (reply || (Array.isArray(q.files) && q.files.length)) ? diaReminder : '') +
         qAttachHtml(q.files, q.id, '', '📎 선생님 첨삭지', '선생님 첨삭 사진') +
+        (fullSolution ? diaStudyActionsHtml(q) : '') +
       '</div>';
   }
 
@@ -10013,6 +10094,9 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     else if (act === 'toggleExam') { toggleExam(); }
     else if (act === 'syncAgg') { syncAgg(); }
     else if (act === 'ask') { askQuestion(); }
+    else if (act === 'diaStudyStatus') { diaStudyStatus(t); }
+    else if (act === 'diaAskAgain') { diaAskAgain(t.getAttribute('data-id') || ''); }
+    else if (act === 'diaGoOriginal') { diaGoOriginal(t.getAttribute('data-id') || ''); }
     else if (act === 'qGrade') { pickGrade(t.getAttribute('data-grade')); }
     else if (act === 'qReplyOpen') { openReplyEditor(t.getAttribute('data-id')); }
     else if (act === 'qReplyCancel') { closeReplyEditor(); }
