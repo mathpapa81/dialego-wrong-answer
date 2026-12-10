@@ -4509,6 +4509,9 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
               ? '<div class="reply"><div class="rh">선생님 확인</div><div class="rt">질문을 확인했어요. 자세한 설명이 필요하면 수업 때 함께 보면 좋아요.</div></div>'
               : '')) +
         qAttachHtml(q.studentFiles, q.id, 'student', '📷 내가 올린 문제 사진', '내가 올린 문제 사진') +
+        ((reply || (Array.isArray(q.files) && q.files.length))
+          ? '<div class="reply dia-q-followup"><div class="rh">💧 디아의 한마디</div><div class="rt">여기까지 이해됐어? 그럼 풀이는 아직 보지 말고, 네 힘으로 끝까지 풀어봐. 또 막히면 어느 줄에서 막혔는지 알려줘. 같이 이어서 풀어보자 😊</div></div>'
+          : '') +
         qAttachHtml(q.files, q.id, '', '📎 선생님 첨삭지', '선생님 첨삭 사진') +
       '</div>';
   }
