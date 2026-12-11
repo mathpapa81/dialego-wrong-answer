@@ -1943,7 +1943,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     apiPhotoMine:    { action: 'photoExamMine', params: ['token', 'exam'] },
     apiAdminPhotoExams:{ action: 'adminPhotoExams', params: ['token', 'exam', 'status'] },
     apiPhotoFile:    { action: 'photoExamFile', params: ['token', 'id', 'idx'] },
-    apiAdminPhotoGrade:{ action: 'adminPhotoGrade', params: ['token', 'id', 'score', 'wrong', 'feedback'] },
+    apiAdminPhotoGrade:{ action: 'adminPhotoGrade', params: ['token', 'id', 'score', 'wrong', 'feedback', 'status'] },
     apiPhotoDelete:  { action: 'photoExamDelete', params: ['token', 'id'] }
   };
   var cbSeq = 0;
@@ -2965,6 +2965,8 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
   }
   function phBadge(r) {
     if (r.status === '채점완료') return '<span class="pill done">✓ 채점완료</span>';
+    if (r.status === '확인필요') return '<span class="pill chk" style="background:#FBE9C9;color:#7A5210">📷 다시 찍기</span>';
+    if (r.status === '이전 제출') return '<span class="pill">이전 제출</span>';
     return '<span class="pill chk">👀 확인 대기</span>';
   }
   function panePhoto(total) {
@@ -2989,7 +2991,10 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
         '<div class="mm"><b>' + esc(String(r.score)) + '점</b>' +
         (r.wrong ? ' · 틀린 문항 <b>' + esc(r.wrong) + '</b>' : ' · 만점') + '</div>';
       var fb = r.feedback ? '<div class="mm">💬 ' + esc(r.feedback) + '</div>' : '';
-      return '<div class="ci-item"><div class="bd">' + line + sc + fb + '</div></div>';
+      if (r.status === '확인필요') fb = '<div class="mm" style="color:#7A5210">📷 ' + esc(r.feedback || '사진이 흐리거나 일부가 잘렸어요. 다시 찍어 올려 주세요.') + '</div>';
+      var re = (r.status === '확인필요')
+        ? '<div class="hint" style="margin:4px 0 0">위 <b>📷 시험지 사진 고르기</b>로 다시 올리면 새로 확인·채점해요.</div>' : '';
+      return '<div class="ci-item"><div class="bd">' + line + sc + fb + re + '</div></div>';
     }).join('') : '<div class="ci-empty">아직 올린 사진이 없어요.<br>시험지에 답을 다 쓰고 사진으로 찍어 올려 주세요. 📸</div>';
     return '' +
       '<div class="card pad" style="margin-bottom:14px">' +
@@ -6545,13 +6550,15 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
       render();
     }).catch(function () { busy(false); toast('사진을 불러오지 못했어요.'); });
   }
-  function phAdminGrade(id) {
+  function phAdminGrade(id, status) {
     var a = phAdmin();
     function val(k) { var el = document.getElementById(k); return el ? el.value : ''; }
     var score = val('ph-score-' + id), wrong = val('ph-wrong-' + id), fb = val('ph-fb-' + id);
-    if (String(score).trim() === '') { toast('점수를 먼저 넣어 주세요.'); return; }
+    var check = status === '확인필요';
+    if (!check && String(score).trim() === '') { toast('점수를 먼저 넣어 주세요.'); return; }
+    if (check && !String(fb).trim()) fb = '사진이 흐리거나 일부가 잘렸어요. 밝은 곳에서 시험지가 화면에 꽉 차게 다시 찍어 올려 주세요.';
     busy(true);
-    call('apiAdminPhotoGrade', [S.adminToken, id, score, wrong, fb]).then(function (res) {
+    call('apiAdminPhotoGrade', [S.adminToken, id, check ? '' : score, check ? '' : wrong, fb, check ? '확인필요' : '']).then(function (res) {
       busy(false);
       if (!res || !res.ok) { toast((res && res.message) || '채점을 저장하지 못했어요.'); return; }
       a.msg = res.message || '채점했어요.';
@@ -6614,12 +6621,13 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
               '<input id="ph-fb-' + esc(r.id) + '" class="input" type="text" placeholder="피드백 한 줄 (선택)" style="width:100%;margin-bottom:6px">' +
               '<div style="display:flex;gap:6px">' +
                 '<button class="btn sm gold" data-act="phAGrade" data-id="' + esc(r.id) + '" style="flex:1">채점 저장 · 오답 등록</button>' +
+                '<button class="btn sm line" data-act="phACheck" data-id="' + esc(r.id) + '">📷 확인필요</button>' +
                 '<button class="btn sm line" data-act="phADel" data-id="' + esc(r.id) + '">삭제</button></div>') +
           (done ? '<div style="margin-top:5px"><button class="btn line sm" data-act="phADel" data-id="' + esc(r.id) + '">이 제출 삭제</button></div>' : '') +
         '</div>';
       }).join('');
     }
-    return html + '<div class="note" style="margin-top:9px">틀린 번호를 넣고 <b>채점 저장</b>을 누르면 그 학생의 <b>오답 기록</b>에 1차 오답으로 들어가고, 학생 화면 <b>오답 · 2차</b> 탭에서 바로 볼 수 있어요. 0문항(만점)이면 <b>만점 기록</b>으로 남습니다.</div></div></div>';
+    return html + '<div class="note" style="margin-top:9px">틀린 번호를 넣고 <b>채점 저장</b>을 누르면 그 학생의 <b>오답 기록</b>에 1차 오답으로 들어가고, 학생 화면 <b>오답 · 2차</b> 탭에서 바로 볼 수 있어요. 0문항(만점)이면 <b>만점 기록</b>으로 남습니다. 사진이 흐리거나 잘렸으면 <b>📷 확인필요</b> — 오답을 만들지 않고 학생에게 <b>다시 찍어 올려 달라</b>고만 보입니다(재제출하면 앞 제출은 <b>이전 제출</b>로 내려 두 번 채점되지 않아요).</div></div></div>';
   }
 
   function studentAdminPanel() {    var list = S.adminStudents || [];
@@ -10197,7 +10205,8 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     else if (act === 'phAReload') { loadPhotoAdmin(); }
     else if (act === 'phAFile') { phAdminFile(t.getAttribute('data-id'), Number(t.getAttribute('data-idx'))); }
     else if (act === 'phAImgClear') { S.phA.img = null; render(); }
-    else if (act === 'phAGrade') { phAdminGrade(t.getAttribute('data-id')); }
+    else if (act === 'phAGrade') { phAdminGrade(t.getAttribute('data-id'), ''); }
+    else if (act === 'phACheck') { phAdminGrade(t.getAttribute('data-id'), '확인필요'); }
     else if (act === 'phADel') { phAdminDelete(t.getAttribute('data-id')); }
     else if (act === 'ciPart') { S.ci.part = t.getAttribute('data-v'); render(); }
     else if (act === 'ciMin') { S.ci.minutes = Number(t.getAttribute('data-v')) || 0; render(); }
