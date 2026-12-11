@@ -2899,7 +2899,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
      `입력 방식` 이 '사진채점' 인 시험은 학생이 풀어 쓴 시험지 사진을 여러 장 올리고,
      원장님(또는 피클)이 사진을 보고 점수·틀린 문항을 넣으면 오답이 자동 등록된다.
      사진은 폰에서 긴 변 1,600px · 장당 400KB 안쪽으로 줄여 올린다. */
-  var PH_MAX_PHOTOS = 10;
+  var PH_MAX_PHOTOS = 15;
   function phState() {
     if (!S.photo) S.photo = { shots: [], busy: false, job: '', subs: [], err: '', ready: false };
     return S.photo;
@@ -3000,10 +3000,10 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
       '<div class="card pad" style="margin-bottom:14px">' +
         '<div style="font-size:13px;font-weight:900;color:var(--navy);margin-bottom:4px">📸 푼 시험지 사진 올리기</div>' +
         '<div class="hint" style="margin:0 0 10px">답을 다 쓴 시험지를 찍어 올리면 <b>선생님이 보고 채점</b>해요. 확인·채점 뒤 틀린 문항이 <b>오답 · 2차</b> 탭에 자동으로 등록됩니다. (한 번에 최대 ' + PH_MAX_PHOTOS + '장)</div>' +
-        '<input type="file" id="ph-file" accept="image/*" multiple style="display:none">' +
+        '<input type="file" id="ph-file" accept="image/*" multiple style="position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0">' +
         grid +
-        '<button class="btn line sm" data-act="phPick" style="width:100%;margin-top:' + (shots.length ? '8' : '0') + 'px">' +
-          (shots.length ? '＋ 사진 더 넣기 (' + shots.length + '/' + PH_MAX_PHOTOS + ')' : '📷 시험지 사진 고르기') + '</button>' +
+        '<label for="ph-file" class="btn line sm" style="display:flex;align-items:center;justify-content:center;width:100%;margin-top:' + (shots.length ? '8' : '0') + 'px;cursor:pointer;box-sizing:border-box">' +
+          (shots.length ? '＋ 사진 더 넣기 (' + shots.length + '/' + PH_MAX_PHOTOS + ')' : '📷 시험지 사진 고르기') + '</label>' +
         '<div style="height:10px"></div>' +
         '<button class="btn gold" data-act="phSubmit"' + (st.busy || st.job ? ' disabled' : '') + '>' +
           (st.busy ? '올리는 중… 사진 ' + shots.length + '장' : (st.job || (shots.length ? '시험지 사진 ' + shots.length + '장 올리기' : '사진을 골라 주세요'))) + '</button>' +
