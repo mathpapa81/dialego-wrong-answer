@@ -1938,7 +1938,13 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     /* 📚 v41 — 숙제 인증 */
     apiAddHomework:  { action: 'addHomework',  params: ['token', 'book', 'pageFrom', 'pageTo', 'qFrom', 'qTo', 'unknown', 'unsolved', 'memo'] },
     apiHomeworkList:{ action: 'homeworkList', params: ['token'] },
-    apiAdminHomework:{ action: 'adminHomework', params: ['token', 'pin', 'student'] }
+    apiAdminHomework:{ action: 'adminHomework', params: ['token', 'pin', 'student'] },
+    /* 📸 v45 — 사진 채점 (2026-12-11) */
+    apiPhotoMine:    { action: 'photoExamMine', params: ['token', 'exam'] },
+    apiAdminPhotoExams:{ action: 'adminPhotoExams', params: ['token', 'exam', 'status'] },
+    apiPhotoFile:    { action: 'photoExamFile', params: ['token', 'id', 'idx'] },
+    apiAdminPhotoGrade:{ action: 'adminPhotoGrade', params: ['token', 'id', 'score', 'wrong', 'feedback'] },
+    apiPhotoDelete:  { action: 'photoExamDelete', params: ['token', 'id'] }
   };
   var cbSeq = 0;
   function jsonpCall(url) {
@@ -1990,6 +1996,10 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
   /** 사진(Base64) 같이 보내는 POST — 주소 길이 제한이 없도록 본문으로 보낸다. */
   function postCall(payload) {
     var act = payload.action || 'studyCheckin';
+    // 📸 v45 — 사진 채점 제출. 미리보기·체험 계정은 서버로 보내지 않는다.
+    if (act === 'photoExamSubmit' && (!IS_REMOTE || isDemo())) {
+      return Promise.resolve({ ok: false, code: 'local', message: '이 화면에서는 사진을 올릴 수 없어요.' });
+    }
     // v34q — 질문 첨삭지는 파일(base64)을 본문으로만 올린다(주소 길이 제한 없음).
     //        체험 계정·예비화면은 시트·드라이브에 쓰지 않으므로 붙이지 않는다.
     if (act === 'qAttach') {
@@ -2070,6 +2080,8 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     hwq: { book: 'RPM', pf: '', pt: '', qf: '', qt: '', marks: {}, memo: '', busy: false,
            result: null, recent: null, err: '', loading: false },   /* v41 📚 숙제 인증 */
     hwAdmin: { list: null, err: '', team: '전체' },
+    photo: { shots: [], busy: false, job: '', subs: [], err: '', ready: false },   /* v45 📸 사진 채점 */
+    phA: { items: [], pending: 0, loading: false, img: null, msg: '', err: '' },
     questions: [], qAdmin: null, qGrade: '', qStudent: '', qPendingOnly: false, qReplyOpen: null,
     qFiles: {}, qFilesBusy: {}, qFilesErr: {}, qAttachFor: '', qAttaching: '',
     qPhotos: [], qPhotoBusy: false, qPhotoSending: false
@@ -2755,7 +2767,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     if (S.showAllExams) S.showAllExams = false;   /* 핀했으니 내 목록에서 보인다 */
     S.examId = hit.id;
     S.selected = {}; S.gradeResult = null; S.grade2 = null; S.grade3 = null;
-    S.tab = (hit.mode === '자동채점') ? 'auto' : 'grid';
+    S.tab = (hit.mode === '자동채점') ? 'auto' : (hit.mode === '사진채점' ? 'photo' : 'grid');
     return true;
   }
 
@@ -2812,6 +2824,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     var qWaiting = qs.filter(function (q) { return q.status === '대기'; }).length;
     var qNew = qs.filter(qIsNew).length;      // v40 — 아직 안 본 손풀이·답변
     var isAuto = !!(S.exam && S.exam.mode === '자동채점');
+    var isPhoto = !!(S.exam && S.exam.mode === '사진채점');
     var tabPane;
     if (S.tab === 'qna') tabPane = paneQna();
     else if (S.tab === 'daily') tabPane = paneDaily();
@@ -2819,6 +2832,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     else if (S.tab === 'game') tabPane = paneGame();
     else if (!S.exam) tabPane = '<div class="card"><div class="empty"><div class="ic">📋</div>지금 열려 있는 시험이 없어요.<br>선생님이 시험을 열면 1·2차 입력을 할 수 있어요.<br>공부한 흔적은 <b>📸 매일 인증</b>에, 궁금한 문제는 <b>💬 질문</b>으로 남겨 주세요.</div></div>';
     else if (isAuto) tabPane = (S.tab === 'check') ? paneCheckAuto(recs) : paneAuto(total, recs);
+    else if (isPhoto) tabPane = (S.tab === 'check') ? paneCheck(recs) : panePhoto(total);
     else tabPane = S.tab === 'grid' ? paneGrid(total, recs) : paneCheck(recs);
     var ciTab = '<button data-act="tab" data-tab="daily" class="' + (S.tab === 'daily' ? 'on' : '') + '"><span class="e">📸</span> 매일 인증' +
       (S.ci && S.ci.todayCount ? '<span class="n">✓</span>' : '') + '</button>';
@@ -2831,11 +2845,17 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
           '<button data-act="tab" data-tab="check" class="' + (S.tab === 'check' ? 'on' : '') + '">2·3차 시도<span class="n">' + recs.length + '</span></button>' +
           ciTab + ntTab + qTab + gmTab +
         '</div>'
-      : '<div class="tabs tabs6">' +
-          '<button data-act="tab" data-tab="grid" class="' + (S.tab === 'grid' ? 'on' : '') + '">1차 오답</button>' +
-          '<button data-act="tab" data-tab="check" class="' + (S.tab === 'check' ? 'on' : '') + '">2차 시도<span class="n">' + recs.length + '</span></button>' +
-          ciTab + ntTab + qTab + gmTab +
-        '</div>';
+      : (isPhoto
+        ? '<div class="tabs tabs6">' +
+            '<button data-act="tab" data-tab="photo" class="' + (S.tab === 'photo' ? 'on' : '') + '">📸 사진 제출</button>' +
+            '<button data-act="tab" data-tab="check" class="' + (S.tab === 'check' ? 'on' : '') + '">오답 · 2차<span class="n">' + recs.length + '</span></button>' +
+            ciTab + ntTab + qTab + gmTab +
+          '</div>'
+        : '<div class="tabs tabs6">' +
+            '<button data-act="tab" data-tab="grid" class="' + (S.tab === 'grid' ? 'on' : '') + '">1차 오답</button>' +
+            '<button data-act="tab" data-tab="check" class="' + (S.tab === 'check' ? 'on' : '') + '">2차 시도<span class="n">' + recs.length + '</span></button>' +
+            ciTab + ntTab + qTab + gmTab +
+          '</div>');
     var kOpen = isAuto && ((!S.gradeResult && !!S.activeQ) || (S.tab === 'check' && !S.grade2 && !!S.activeQ2) ||
       (S.tab === 'check' && S.stage3 && !!S.activeQ3) ||
       (S.tab !== 'check' && S.gradeResult && !!(S.gradeResult.unentered && S.gradeResult.unentered.length) && !!S.activeQ));
@@ -2867,12 +2887,126 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
         ? '<div class="examrow"><div class="sel"><select id="sel-exam">' + opts + '</select><span class="caret">▼</span></div></div>' +
           '<div class="exbar">' + exChip + pinChip + '</div>' +
           (!mineCnt ? '<div class="hint" style="margin:-2px 2px 10px">내 학년·반 시험은 아직 없어요. 전체 시험에서 골라 <b>📌 내 목록에 추가</b>하면 다음에도 바로 보여요.</div>' : '') +
-          '<div class="exammeta">' + (S.exam ? '총 ' + S.exam.total + '문항 · ' + (isAuto ? '자동채점 · ' : '') + (S.exam.active === false ? '지금은 마감' : '지금 입력 가능') : '') + '</div>'
+          '<div class="exammeta">' + (S.exam ? '총 ' + S.exam.total + '문항 · ' + (isAuto ? '자동채점 · ' : (isPhoto ? '사진 채점 · ' : '')) + (S.exam.active === false ? '지금은 마감' : '지금 입력 가능') : '') + '</div>'
         : '') +
       tabHtml + tabPane +
       (isDemoToken(S.token) ? '<div class="hint" style="text-align:center">체험 계정 <b>만점테스트</b>로 보는 중이에요. 연습용 화면이라 여기서 남긴 기록은 저장되지 않습니다.</div>' : '') +
       '<div class="stamp">디알레고매쓰랩 · 디알레고의 전사</div>' +
     '</div>';
+  }
+
+  /* ─────────────── 📸 사진 채점 (2026-12-11 v45) ───────────────
+     `입력 방식` 이 '사진채점' 인 시험은 학생이 풀어 쓴 시험지 사진을 여러 장 올리고,
+     원장님(또는 피클)이 사진을 보고 점수·틀린 문항을 넣으면 오답이 자동 등록된다.
+     사진은 폰에서 긴 변 1,600px · 장당 400KB 안쪽으로 줄여 올린다. */
+  var PH_MAX_PHOTOS = 10;
+  function phState() {
+    if (!S.photo) S.photo = { shots: [], busy: false, job: '', subs: [], err: '', ready: false };
+    return S.photo;
+  }
+  function phPickFile() { var f = document.getElementById('ph-file'); if (f) f.click(); }
+  function phOnFiles(files) {
+    var st = phState();
+    var arr = [];
+    for (var k = 0; k < (files || []).length; k++) if (files[k]) arr.push(files[k]);
+    if (!arr.length) return;
+    var room = PH_MAX_PHOTOS - (st.shots || []).length;
+    if (room <= 0) { toast('사진은 한 번에 ' + PH_MAX_PHOTOS + '장까지 올릴 수 있어요.'); return; }
+    var use = arr.slice(0, room), i = 0, fail = 0;
+    st.job = '사진 준비 중…';
+    render();
+    function step() {
+      if (i >= use.length) {
+        st.job = ''; render();
+        if (fail) toast('사진 ' + fail + '장은 열지 못했어요. 다른 사진으로 다시 골라 주세요.');
+        return;
+      }
+      st.job = '사진 준비 중 ' + (i + 1) + '/' + use.length + '…';
+      imgCompress(use[i], { maxPx: 1600, q: 0.85, targetKB: 400 }).then(function (r) {
+        st.shots.push({ dataUrl: r.dataUrl, kb: r.kb, dim: r.w + '×' + r.h });
+        i++; step();
+      }).catch(function () { fail++; i++; step(); });
+    }
+    step();
+  }
+  function phRemove(i) {
+    var st = phState();
+    st.shots.splice(i, 1);
+    render();
+  }
+  function phSubmit() {
+    var st = phState();
+    if (isDemo()) { toast('체험 계정에서는 사진을 올릴 수 없어요.'); return; }
+    if (!(st.shots || []).length) { toast('시험지 사진을 먼저 골라 주세요.'); return; }
+    if (st.busy) return;
+    st.busy = true; render();
+    postCall({ action: 'photoExamSubmit', token: S.token, exam: S.examId,
+      photos: st.shots.map(function (p) { return p.dataUrl; }) }).then(function (res) {
+      st.busy = false;
+      if (!res || !res.ok) { render(); toast((res && res.message) || '사진을 올리지 못했어요. 잠시 뒤 다시 시도해 주세요.'); return; }
+      st.shots = [];
+      render();
+      toast(res.message || '사진 제출 완료!');
+      loadPhotoMine();
+    }).catch(function () {
+      st.busy = false; render();
+      toast('사진을 올리지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.');
+    });
+  }
+  function loadPhotoMine() {
+    var st = phState();
+    if (!S.token || !S.examId) return Promise.resolve();
+    return call('apiPhotoMine', [S.token, S.examId]).then(function (res) {
+      if (!res || !res.ok) return;
+      st.subs = res.list || [];
+      st.ready = true;
+      if (S.tab === 'photo') render();
+    }).catch(function () {});
+  }
+  function phBadge(r) {
+    if (r.status === '채점완료') return '<span class="pill done">✓ 채점완료</span>';
+    return '<span class="pill chk">👀 확인 대기</span>';
+  }
+  function panePhoto(total) {
+    var st = phState();
+    var shots = st.shots || [];
+    var grid = shots.length
+      ? '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:9px 0 4px">' +
+        shots.map(function (p, i) {
+          return '<div style="position:relative;border-radius:10px;overflow:hidden;border:1px solid #E4DCC8;background:#fff">' +
+            '<img src="' + p.dataUrl + '" alt="시험지 사진 ' + (i + 1) + '" style="width:100%;height:104px;object-fit:cover;display:block">' +
+            '<span style="position:absolute;left:4px;top:4px;background:#14213D;color:#F6D48A;font-size:10px;font-weight:900;border-radius:99px;padding:1px 6px">' + (i + 1) + '</span>' +
+            '<button data-act="phRm" data-i="' + i + '" aria-label="' + (i + 1) + '번 사진 빼기" style="position:absolute;right:3px;top:3px;width:22px;height:22px;border-radius:99px;border:0;background:rgba(20,33,61,.85);color:#fff;font-size:12px;font-weight:900">×</button>' +
+            '<span style="position:absolute;right:4px;bottom:3px;background:rgba(255,255,255,.9);color:#5B5346;font-size:9.5px;font-weight:800;border-radius:99px;padding:0 5px">' + p.kb + 'KB</span>' +
+          '</div>';
+        }).join('') + '</div>'
+      : '';
+    var subs = st.subs || [];
+    var listHtml = subs.length ? subs.map(function (r) {
+      var line = '<div class="l1"><span class="part">' + esc(String(r.at || '').slice(5, 16)) + '</span>' + phBadge(r) +
+        '<span class="when">사진 ' + r.count + '장</span></div>';
+      var sc = (r.score === null || r.score === undefined || r.score === '') ? '' :
+        '<div class="mm"><b>' + esc(String(r.score)) + '점</b>' +
+        (r.wrong ? ' · 틀린 문항 <b>' + esc(r.wrong) + '</b>' : ' · 만점') + '</div>';
+      var fb = r.feedback ? '<div class="mm">💬 ' + esc(r.feedback) + '</div>' : '';
+      return '<div class="ci-item"><div class="bd">' + line + sc + fb + '</div></div>';
+    }).join('') : '<div class="ci-empty">아직 올린 사진이 없어요.<br>시험지에 답을 다 쓰고 사진으로 찍어 올려 주세요. 📸</div>';
+    return '' +
+      '<div class="card pad" style="margin-bottom:14px">' +
+        '<div style="font-size:13px;font-weight:900;color:var(--navy);margin-bottom:4px">📸 푼 시험지 사진 올리기</div>' +
+        '<div class="hint" style="margin:0 0 10px">답을 다 쓴 시험지를 찍어 올리면 <b>선생님이 보고 채점</b>해요. 확인·채점 뒤 틀린 문항이 <b>오답 · 2차</b> 탭에 자동으로 등록됩니다. (한 번에 최대 ' + PH_MAX_PHOTOS + '장)</div>' +
+        '<input type="file" id="ph-file" accept="image/*" multiple style="display:none">' +
+        grid +
+        '<button class="btn line sm" data-act="phPick" style="width:100%;margin-top:' + (shots.length ? '8' : '0') + 'px">' +
+          (shots.length ? '＋ 사진 더 넣기 (' + shots.length + '/' + PH_MAX_PHOTOS + ')' : '📷 시험지 사진 고르기') + '</button>' +
+        '<div style="height:10px"></div>' +
+        '<button class="btn gold" data-act="phSubmit"' + (st.busy || st.job ? ' disabled' : '') + '>' +
+          (st.busy ? '올리는 중… 사진 ' + shots.length + '장' : (st.job || (shots.length ? '시험지 사진 ' + shots.length + '장 올리기' : '사진을 골라 주세요'))) + '</button>' +
+        '<div class="hint" style="margin-top:8px">사진은 구글 드라이브에 저장되고 <b>선생님만</b> 봐요. 글씨가 읽히게 밝은 곳에서 찍어 주세요. 올릴 때 긴 변 1,600px로 자동으로 줄어요.</div>' +
+      '</div>' +
+      '<div class="sechead"><h2>내 제출 · 채점 결과</h2><span class="cnt">' + subs.length + '건</span></div>' +
+      listHtml +
+      '<div class="stamp">디알레고매쓰랩 · 사진 채점</div>';
   }
 
   /* ─────────────── 📚 우리 반 숙제 (v24) ─────────────── */
@@ -6297,7 +6431,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     var opts = S.adminExams.map(function (e) {
       return '<option value="' + esc(e.id) + '"' + (e.id === S.adminExamId ? ' selected' : '') + '>' +
         '[' + esc(e.target || '전체') + '] ' + esc(e.name) + ' · ' + e.total + '문항' +
-        (e.mode === '자동채점' ? ' · 자동채점' : '') + (e.active ? '' : ' (마감)') + '</option>';
+        (e.mode === '자동채점' ? ' · 자동채점' : (e.mode === '사진채점' ? ' · 사진채점' : '')) + (e.active ? '' : ' (마감)') + '</option>';
     }).join('');
     var body = d
       ? adminBody(d)
@@ -6318,6 +6452,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
       recordAdminPanel() +      /* v33e — 고른 학생의 문항 상세 + 모든 시험 */
       qnaAdminPanel() +
       ntAdminPanel() +
+      photoAdminPanel() +
       studentAdminPanel() +
       pwAdminPanel() +
       homeworkAdminPanel() +
@@ -6329,6 +6464,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
           '<div class="formrow"><select id="in-exmode" class="input" style="flex:1">' +
             '<option value="오답체크">입력 방식: 오답체크 (지금까지 쓰던 방식)</option>' +
             '<option value="자동채점">입력 방식: 자동채점 (답안 입력 → 바로 채점)</option>' +
+            '<option value="사진채점">입력 방식: 사진채점 (학생이 시험지 사진 올림 → 보고 채점)</option>' +
           '</select></div>' +
           '<div class="formrow"><input id="in-extarget" class="input" type="text" list="target-options" placeholder="대상 (비우면 전체 · 예: 중2 / 정조장 / 조희연)"></div>' +
           targetDatalistHtml() +
@@ -6381,8 +6517,112 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     if (custom) { try { inp.focus(); } catch (e) {} }
   }
 
-  function studentAdminPanel() {
-    var list = S.adminStudents || [];
+  /* ── 원장님: 📸 사진 채점 (2026-12-11 v45) ── */
+  function phAdmin() {
+    if (!S.phA) S.phA = { items: [], pending: 0, loading: false, img: null, msg: '', err: '' };
+    return S.phA;
+  }
+  function loadPhotoAdmin() {
+    var a = phAdmin();
+    if (!S.adminToken) return Promise.resolve();
+    a.loading = true; a.err = '';
+    return call('apiAdminPhotoExams', [S.adminToken, S.adminExamId || '', '']).then(function (res) {
+      a.loading = false;
+      if (!res || !res.ok) { a.err = (res && res.message) || '불러오지 못했어요.'; render(); return; }
+      a.items = res.items || [];
+      a.pending = res.pending || 0;
+      render();
+    }).catch(function () { a.loading = false; a.err = '불러오지 못했어요.'; render(); });
+  }
+  function phAdminFile(id, idx) {
+    var a = phAdmin();
+    if (!id) return;
+    busy(true);
+    call('apiPhotoFile', [S.adminToken, id, idx]).then(function (res) {
+      busy(false);
+      if (!res || !res.ok) { toast((res && res.message) || '사진을 불러오지 못했어요.'); return; }
+      a.img = { id: id, idx: idx, url: 'data:' + (res.mime || 'image/jpeg') + ';base64,' + res.dataB64 };
+      render();
+    }).catch(function () { busy(false); toast('사진을 불러오지 못했어요.'); });
+  }
+  function phAdminGrade(id) {
+    var a = phAdmin();
+    function val(k) { var el = document.getElementById(k); return el ? el.value : ''; }
+    var score = val('ph-score-' + id), wrong = val('ph-wrong-' + id), fb = val('ph-fb-' + id);
+    if (String(score).trim() === '') { toast('점수를 먼저 넣어 주세요.'); return; }
+    busy(true);
+    call('apiAdminPhotoGrade', [S.adminToken, id, score, wrong, fb]).then(function (res) {
+      busy(false);
+      if (!res || !res.ok) { toast((res && res.message) || '채점을 저장하지 못했어요.'); return; }
+      a.msg = res.message || '채점했어요.';
+      a.img = null;
+      render();
+      toast(a.msg);
+      loadPhotoAdmin();
+      loadAdmin();
+    }).catch(function () { busy(false); toast('채점을 저장하지 못했어요.'); });
+  }
+  function phAdminDelete(id) {
+    if (!id){ return; }
+    if (typeof window.confirm === 'function' && !window.confirm('이 제출과 사진을 지울까요? (되돌릴 수 없어요)')) return;
+    var a = phAdmin();
+    busy(true);
+    call('apiPhotoDelete', [S.adminToken, id]).then(function (res) {
+      busy(false);
+      if (!res || !res.ok) { toast('지우지 못했어요.'); return; }
+      a.img = null;
+      loadPhotoAdmin();
+    }).catch(function () { busy(false); toast('지우지 못했어요.'); });
+  }
+  function photoAdminPanel() {
+    var a = phAdmin();
+    var cur = S.adminExams.filter(function (e) { return e.id === S.adminExamId; })[0];
+    var pendingAll = a.pending || 0;
+    var html = '<div class="panel" id="ph-panel">' +
+      '<div class="hd"><h3>📸 사진 채점</h3><span class="x">' +
+        (cur ? esc(cur.id) + (cur.mode === '사진채점' ? ' · 사진채점' : ' · ' + esc(cur.mode)) : '전체') +
+        ' · 대기 <b>' + pendingAll + '</b>건</span></div>' +
+      '<div class="bd">';
+    html += '<div class="formrow" style="margin-bottom:9px">' +
+      '<button class="btn sm" data-act="phAReload" style="flex:1">' + (a.loading ? '불러오는 중…' : '↻ 대기 목록 새로고침') + '</button></div>';
+    if (a.err) html += '<div class="alert bad">' + esc(a.err) + '</div>';
+    if (a.msg) html += '<div class="alert ok">' + esc(a.msg) + '</div>';
+    if (a.img) {
+      html += '<div style="margin:6px 0 10px;text-align:center">' +
+        '<img src="' + a.img.url + '" alt="제출 사진" style="max-width:100%;border:1px solid #E4DCC8;border-radius:10px">' +
+        '<div style="height:6px"></div><button class="btn line sm" data-act="phAImgClear">사진 닫기</button></div>';
+    }
+    var items = a.items || [];
+    if (!items.length) {
+      html += '<div class="note">아직 사진으로 올린 제출이 없어요. 학생이 <b>📸 사진 제출</b> 탭에서 시험지 사진을 올리면 여기에 뜨고, 위 <b>대기</b> 숫자로 바로 알 수 있어요.</div>';
+    } else {
+      html += items.slice(0, 20).map(function (r) {
+        var done = r.status === '채점완료';
+        var files = [];
+        for (var i = 0; i < (r.files || 0); i++) {
+          files.push('<button class="btn line sm" data-act="phAFile" data-id="' + esc(r.id) + '" data-idx="' + i + '" style="padding:4px 8px;font-size:11px">📷' + (i + 1) + '</button>');
+        }
+        return '<div style="border-top:1px solid #EFE8D6;padding:10px 0">' +
+          '<div style="font-size:12.5px;font-weight:900;color:var(--navy)">' + esc(r.name) + ' <span style="color:#A9A498;font-weight:700;font-size:11px">' + esc(r.studentId) + ' · ' + esc(r.examName) + ' · ' + esc(String(r.at || '').slice(5, 16)) + '</span> ' +
+            (done ? '<span class="pill done">✓ ' + esc(String(r.score)) + '점</span>' : '<span class="pill chk">대기</span>') + '</div>' +
+          '<div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0">' + files.join('') + '</div>' +
+          (done
+            ? '<div class="note" style="margin:4px 0">틀린 문항 <b>' + esc(r.wrong || '없음(만점)') + '</b>' + (r.feedback ? ' · 💬 ' + esc(r.feedback) : '') + '</div>'
+            : '<div class="formrow" style="margin:4px 0 6px">' +
+                '<input id="ph-score-' + esc(r.id) + '" class="input" type="number" inputmode="numeric" placeholder="점수" style="flex:.7">' +
+                '<input id="ph-wrong-' + esc(r.id) + '" class="input" type="text" placeholder="틀린 번호 (예: 3,7,12)" style="flex:1.6"></div>' +
+              '<input id="ph-fb-' + esc(r.id) + '" class="input" type="text" placeholder="피드백 한 줄 (선택)" style="width:100%;margin-bottom:6px">' +
+              '<div style="display:flex;gap:6px">' +
+                '<button class="btn sm gold" data-act="phAGrade" data-id="' + esc(r.id) + '" style="flex:1">채점 저장 · 오답 등록</button>' +
+                '<button class="btn sm line" data-act="phADel" data-id="' + esc(r.id) + '">삭제</button></div>') +
+          (done ? '<div style="margin-top:5px"><button class="btn line sm" data-act="phADel" data-id="' + esc(r.id) + '">이 제출 삭제</button></div>' : '') +
+        '</div>';
+      }).join('');
+    }
+    return html + '<div class="note" style="margin-top:9px">틀린 번호를 넣고 <b>채점 저장</b>을 누르면 그 학생의 <b>오답 기록</b>에 1차 오답으로 들어가고, 학생 화면 <b>오답 · 2차</b> 탭에서 바로 볼 수 있어요. 0문항(만점)이면 <b>만점 기록</b>으로 남습니다.</div></div></div>';
+  }
+
+  function studentAdminPanel() {    var list = S.adminStudents || [];
     var gradeOpts = GRADES.map(function (g) { return '<option value="' + g + '">' + g + '</option>'; }).join('');
     var teamOpts = teamOptionsHtml();
     var studOpts = list.map(function (s) {
@@ -7451,6 +7691,8 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
         S.gradeResult = null;
         S.activeQ = null;
         if (S.tab === 'auto') S.tab = 'grid';
+        if (S.tab === 'grid' && S.exam && S.exam.mode === '사진채점') S.tab = 'photo';
+        if (S.exam && S.exam.mode === '사진채점') loadPhotoMine();
       }
       xpSync(true);
       S.screen = 'main';
@@ -7668,6 +7910,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     loadAdminQuestions();
     loadAnswerKey();
     loadNoteAdmin();
+    loadPhotoAdmin();
     if (!S.adminExamId) { S.admin = null; render(); return; }
     var _exId = S.adminExamId;                    // v33e — 응답이 늦게 오면 그 사이 바뀐 시험은 버린다
     busy(true);
@@ -9946,7 +10189,16 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
       if (S.tab === 'qna') { loadMyQuestions(); pushMarkSeen(); }
       if (S.tab === 'daily') loadDaily();
       if (S.tab === 'note') loadNote();
+      if (S.tab === 'photo') loadPhotoMine();
     }
+    else if (act === 'phPick') { phPickFile(); }
+    else if (act === 'phRm') { phRemove(Number(t.getAttribute('data-i'))); }
+    else if (act === 'phSubmit') { phSubmit(); }
+    else if (act === 'phAReload') { loadPhotoAdmin(); }
+    else if (act === 'phAFile') { phAdminFile(t.getAttribute('data-id'), Number(t.getAttribute('data-idx'))); }
+    else if (act === 'phAImgClear') { S.phA.img = null; render(); }
+    else if (act === 'phAGrade') { phAdminGrade(t.getAttribute('data-id')); }
+    else if (act === 'phADel') { phAdminDelete(t.getAttribute('data-id')); }
     else if (act === 'ciPart') { S.ci.part = t.getAttribute('data-v'); render(); }
     else if (act === 'ciMin') { S.ci.minutes = Number(t.getAttribute('data-v')) || 0; render(); }
     else if (act === 'ciPick' || act === 'ciRepick') { ciPickFile(); }
@@ -10121,6 +10373,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
   app.addEventListener('change', function (ev) {
     if (ev.target && ev.target.id === 'sel-exam') {
       S.examId = ev.target.value;
+      if (S.photo) { S.photo.shots = []; S.photo.subs = []; S.photo.ready = false; }
       loadExam();
     } else if (ev.target && ev.target.id === 'sel-aexam') {
       S.adminExamId = ev.target.value;
@@ -10142,6 +10395,9 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     } else if (ev.target && ev.target.id === 'ci-file') {
       ciOnFile(ev.target.files && ev.target.files[0]);
       try { ev.target.value = ''; } catch (e3) {}
+    } else if (ev.target && ev.target.id === 'ph-file') {
+      phOnFiles(ev.target.files);
+      try { ev.target.value = ''; } catch (e4b) {}
     } else if (ev.target && ev.target.id === 'nt-file') {
       ntOnFiles(ev.target.files);
       try { ev.target.value = ''; } catch (e4) {}
