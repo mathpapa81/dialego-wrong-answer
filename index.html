@@ -2029,7 +2029,9 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
       return mockCall('apiStudyCheckin', [payload.token, payload.part, payload.minutes, payload.memo, payload.photo]);
     }
     var ctrl = window.AbortController ? new AbortController() : null;
-    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 120000) : null;   // v33e 45초 → 120초(사진 5장)
+    // v47 — 사진 채점은 장당 400KB × 15장(약 6MB)이라 느린 회선에서 120초를 넘길 수 있어 240초까지 기다린다.
+    var timeoutMs = (act === 'photoExamSubmit') ? 240000 : 120000;   // v33e 45초 → 120초(사진 5장)
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, timeoutMs) : null;
     return fetch(API_BASE, {
       method: 'POST',
       credentials: 'omit',
@@ -2948,9 +2950,13 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
       render();
       toast(res.message || '사진 제출 완료!');
       loadPhotoMine();
-    }).catch(function () {
+    }).catch(function (e) {
       st.busy = false; render();
-      toast('사진을 올리지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.');
+      // v47 — 서버가 붐벼 응답을 못 받은 경우(구글 오류 페이지·시간 초과)는 '다시 눌러 주세요'로 안내
+      var busy = e && /서버 응답|abort|시간/.test(String(e.message || e.name || ''));
+      toast(busy
+        ? '지금 다른 친구들이 동시에 사진을 올리고 있을 수 있어요. 10초 뒤 다시 눌러 주세요.'
+        : '사진을 올리지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.');
     });
   }
   function loadPhotoMine() {

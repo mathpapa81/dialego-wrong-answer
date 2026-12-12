@@ -1,6 +1,8 @@
-/* 디알레고의 전사 — 서비스워커 (2026-12-11)
+/* 디알레고의 전사 — 서비스워커 (2026-12-12)
    화면(index.html)은 항상 네트워크에서 새로 받고, 끊겼을 때만 저장본을 씁니다.
    Apps Script(다른 도메인) 호출은 건드리지 않습니다.
+   v47: 🚑 사진 채점 제출이 다른 학생과 겹쳐도 '프로세스 초과'가 나지 않게 — 업로드 대기 240초,
+        붐빌 때 안내 문구를 '10초 뒤 다시 눌러 주세요'로 바꿨습니다(서버 잠금 구간 축소).
    v46: 📸 사진 채점 — 한 번에 최대 15장(10→15) · 폰 파일 선택기가 열리지 않던 문제를
         <label for="ph-file"> 네이티브 연결로 고쳤습니다(인앱 브라우저·iOS/Android).
    v44: 🧾 시험지 QR — ?exam=T024 로 들어오면 그 시험이 노출중일 때 바로 그 시험의
@@ -19,7 +21,7 @@
    v35e: 학생 질문 문제 사진(📷 최대 2장)은 화면만 바뀝니다(qimg 폴더와 무관).
    v29: 틀린 문항 문제 사진(qimg/T###/qNN.jpg)을 처음 볼 때만 받아 저장합니다(미리 받지 않음).
    화면을 크게 고치면 CACHE 이름의 버전을 올려 주세요. */
-var CACHE = 'dialego-warrior-v46-20261211';
+var CACHE = 'dialego-warrior-v47-20261212';
 var ASSETS = ['./', './index.html', './game.html', './manifest.webmanifest',
               './art/cm_hero.png', './art/cm_push.png', './art/dia_avatar.png',
               './icon-192.png', './icon-512.png', './apple-touch-icon.png',
