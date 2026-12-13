@@ -2,9 +2,11 @@
    목적: 홈 화면 앱 아이콘으로 열 때 앱처럼(standalone) 뜨고, 지하철처럼 끊긴 곳에서도 열린다.
    전략: 화면(HTML)은 네트워크 우선 → 새 판이 올라오면 바로 반영, 끊기면 캐시로 연다.
          아이콘·매니페스트는 캐시 우선. 진행 상황은 원래대로 localStorage 에 남는다. */
-var CACHE = 'dialego-detective-v1';
+var CACHE = 'dialego-detective-v2';
 var ASSETS = ['./', './index.html', './manifest.webmanifest',
-              './icon-192.png', './icon-512.png', './apple-touch-icon.png', './icon-32.png'];
+              './icon-192.png', './icon-512.png',
+              './icon-maskable-192.png', './icon-maskable-512.png',
+              './apple-touch-icon.png', './icon-32.png'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(
