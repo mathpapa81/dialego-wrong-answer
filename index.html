@@ -2749,6 +2749,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     if (S.showAllExams) S.showAllExams = false;   /* 핀했으니 내 목록에서 보인다 */
     S.examId = hit.id;
     S.selected = {}; S.gradeResult = null; S.grade2 = null; S.grade3 = null;
+    S.reveal = false; S.revealAns = {}; S.revealNote = {}; S.stage3 = false;
     S.tab = (hit.mode === '자동채점') ? 'auto' : (hit.mode === '사진채점' ? 'photo' : 'grid');
     return true;
   }
@@ -3685,13 +3686,15 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
   }
   /** 3차를 마치기 전에는 정답·해설을 절대 그리지 않습니다 (v25) */
   function ansOf(q, item) {
-    if (item && item.answer) return String(item.answer);
-    if (S.reveal && S.revealAns) return String(S.revealAns[q] || '');
+    if (!S.reveal) return '';
+    if (item && item.answer != null && String(item.answer).trim()) return String(item.answer);
+    if (S.revealAns) return String(S.revealAns[q] || '');
     return '';
   }
   function noteOf(q, item) {
+    if (!S.reveal) return '';
     if (item && item.note) return String(item.note);
-    if (S.reveal && S.revealNote) return String(S.revealNote[q] || '');
+    if (S.revealNote) return String(S.revealNote[q] || '');
     return '';
   }
   function noteLine(q, item) {
@@ -4057,6 +4060,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
 
   function paneCheck(recs) {
     if (!recs.length) {
+      if (S.reveal) return paneCheck3(recs, 'result');
       if (S.perfect) {
         return '<div class="card"><div class="empty"><div class="ic">🎉</div><b style="font-size:16px">만점 제출 완료!</b><br>이 시험에 틀린 문제가 없어요.<br>만점 축하해요!' +
           (S.perfectAt ? '<div class="hint" style="margin-top:10px">' + esc(S.perfectAt) + ' 제출</div>' : '') +
@@ -4311,7 +4315,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
   }
   function qs3(recs) {
     var g = S.grade3, out = [];
-    function add(q) { q = Number(q) || 0; if (q && out.indexOf(q) < 0) out.push(q); }
+    function add(q) { q = Number(q && typeof q === 'object' ? q.q : q) || 0; if (q && out.indexOf(q) < 0) out.push(q); }
     if (g) {
       (g.solved || []).forEach(function (x) { add(x.q); });
       (g.unsolved || []).forEach(function (x) { add(x.q); });
@@ -4322,6 +4326,28 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     }
     out.sort(function (a, b) { return a - b; });
     return out.filter(function (q) { return auto3Type(q) !== '서술형'; });
+  }
+  /* Show only keys explicitly unlocked by the third submission or exam refresh. */
+  function releasedThirdAnswers() {
+    if (!S.reveal) return '';
+    var keys = Object.assign({}, S.revealAns || {});
+    var notes = Object.assign({}, S.revealNote || {});
+    var g = S.grade3 || {};
+    (g.solved || []).concat(g.unsolved || []).forEach(function (r) {
+      if (r.answer != null && String(r.answer).trim() && !(keys[r.q] != null && String(keys[r.q]).trim())) keys[r.q] = r.answer;
+      if (r.note && !notes[r.q]) notes[r.q] = r.note;
+    });
+    var qs = Object.keys(keys).map(Number).filter(function (q) {
+      return Number.isInteger(q) && q > 0 && (!S.exam || !S.exam.total || q <= S.exam.total) &&
+        keys[q] != null && String(keys[q]).trim() && auto3Type(q) !== '서술형';
+    }).sort(function (a, b) { return a - b; });
+    return '<section class="card" aria-labelledby="grade3-released-title" style="padding:12px 15px;margin-bottom:12px">' +
+      '<h2 id="grade3-released-title" style="font-size:16px;margin:0 0 8px">3차 제출 후 공개된 정답</h2>' +
+      (qs.length ? qs.map(function (q) {
+        return '<div class="fixans"><b>' + q + '번</b> · 정답: ' + esc(keys[q]) + '</div>' +
+          (notes[q] ? '<div class="ansnote">💡 ' + esc(notes[q]) + '</div>' : '');
+      }).join('') : '<div class="note">공개된 정답이 내려오지 않았어요. 시험을 다시 열어 확인해 주세요.</div>') +
+      '</section>';
   }
   function auto3ResultFor(q) {
     var g = S.grade3;
@@ -4422,7 +4448,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     var qs = (mode === 'result') ? qs3(recs)
       : remain3(recs).map(function (r) { return r.q; }).filter(function (q) { return auto3Type(q) !== '서술형'; });
     if (mode === 'result' && !qs.length) {
-      return '<div class="card"><div class="empty"><div class="ic">🎉</div><b style="font-size:16px">3차까지 마쳤어요!</b><br>풀 문항이 남아 있지 않아요.</div></div>';
+      return releasedThirdAnswers() + '<div class="card"><div class="empty"><div class="ic">🎉</div><b style="font-size:16px">3차까지 마쳤어요!</b><br>풀 문항이 남아 있지 않아요.</div></div>';
     }
     var cards = qs.map(function (q) {
       return auto3Card(byQ[q] || { q: q, status: '', mine: '', mine2: '', mine3: '' }, mode);
@@ -4460,7 +4486,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
         '<button class="btn gold" data-act="grade3">3차 채점하기 (' + filled + '/' + qs.length + ')</button>' +
         '<button class="btn line" data-act="g3back" style="margin-top:8px">← 2차 결과로</button></div>';
     }
-    return top +
+    return top + (mode === 'result' ? releasedThirdAnswers() : '') +
       '<div class="sechead"><h2>' + (mode === 'result' ? '3차 마지막 도전 결과' : '3차 마지막 도전') + '</h2>' +
       '<span class="cnt">' + qs.length + '문항</span></div>' +
       (mode === 'result' ? '' : '<div class="autohint">정답을 모르면 <b>모름</b>을 눌러도 돼요(미해결로 남습니다). 3차까지 마치면 이 시험의 <b>정답과 한 줄 해설</b>이 열립니다.</div>') +
@@ -4534,6 +4560,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
         S.revealNote = res.notes || {};
       }
       saveAuto3();
+      saveSnap();                                      // 확인된 3차 공개 상태를 즉시 저장
       dropOmrDraft();                                   // v37
       render();
       toast(res.message || '3차 채점했어요.');
