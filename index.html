@@ -2831,6 +2831,8 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     else if (S.tab === 'daily') tabPane = paneDaily();
     else if (S.tab === 'note') tabPane = paneNote();
     else if (S.tab === 'game') tabPane = paneGame();
+    else if (S.examOpening) tabPane = '<div class="card"><div class="empty" aria-live="polite">시험을 불러오는 중이에요…</div></div>';
+    else if (S.examOpenError) tabPane = '<div class="card"><div class="empty">시험을 불러오지 못했어요. <button class="btn sm line" data-act="examReload">다시 불러오기</button></div></div>';
     else if (!S.exam) tabPane = '<div class="card"><div class="empty"><div class="ic">📋</div>지금 열려 있는 시험이 없어요.<br>선생님이 시험을 열면 1·2차 입력을 할 수 있어요.<br>공부한 흔적은 <b>📸 매일 인증</b>에, 궁금한 문제는 <b>💬 질문</b>으로 남겨 주세요.</div></div>';
     else if (isAuto) tabPane = (S.tab === 'check') ? paneCheckAuto(recs) : paneAuto(total, recs);
     else if (isPhoto) tabPane = (S.tab === 'check') ? paneCheck(recs) : panePhoto(total);
@@ -3058,7 +3060,9 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     }
     if (!S.token) { S.hw.list = []; return Promise.resolve(); }
     S.hw.loading = true;
-    return call('apiTeamHomeworks', [S.token, '', '']).then(function (res) {
+    var token = S.token;
+    return call('apiTeamHomeworks', [token, '', '']).then(function (res) {
+      if (S.token !== token) return;
       S.hw.loading = false;
       if (res && res.ok) {
         S.hw.list = sortHomeworks(res.homeworks || []);
@@ -3070,6 +3074,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
       }
       if (S.screen === 'main') render();
     }).catch(function () {
+      if (S.token !== token) return;
       S.hw.loading = false;
       S.hw.list = null;
       S.hw.err = '숙제를 불러오지 못했어요.';
@@ -5208,8 +5213,9 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
 
   function loadDaily() {
     if (!S.token) return Promise.resolve();
+    var token = S.token;
     return call('apiStudyCheckins', [S.token, '', 30]).then(function (res) {
-      if (!res || !res.ok) return;
+      if (S.token !== token || !res || !res.ok) return;
       S.ci.recent = res.recent || [];
       S.ci.streak = res.streak || 0;
       S.ci.best = res.best || 0;
@@ -5861,8 +5867,9 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
 
   function loadNote() {
     if (!S.token) return Promise.resolve();
+    var token = S.token;
     return call('apiNoteCheckins', [S.token, '', 120]).then(function (res) {
-      if (!res || !res.ok) return;
+      if (S.token !== token || !res || !res.ok) return;
       S.note.recent = res.recent || [];
       S.note.todayCount = res.todayCount || 0;
       S.note.total = res.total || 0;
@@ -6563,13 +6570,16 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     var a = phAdmin();
     if (!S.adminToken) return Promise.resolve();
     a.loading = true; a.err = '';
-    return call('apiAdminPhotoExams', [S.adminToken, S.adminExamId || '', '']).then(function (res) {
+    var token = S.adminToken, exam = S.adminExamId;
+    function current() { return S.adminToken === token && S.adminExamId === exam; }
+    return call('apiAdminPhotoExams', [token, exam || '', '']).then(function (res) {
+      if (!current()) return;
       a.loading = false;
       if (!res || !res.ok) { a.err = (res && res.message) || '불러오지 못했어요.'; render(); return; }
       a.items = res.items || [];
       a.pending = res.pending || 0;
       render();
-    }).catch(function () { a.loading = false; a.err = '불러오지 못했어요.'; render(); });
+    }).catch(function () { if (current()) { a.loading = false; a.err = '불러오지 못했어요.'; render(); } });
   }
   function phAdminFile(id, idx) {
     var a = phAdmin();
@@ -6957,10 +6967,13 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
   function loadAnswerKey() {
     var cur = S.adminExams.filter(function (e) { return e.id === S.adminExamId; })[0];
     if (!S.adminToken || !cur || cur.mode !== '자동채점') { S.key = null; return Promise.resolve(); }
-    return call('apiAnswerKey', [S.adminToken, cur.id]).then(function (res) {
+    var token = S.adminToken;
+    function current() { return S.adminToken === token && S.adminExamId === cur.id; }
+    return call('apiAnswerKey', [token, cur.id]).then(function (res) {
+      if (!current()) return;
       S.key = (res && res.ok) ? { examId: cur.id, total: cur.total, rows: res.key || [], filled: res.filled || 0 } : null;
       if (S.screen === 'admin') render();
-    }).catch(function () { S.key = null; });
+    }).catch(function () { if (current()) S.key = null; });
   }
 
   function saveAnswerKey() {
@@ -7312,7 +7325,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
       S.rec.err = '';
       S.stuAll = null;
       render();
-      loadAdmin();
+      loadAdmin(true);
       if (sid) loadAdminRecord(sid);
     }
     var rp = document.getElementById('rec-panel');
@@ -7576,17 +7589,37 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     S.student = res.student;
     S.exams = res.exams || [];
     loadPinned();                                  /* v42 — 내 목록(핀) */
-    loadMyQuestions();
-    loadNote();
-    loadDaily();
-    loadHomeworks();
+    var token = S.token;
+    var firstView = S.screen !== 'main';
+    var firstTab = PENDING_TAB || S.tab;
+    function extras() {
+      if (S.token !== token || S.screen !== 'main') return;
+      if (firstTab !== 'qna') loadMyQuestions();
+      if (firstTab !== 'note') loadNote();
+      if (firstTab !== 'daily') loadDaily();
+      loadHomeworks();
+    }
     XPS = null; GMS = null;
-    if (!S.exams.length) { S.examId = ''; S.records = []; S.perfect = false; S.perfectAt = ''; S.confirmPerfect = false; S.screen = 'main'; render(); return Promise.resolve(); }
+    if (!S.exams.length) { S.examId = ''; S.records = []; S.perfect = false; S.perfectAt = ''; S.confirmPerfect = false; S.screen = 'main'; render();
+      if (firstTab === 'qna') loadMyQuestions();
+      if (firstTab === 'note') loadNote();
+      if (firstTab === 'daily') loadDaily();
+      extras(); return Promise.resolve(); }
     applyPendingExam();                                 /* v44 — ?exam=T024 QR 이면 그 시험으로 */
     var list = myExamList();
     var found = list.filter(function (e) { return e.id === S.examId; })[0];
     if (!found) S.examId = list.length ? list[0].id : S.exams[0].id;   /* v42 — 내 학년·반(또는 핀) 시험 먼저 */
-    return loadExam();
+    if (firstView) {
+      S.examOpening = true;
+      S.examOpenError = false;
+      S.screen = 'main';
+      render();
+    }
+    var main = loadExam(firstView);
+    if (firstTab === 'qna') loadMyQuestions();
+    if (firstTab === 'note') loadNote();
+    if (firstTab === 'daily') loadDaily();
+    return main.then(extras);
   }
 
 
@@ -7595,7 +7628,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
      화면에 쓰는 값만 저장하고, 시트·서버 데이터는 그대로 둔다. */
   var _snapTimer = null;
   function saveSnap() {
-    if (!S.token || !S.student || isDemo() || S.screen !== 'main') return;
+    if (!S.token || !S.student || isDemo() || S.screen !== 'main' || S.examOpening || S.examOpenError) return;
     var ci = S.ci || {};
     var snap = {
       token: S.token, at: Date.now(),
@@ -7689,19 +7722,33 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     });
   }
 
-  function loadExam() {
-    if (!S.examId) return Promise.resolve();
-    busy(true);
-    return call('apiStudentExam', [S.token, S.examId]).then(function (res) {
+  var examRequest = 0;
+  function loadExam(nonBlocking) {
+    var request = ++examRequest, token = S.token, id = S.examId, questionsVersion = myQuestionsVersion;
+    if (!id) { S.examOpening = false; S.examOpenError = false; busy(false); return Promise.resolve(); }
+    if (!nonBlocking) busy(true);
+    function current() { return request === examRequest && token === S.token && id === S.examId; }
+    function unavailable(message) {
+      if (!current()) return;
+      if (S.examOpening || S.examOpenError) {
+        S.examOpening = false; S.examOpenError = true;
+        if (S.screen === 'main') render();
+      }
+      toast(message);
+    }
+    return call('apiStudentExam', [token, id]).then(function (res) {
+      if (!current()) return;
       busy(false);
-      if (!res.ok) { toast(res.message || '시험을 불러오지 못했어요.'); return; }
+      if (!res || !res.ok) { unavailable((res && res.message) || '시험을 불러오지 못했어요.'); return; }
+      S.examOpening = false;
+      S.examOpenError = false;
       S.exam = res.exam;
       S.records = res.records || [];
       S.perfect = !!res.perfect;
       S.perfectAt = res.perfectAt || '';
       S.selected = {};
       S.confirmPerfect = false;
-      S.questions = res.questions || [];
+      if (questionsVersion === myQuestionsVersion) S.questions = res.questions || [];
       S.reveal = !!res.reveal;
       S.revealAns = res.answers || {};
       S.revealNote = res.notes || {};
@@ -7735,12 +7782,15 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
         if (S.exam && S.exam.mode === '사진채점') loadPhotoMine();
       }
       xpSync(true);
-      S.screen = 'main';
-      saveSnap();
-      render();
-    }).catch(function (e) {
+      if (S.screen !== 'admin' && S.screen !== 'adminLogin' && S.screen !== 'hw') {
+        S.screen = 'main';
+        saveSnap();
+        render();
+      }
+    }).catch(function () {
+      if (!current()) return;
       busy(false);
-      toast('연결에 문제가 있어요. 잠시 뒤 다시 시도해 주세요.');
+      unavailable('연결에 문제가 있어요. 잠시 뒤 다시 시도해 주세요.');
     });
   }
 
@@ -7934,7 +7984,11 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
       sesSet(ADMIN_SESS, { token: res.token, pin: pin });
       S.loginMsg = '';
       S.screen = 'admin';
-      call('apiAdminExams', [S.adminToken]).then(function (r) {
+      render();
+      var token = S.adminToken;
+      call('apiAdminExams', [token]).then(function (r) {
+        if (S.adminToken !== token || S.screen !== 'admin') return;
+        if (!r || !r.ok) { toast((r && r.message) || '시험 목록을 불러오지 못했어요.'); return; }
         S.adminExams = r.exams || [];
         if (!S.adminExamId || !S.adminExams.filter(function (e) { return e.id === S.adminExamId; }).length) {
           S.adminExamId = S.adminExams.length ? S.adminExams[0].id : '';
@@ -7944,23 +7998,36 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     }).catch(function () { busy(false); toast('연결에 문제가 있어요.'); });
   }
 
-  function loadAdmin() {
-    loadAdminStudents();
-    loadAdminHomeworks();
-    loadAdminQuestions();
-    loadAnswerKey();
-    loadNoteAdmin();
-    loadPhotoAdmin();
-    if (!S.adminExamId) { S.admin = null; render(); return; }
-    var _exId = S.adminExamId;                    // v33e — 응답이 늦게 오면 그 사이 바뀐 시험은 버린다
-    busy(true);
-    call('apiAdminOverview', [S.adminToken, _exId]).then(function (res) {
-      busy(false);
-      if (S.adminExamId !== _exId) return;
-      S.admin = res.ok ? res : null;
-      if (S.admin) { if (!S.ovCache) S.ovCache = {}; S.ovCache[_exId] = { at: Date.now(), res: S.admin }; }
+  var adminOverviewRequest = 0;
+  function loadAdmin(examOnly) {
+    var token = S.adminToken, exam = S.adminExamId, request = ++adminOverviewRequest;
+    if (!token) return;
+    function live() { return S.screen === 'admin' && S.adminToken === token; }
+    function current() { return live() && request === adminOverviewRequest && S.adminExamId === exam; }
+    if (!S.admin || !S.admin.exam || S.admin.exam.id !== exam) S.admin = null;
+    if (S.key && S.key.examId !== exam) S.key = null;
+    if (examOnly) S.phA = null;
+    render();
+    var top = exam ? call('apiAdminOverview', [token, exam]).then(function (res) {
+      if (!current()) return;
+      S.admin = res && res.ok ? res : null;
+      if (S.admin) { if (!S.ovCache) S.ovCache = {}; S.ovCache[exam] = { at: Date.now(), res: S.admin }; }
       render();
-    }).catch(function () { busy(false); S.admin = null; render(); });
+    }).catch(function () { if (current()) { S.admin = null; render(); } }) : Promise.resolve();
+    if (!examOnly) {
+      loadAdminQuestions();
+      top.then(function () {
+        if (!live()) return;
+        loadAdminStudents();
+        loadAdminHomeworks();
+        loadNoteAdmin();
+      });
+    }
+    top.then(function () {
+      if (!current()) return;
+      loadAnswerKey();
+      loadPhotoAdmin();
+    });
   }
 
   function loadAdminStudents() {
@@ -8089,10 +8156,14 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
   }
 
   /* ─────────────────────── 질문 (학생 · 원장님) ─────────────────────── */
+  var myQuestionsVersion = 0;
   function loadMyQuestions(retry) {
-    if (!S.token) return Promise.resolve();
-    return call('apiMyQuestions', [S.token]).then(function (res) {
+    var token = S.token;
+    if (!token) return Promise.resolve();
+    return call('apiMyQuestions', [token]).then(function (res) {
+      if (S.token !== token) return;
       if (!res || !res.ok) throw new Error('bad');
+      ++myQuestionsVersion;
       S.questions = res.questions || [];
       if (S.screen !== 'main') return;
       // 질문 화면을 보고 있으면 목록만 바꾸고, 입력 중인 내용은 그대로 둔다.
@@ -8101,7 +8172,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     }).catch(function () {
       // 다른 요청과 겹쳐 한 번 실패하면 1.2초 뒤 한 번만 다시 시도하고,
       // 그래도 안 되면 이미 받아 둔 목록을 그대로 둔다(빈 화면으로 지우지 않음). v35
-      if (!retry) return new Promise(function (ok) { setTimeout(ok, 1200); }).then(function () { return loadMyQuestions(true); });
+      if (!retry) return new Promise(function (ok) { setTimeout(ok, 1200); }).then(function () { if (S.token === token) return loadMyQuestions(true); });
     });
   }
 
@@ -8160,10 +8231,14 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     });
   }
 
+  var adminQuestionRequest = 0;
   function loadAdminQuestions(retry) {
     if (!S.adminToken) return Promise.resolve();
-    return call('apiAdminQuestions', [S.adminToken, S.qGrade || '', S.qStudent || '', S.qPendingOnly ? 'pending' : ''])
+    var token = S.adminToken, request = ++adminQuestionRequest;
+    function current() { return token === S.adminToken && request === adminQuestionRequest; }
+    return call('apiAdminQuestions', [token, S.qGrade || '', S.qStudent || '', S.qPendingOnly ? 'pending' : ''])
       .then(function (res) {
+        if (!current()) return;
         if (!res || !res.ok) throw new Error('bad');
         S.qAdmin = res;
         // 걸러진 결과에 없는 학생이 선택되어 있으면 선택을 풀어 준다.
@@ -8172,7 +8247,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
         if (S.screen === 'admin') render();
       }).catch(function () {
         // 한 번 실패하면 1.2초 뒤 한 번 재시도, 그래도 실패하면 받아 둔 목록 유지(빈 패널 방지). v35
-        if (!retry) return new Promise(function (ok) { setTimeout(ok, 1200); }).then(function () { return loadAdminQuestions(true); });
+        if (!retry) return new Promise(function (ok) { setTimeout(ok, 1200); }).then(function () { if (current()) return loadAdminQuestions(true); });
       });
   }
 
@@ -8214,16 +8289,43 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     sendReply(id, txt, '답변완료');
   }
 
+  var replyInFlight = false;
   function sendReply(id, txt, st) {
-    if (!id) return;
+    if (!id || replyInFlight || !S.adminToken) return;
+    var token = S.adminToken;
+    replyInFlight = true;
     busy(true);
-    call('apiReplyQuestion', [S.adminToken, id, txt, st]).then(function (res) {
+    call('apiReplyQuestion', [token, id, txt, st]).then(function (res) {
+      replyInFlight = false;
       busy(false);
-      if (!res.ok) { toast(res.message || '저장하지 못했어요.'); return; }
+      if (S.adminToken !== token || S.screen !== 'admin') return;
+      if (!res || !res.ok) { toast((res && res.message) || '저장하지 못했어요.'); return; }
       S.qReplyOpen = null;
       toast(st === '대기' ? '대기로 되돌렸어요.' : (st === '확인완료' ? '확인완료로 표시했어요.' : '답변을 저장했어요.'));
-      loadAdminQuestions();
-    }).catch(function () { busy(false); toast('저장하지 못했어요. 다시 시도해 주세요.'); });
+      var q = res.question, d = S.qAdmin;
+      if (!q || q.id !== id || q.status !== st || (txt && q.reply !== txt) ||
+          !res.summary || !d || !Array.isArray(d.questions)) {
+        // 구형 서버 응답에서도 서버 목록으로 확인한다.
+        loadAdminQuestions(); return;
+      }
+      var found = false;
+      var list = d.questions.map(function (old) {
+        if (old.id !== id) return old;
+        found = true;
+        return Object.assign({}, old, q);
+      });
+      if (!found) { loadAdminQuestions(); return; }
+      ++adminQuestionRequest;
+      if (S.qPendingOnly && q.status !== '대기') list = list.filter(function (x) { return x.id !== id; });
+      S.qAdmin = Object.assign({}, d, { questions: list, summary: res.summary, filtered: list.length });
+      render();
+    }).catch(function () {
+      replyInFlight = false; busy(false);
+      if (S.adminToken === token && S.screen === 'admin') {
+        toast('저장 여부를 확인 중이에요. 답변 목록을 먼저 확인해 주세요.');
+        loadAdminQuestions();
+      }
+    });
   }
 
 /* ═══ v22-block:begin ═══ */
@@ -10204,6 +10306,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     else if (act === 'logout') {
       lsDel(LS_KEY);
       clearSnap();
+      S.examOpening = false; S.examOpenError = false;
       S.student = null; S.token = null; S.records = []; S.exams = []; S.exam = null;
       S.selected = {}; S.tab = 'grid'; S.last4 = ''; S.name = ''; S.loginMsg = ''; S.candidates = null;
       S.pwOpen = false; S.pwMsg = '';
@@ -10231,6 +10334,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
       if (S.tab === 'note') loadNote();
       if (S.tab === 'photo') loadPhotoMine();
     }
+    else if (act === 'examReload') { loadExam(); }
     else if (act === 'phPick') { phPickFile(); }
     else if (act === 'phRm') { phRemove(Number(t.getAttribute('data-i'))); }
     else if (act === 'phSubmit') { phSubmit(); }
@@ -10422,7 +10526,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
       S.rec.err = '';
       S.stuAll = null;                       // v33e — '지금 보는 중' 표시를 다시 계산
       render();
-      loadAdmin();
+      loadAdmin(true);
       if (S.rec.studentId) loadAdminRecord(S.rec.studentId);   // 같은 학생을 새 시험에서 이어서
     } else if (ev.target && ev.target.id === 'sel-recstudent') {
       S.rec.studentId = ev.target.value;
