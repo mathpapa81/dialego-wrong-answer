@@ -213,9 +213,9 @@ scene.add(pool);
 const waterMat = new THREE.MeshStandardMaterial({
   color: 0x3f82b0, roughness: 0.18, metalness: 0.72, transparent: true, opacity: 0.94,
 });
-const lake = new THREE.Mesh(new THREE.PlaneGeometry(80, 380), waterMat);
+const lake = new THREE.Mesh(new THREE.PlaneGeometry(58, 420), waterMat);
 lake.rotation.x = -Math.PI / 2;
-lake.position.set(46, -0.04, -140);
+lake.position.set(58, -0.04, -160);
 lake.visible = false;
 scene.add(lake);
 
@@ -441,6 +441,11 @@ function makeZone(name, label) {
       this.visible = v;
       group.visible = v;
     },
+    addStatic(obj, zz) {
+      obj.position.z = zz;
+      group.add(obj);
+      return obj;
+    },
     reset() { items.forEach((it) => { it.obj.position.z = it.z0; }); },
     update(dt, speed) {
       for (const it of items) {
@@ -476,7 +481,7 @@ function buildParkZone() {
     const rim2 = new THREE.Mesh(new THREE.TorusGeometry(2.0, 0.16, 8, 18), new THREE.MeshStandardMaterial({ color: 0xffd166, roughness: 0.35, metalness: 0.8 }));
     rim2.rotation.x = Math.PI / 2; rim2.position.y = 1.0; g.add(rim2);
     g.position.set(x, 0, zz);
-    return Z.add(g, zz);
+    return Z.addStatic(g, zz);
   }
 
   // 한옥 (팔작지붕 실루엣)
@@ -510,7 +515,7 @@ function buildParkZone() {
     const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 10, 6), poleMat);
     ant.position.y = h + 4; g.add(ant);
     g.position.set(x, 0, zz);
-    return Z.add(g, zz);
+    return Z.addStatic(g, zz);
   }
 
   function tree(x, zz, s = 1) {
@@ -538,18 +543,17 @@ function buildParkZone() {
     return Z.add(g, zz);
   }
 
-  tribowl(24.5, -34);
-  tribowl(27.0, -152);
-  hanok(-24, -66);
-  hanok(-26, -198);
-  posco(-34, -108, 82);
-  posco(-30, -226, 66);
-  parkSign('SONGDO CENTRAL PARK', 17.5, -92, 1);
-  parkSign('TRI BOWL', -17.5, -128, -1);
+  tribowl(23.0, -96);       // 정적 — 물가의 트라이보울
+  hanok(-13.5, -66);
+  hanok(-14.5, -188);
+  posco(-25, -150, 82);     // 정적 스카이라인
+  posco(-22, -238, 64);
+  parkSign('SONGDO CENTRAL PARK', 13.5, -46, 1);
+  parkSign('TRI BOWL', -13.5, -140, -1);
 
   for (let i = 0; i < 16; i++) {
     const side = i % 2 ? 1 : -1;
-    tree(side * rand(13, 26), -6 - i * 15, rand(0.85, 1.35));
+    tree(side * rand(11.5, 20), -6 - i * 15, rand(0.85, 1.35));
   }
   Z.reset();
   return Z;
@@ -607,7 +611,8 @@ function buildBridgeZone() {
 
   pylon(-40);
   pylon(-190);
-  bridgeSign('INCHEON BRIDGE', -110);
+  bridgeSign('INCHEON BRIDGE', -26);
+  bridgeSign('INCHEON BRIDGE', -168);
 
   // 먼 바다 위 다리 실루엣 (정적)
   const far = new THREE.Group();
