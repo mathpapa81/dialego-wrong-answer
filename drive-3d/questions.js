@@ -1,0 +1,86 @@
+// DIALEGO 3D DRIVE — 중등 수학 핵심 10문항
+// 각 문항: 보기 3개 중 정답 1개. answer 는 choices 안의 문자열과 정확히 일치해야 한다.
+// 모든 문항은 work/drive_3d/verify_math.py (sympy) 로 검산된다.
+
+export const QUESTIONS = [
+  {
+    id: 'q1',
+    topic: '일차방정식',
+    prompt: '3x − 7 = 2x + 5 일 때, x의 값은?',
+    choices: ['12', '−12', '2'],
+    answer: '12',
+    solution: '3x − 2x = 5 + 7 → x = 12',
+  },
+  {
+    id: 'q2',
+    topic: '지수법칙',
+    prompt: '2⁵ × 2⁻² ÷ 2¹ 의 값은?',
+    choices: ['4', '8', '16'],
+    answer: '4',
+    solution: '지수끼리 더하고 빼면 5 − 2 − 1 = 2, 2² = 4',
+  },
+  {
+    id: 'q3',
+    topic: '인수분해',
+    prompt: 'x² − 5x + 6 을 인수분해하면?',
+    choices: ['(x − 2)(x − 3)', '(x + 2)(x + 3)', '(x − 1)(x − 6)'],
+    answer: '(x − 2)(x − 3)',
+    solution: '곱해서 6, 더해서 −5 인 두 수는 −2, −3',
+  },
+  {
+    id: 'q4',
+    topic: '일차함수',
+    prompt: 'y = −2x + 3 에서 x = 4 일 때, y의 값은?',
+    choices: ['−5', '5', '11'],
+    answer: '−5',
+    solution: 'y = −2 × 4 + 3 = −8 + 3 = −5',
+  },
+  {
+    id: 'q5',
+    topic: '피타고라스 정리',
+    prompt: '직각삼각형의 두 변이 6, 8 일 때 빗변의 길이는?',
+    choices: ['10', '14', '12'],
+    answer: '10',
+    solution: '6² + 8² = 36 + 64 = 100, 빗변 = √100 = 10',
+  },
+  {
+    id: 'q6',
+    topic: '연립방정식',
+    prompt: 'x + y = 7, x − y = 1 일 때, x의 값은?',
+    choices: ['4', '3', '5'],
+    answer: '4',
+    solution: '두 식을 더하면 2x = 8 → x = 4 (y = 3)',
+  },
+  {
+    id: 'q7',
+    topic: '이차방정식',
+    prompt: 'x² − 6x + 5 = 0 의 두 근 중 큰 근은?',
+    choices: ['5', '1', '6'],
+    answer: '5',
+    solution: '(x − 1)(x − 5) = 0 → 근은 1과 5, 큰 근은 5',
+  },
+  {
+    id: 'q8',
+    topic: '다항식의 곱셈',
+    prompt: '(x + 3)(x − 3) 을 전개하면?',
+    choices: ['x² − 9', 'x² + 9', 'x² − 6x + 9'],
+    answer: 'x² − 9',
+    solution: '합과 차의 곱 → x² − 3² = x² − 9',
+  },
+  {
+    id: 'q9',
+    topic: '제곱근',
+    prompt: '√50 을 간단히 하면?',
+    choices: ['5√2', '2√5', '10√2'],
+    answer: '5√2',
+    solution: '50 = 25 × 2 → √50 = √25 × √2 = 5√2',
+  },
+  {
+    id: 'q10',
+    topic: '확률',
+    prompt: '주사위를 한 번 던질 때 짝수가 나올 확률은?',
+    choices: ['1/2', '1/3', '2/3'],
+    answer: '1/2',
+    solution: '짝수는 2, 4, 6 세 가지 / 전체 6가지 = 3/6 = 1/2',
+  },
+];

@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#05070f">
+<meta name="description" content="디알레고매쓰랩 수학 드라이브 — 3차선 도로 위 3D 수학 질주 게임">
+<title>DIALEGO 3D DRIVE — 수학 고속도로</title>
+<style>
+  :root{
+    --cyan:#41e3ff; --magenta:#ff3d8b; --gold:#ffd166; --green:#3ffb9a; --red:#ff5d5d;
+    --ink:#e9f4ff; --dim:rgba(233,244,255,.55);
+    --glass:rgba(7,13,26,.62); --line:rgba(96,214,255,.22);
+    --safe-b: env(safe-area-inset-bottom, 0px);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0; padding:0; width:100%; height:100%; overflow:hidden; background:#05070f;
+    font-family:"Apple SD Gothic Neo","Malgun Gothic",system-ui,-apple-system,"Noto Sans KR",sans-serif;
+    color:var(--ink); -webkit-user-select:none; user-select:none; touch-action:manipulation;}
+  #gl{position:fixed; inset:0; width:100%; height:100%; display:block; touch-action:none;}
+  .hide{display:none !important;}
+
+  /* ---------- HUD ---------- */
+  #hud{position:fixed; left:0; right:0; top:0; padding:calc(8px + env(safe-area-inset-top,0px)) 12px 0; z-index:20;
+    display:flex; flex-direction:column; gap:6px; pointer-events:none;}
+  .hud-row{display:flex; align-items:center; gap:7px;}
+  .pill{display:flex; align-items:baseline; gap:4px; padding:6px 11px; border-radius:999px;
+    background:var(--glass); border:1px solid var(--line); font-size:13px; font-weight:700; -webkit- box-shadow:0 4px 14px rgba(0,0,0,.35);}
+  .pill .dim{font-size:11px; font-weight:600; color:var(--dim);}
+  .pill.icon{padding:6px 10px;}
+  .pill.score{margin-left:auto; border-color:rgba(255,209,102,.4); color:var(--gold);}
+  #mute{pointer-events:auto; width:34px; height:34px; border-radius:999px; background:var(--glass);
+    border:1px solid var(--line); color:var(--ink); font-size:15px; line-height:1; display:grid; place-items:center; -webkit-}
+  #comboWrap{height:20px;}
+  #comboTxt{display:inline-block; font-size:12px; font-weight:800; letter-spacing:.09em; color:var(--cyan);
+    opacity:0; transform:translateY(-4px); transition:opacity .18s, transform .18s;
+    text-shadow:0 0 12px rgba(65,227,255,.75);}
+  #comboTxt.on{opacity:1; transform:translateY(0);}
+
+  /* ---------- 문제 카드 ---------- */
+  #problemCard{position:fixed; left:12px; right:12px; bottom:calc(78px + var(--safe-b)); z-index:20;
+    padding:11px 14px 10px; border-radius:16px; background:linear-gradient(180deg,rgba(9,16,32,.86),rgba(5,10,22,.92));
+    border:1px solid var(--line); border-left:3px solid var(--cyan);
+    box-shadow:0 10px 30px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.06); -webkit-}
+  .pc-top{display:flex; align-items:center; gap:8px; font-size:11px; font-weight:700; color:var(--cyan);
+    letter-spacing:.06em; margin-bottom:3px;}
+  .pc-top .q-no{margin-left:auto; color:var(--dim); font-weight:600; letter-spacing:0;}
+  #qText{font-size:19px; line-height:1.34; font-weight:700; letter-spacing:-.01em;}
+  .bar{margin-top:9px; height:3px; border-radius:2px; background:rgba(120,190,255,.16); overflow:hidden;}
+  .bar i{display:block; height:100%; width:100%; border-radius:2px;
+    background:linear-gradient(90deg,var(--cyan),var(--magenta)); transition:width .06s linear;}
+  .bar.warn i{background:linear-gradient(90deg,var(--gold),var(--red));}
+
+  /* ---------- 차선 버튼 ---------- */
+  #laneBtns{position:fixed; left:10px; right:10px; bottom:calc(8px + var(--safe-b)); z-index:21;
+    display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;}
+  .laneBtn{position:relative; height:62px; padding:4px 6px; border-radius:14px; cursor:pointer;
+    background:linear-gradient(180deg,rgba(18,30,52,.9),rgba(8,14,28,.94));
+    border:1px solid rgba(110,200,255,.28); color:var(--ink); font-family:inherit;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px;
+    box-shadow:0 6px 18px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.07);
+    transition:transform .08s, border-color .15s, background .15s;}
+  .laneBtn .lane-no{font-size:10px; font-weight:800; letter-spacing:.12em; color:var(--cyan); opacity:.9;}
+  .laneBtn .lane-val{display:block; width:100%; font-size:17px; font-weight:800; line-height:1.08;
+    letter-spacing:-.01em; text-align:center; overflow-wrap:anywhere; word-break:keep-all;}
+  .laneBtn:active{transform:scale(.96);}
+  .laneBtn.picked{border-color:var(--cyan); background:linear-gradient(180deg,rgba(30,80,110,.95),rgba(10,30,48,.95));
+    box-shadow:0 0 0 2px rgba(65,227,255,.25), 0 6px 20px rgba(0,0,0,.45);}
+  .laneBtn.ok{border-color:var(--green); background:linear-gradient(180deg,rgba(12,70,50,.95),rgba(8,32,26,.95));}
+  .laneBtn.bad{border-color:var(--red); background:linear-gradient(180deg,rgba(80,16,26,.95),rgba(36,8,14,.95));}
+  .laneBtn[disabled]{opacity:.85;}
+
+  /* ---------- 토스트 / 중앙 메시지 ---------- */
+  #toast{position:fixed; left:16px; right:16px; bottom:calc(158px + var(--safe-b)); z-index:22;
+    padding:11px 14px; border-radius:14px; background:linear-gradient(180deg,rgba(38,12,20,.94),rgba(20,8,14,.96));
+    border:1px solid rgba(255,120,120,.42); border-left:3px solid var(--red); color:#ffe9e9;
+    box-shadow:0 12px 34px rgba(0,0,0,.5); transform:translateY(10px); opacity:0;
+    transition:opacity .2s, transform .2s; pointer-events:none;}
+  #toast.on{opacity:1; transform:translateY(0);}
+  #toast .t-title{font-size:13px; font-weight:800; color:#ffb3b3; margin-bottom:2px;}
+  #toast .t-title b{color:#fff;}
+  #toast #toastSol{font-size:14px; font-weight:600; line-height:1.4; color:#ffdede;}
+  #centerMsg{position:fixed; left:0; right:0; top:38%; z-index:23; text-align:center; pointer-events:none;
+    font-size:44px; font-weight:900; letter-spacing:-.02em; opacity:0; transform:scale(.82);
+    transition:opacity .16s, transform .16s; text-shadow:0 0 26px currentColor, 0 4px 18px rgba(0,0,0,.6);}
+  #centerMsg.on{opacity:1; transform:scale(1);}
+  #centerMsg.ok{color:var(--green);} #centerMsg.bad{color:var(--red);}
+  #centerMsg small{display:block; font-size:15px; font-weight:800; letter-spacing:.02em; margin-top:-2px; opacity:.9;}
+
+  /* ---------- 화면 효과 ---------- */
+  #flash{position:fixed; inset:0; z-index:15; pointer-events:none; opacity:0; transition:opacity .18s;}
+  #flash.ok{background:radial-gradient(circle at 50% 62%, rgba(63,251,154,.42), rgba(63,251,154,0) 62%);}
+  #flash.bad{background:radial-gradient(circle at 50% 62%, rgba(255,70,70,.5), rgba(255,0,0,0) 66%);}
+  #speedlines{position:fixed; inset:0; z-index:14; pointer-events:none; opacity:0; transition:opacity .22s;
+    background:repeating-conic-gradient(from 0deg at 50% 58%, rgba(255,255,255,.16) 0deg 0.7deg, rgba(255,255,255,0) 0.7deg 4deg);
+    -webkit-mask-image:radial-gradient(circle at 50% 58%, transparent 26%, #000 62%);
+    mask-image:radial-gradient(circle at 50% 58%, transparent 26%, #000 62%);}
+  #speedlines.on{opacity:.55;}
+
+  /* ---------- 오버레이 ---------- */
+  .overlay{position:fixed; inset:0; z-index:30; display:flex; flex-direction:column; align-items:center;
+    justify-content:center; gap:14px; padding:24px; text-align:center;
+    background:radial-gradient(120% 85% at 50% 8%, rgba(10,22,48,.55), rgba(3,6,14,.9) 66%);}
+  .logo{font-size:13px; font-weight:800; letter-spacing:.42em; color:var(--cyan); text-shadow:0 0 18px rgba(65,227,255,.6);}
+  .title{font-size:clamp(38px,13vw,58px); font-weight:900; letter-spacing:-.03em; line-height:.98; margin:-4px 0 0;
+    background:linear-gradient(180deg,#ffffff,#8fe7ff 55%,#3aa9ff);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    filter:drop-shadow(0 6px 26px rgba(60,170,255,.45));}
+  .sub{font-size:14px; line-height:1.6; color:rgba(233,244,255,.78); font-weight:600; max-width:300px;}
+  .phases{display:flex; gap:8px; margin-top:2px;}
+  .phases span{font-size:12px; font-weight:700; padding:5px 10px; border-radius:999px;
+    background:rgba(255,255,255,.06); border:1px solid var(--line); color:rgba(233,244,255,.85);}
+  .btn{margin-top:6px; min-width:210px; padding:15px 26px; border-radius:16px; border:0; cursor:pointer;
+    font-family:inherit; font-size:18px; font-weight:900; letter-spacing:.02em; color:#04121c;
+    background:linear-gradient(180deg,#8bf0ff,#2fc6ff 60%,#199bff);
+    box-shadow:0 10px 30px rgba(31,160,255,.42), inset 0 1px 0 rgba(255,255,255,.6);}
+  .btn:active{transform:scale(.98);}
+  .btn.ghost{background:rgba(255,255,255,.06); color:var(--ink); border:1px solid var(--line);
+    box-shadow:none; font-size:15px; min-width:150px; padding:12px 20px; margin-top:0;}
+  .howto{font-size:12px; color:var(--dim); line-height:1.7; font-weight:600;}
+  .best{font-size:12px; font-weight:700; color:var(--gold); min-height:16px;}
+  .res-score{font-size:64px; font-weight:900; letter-spacing:-.04em; line-height:1; color:#fff;
+    text-shadow:0 0 34px rgba(65,227,255,.5);}
+  .res-score small{font-size:18px; font-weight:800; color:var(--cyan); margin-left:4px;}
+  .res-rank{font-size:15px; font-weight:800; color:var(--gold);}
+  .res-grid{display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; width:100%; max-width:330px;}
+  .res-cell{padding:10px 6px; border-radius:13px; background:rgba(255,255,255,.055); border:1px solid var(--line);}
+  .res-cell b{display:block; font-size:20px; font-weight:900;}
+  .res-cell span{font-size:11px; color:var(--dim); font-weight:700;}
+  .res-btns{display:flex; gap:9px; margin-top:4px;}
+  @media (max-height:640px){
+    .title{font-size:34px;} .sub{font-size:12px;} #qText{font-size:17px;} .laneBtn{height:56px;}
+    #problemCard{bottom:calc(70px + var(--safe-b));}
+  }
+</style>
+</head>
+<body>
+<canvas id="gl" aria-label="3D 수학 드라이브"></canvas>
+<div id="speedlines"></div>
+<div id="flash"></div>
+
+<header id="hud" class="hide">
+  <div class="hud-row">
+    <div class="pill icon"><span id="phaseIcon">☀️</span><span id="phaseLabel">낮</span></div>
+    <div class="pill"><span id="qNum">1</span><span class="dim">/ 10</span></div>
+    <div class="pill score"><span id="score">0</span><span class="dim">점</span></div>
+    <button id="mute" aria-label="소리 켜기/끄기">🔊</button>
+  </div>
+  <div id="comboWrap"><span id="comboTxt">COMBO 0</span></div>
+</header>
+
+<div id="problemCard" class="hide">
+  <div class="pc-top"><span id="qTopic">일차방정식</span><span class="q-no" id="qCounter">Q1</span></div>
+  <div id="qText">문제</div>
+  <div class="bar" id="timeBarWrap"><i id="timeBar"></i></div>
+</div>
+
+<div id="toast">
+  <div class="t-title">정답은 <b id="toastAns"></b></div>
+  <div id="toastSol"></div>
+</div>
+
+<div id="laneBtns" class="hide">
+  <button class="laneBtn" data-lane="0"><span class="lane-no">1차선</span><span class="lane-val"></span></button>
+  <button class="laneBtn" data-lane="1"><span class="lane-no">2차선</span><span class="lane-val"></span></button>
+  <button class="laneBtn" data-lane="2"><span class="lane-no">3차선</span><span class="lane-val"></span></button>
+</div>
+
+<div id="centerMsg"></div>
+
+<section id="title" class="overlay">
+  <div class="logo">DIALEGO MATH LAB</div>
+  <h1 class="title">3D DRIVE</h1>
+  <p class="sub">수학 문제를 풀고, 정답 차선으로 질주하세요.<br>낮에서 노을, 그리고 네온 야경까지.</p>
+  <div class="phases"><span>☀️ 낮</span><span>🌇 노을</span><span>🌙 밤</span></div>
+  <button id="startBtn" class="btn">시작하기</button>
+  <p class="howto">좌·우 터치 또는 아래 차선 버튼으로 차선 이동<br>10문항 · 정답 콤보가 점수를 키웁니다</p>
+  <div class="best" id="bestTxt"></div>
+</section>
+
+<section id="result" class="overlay hide">
+  <div class="logo">DIALEGO 3D DRIVE</div>
+  <div class="res-score"><span id="resScore">0</span><small>점</small></div>
+  <div class="res-rank" id="resRank">수학 고속도로 입문</div>
+  <div class="res-grid">
+    <div class="res-cell"><b id="resCorrect">0</b><span>정답 / 10</span></div>
+    <div class="res-cell"><b id="resCombo">0</b><span>최고 콤보</span></div>
+    <div class="res-cell"><b id="resTime">0초</b><span>주행 시간</span></div>
+  </div>
+  <div class="res-btns">
+    <button id="retryBtn" class="btn">다시 달리기</button>
+    <button id="homeBtn" class="btn ghost">타이틀</button>
+  </div>
+</section>
+
+<script type="module" src="./game.js"></script>
+</body>
+</html>
