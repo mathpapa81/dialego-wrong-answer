@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#05070f">
-<meta name="description" content="디알레고매쓰랩 수학 드라이브 — 3차선 도로 위 3D 수학 질주 게임">
+<meta name="description" content="디알레고매쓰랩 수학 드라이브 — 초1부터 고3까지 120스테이지 3D 수학 질주">
 <title>DIALEGO 3D DRIVE — 수학 고속도로</title>
 <style>
   :root{
@@ -15,7 +15,7 @@
   }
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
   html,body{margin:0; padding:0; width:100%; height:100%; overflow:hidden; background:#05070f;
-    font-family:"Apple SD Gothic Neo","Malgun Gothic",system-ui,-apple-system,"Noto Sans KR",sans-serif;
+    font-family:"Apple SD Gothic Neo","Malgun Gothic","Noto Sans CJK KR","Noto Sans KR",system-ui,-apple-system,sans-serif;
     color:var(--ink); -webkit-user-select:none; user-select:none; touch-action:manipulation;}
   #gl{position:fixed; inset:0; width:100%; height:100%; display:block; touch-action:none;}
   .hide{display:none !important;}
@@ -23,15 +23,16 @@
   /* ---------- HUD ---------- */
   #hud{position:fixed; left:0; right:0; top:0; padding:calc(8px + env(safe-area-inset-top,0px)) 12px 0; z-index:20;
     display:flex; flex-direction:column; gap:6px; pointer-events:none;}
-  .hud-row{display:flex; align-items:center; gap:7px;}
-  .pill{display:flex; align-items:baseline; gap:4px; padding:6px 11px; border-radius:999px;
-    background:var(--glass); border:1px solid var(--line); font-size:13px; font-weight:700; -webkit- box-shadow:0 4px 14px rgba(0,0,0,.35);}
+  .hud-row{display:flex; align-items:center; gap:6px;}
+  .pill{display:flex; align-items:baseline; gap:4px; padding:6px 10px; border-radius:999px;
+    background:var(--glass); border:1px solid var(--line); font-size:12.5px; font-weight:700;
+    box-shadow:0 4px 14px rgba(0,0,0,.35); white-space:nowrap;}
   .pill .dim{font-size:11px; font-weight:600; color:var(--dim);}
-  .pill.icon{padding:6px 10px;}
+  .pill.place{border-color:rgba(255,209,102,.42); color:#ffe6a8;}
   .pill.score{margin-left:auto; border-color:rgba(255,209,102,.4); color:var(--gold);}
-  #mute{pointer-events:auto; width:34px; height:34px; border-radius:999px; background:var(--glass);
-    border:1px solid var(--line); color:var(--ink); font-size:15px; line-height:1; display:grid; place-items:center; -webkit-}
-  #comboWrap{height:20px;}
+  #mute{pointer-events:auto; width:32px; height:32px; border-radius:999px; background:var(--glass);
+    border:1px solid var(--line); color:var(--ink); font-size:14px; line-height:1; display:grid; place-items:center;}
+  #comboWrap{height:18px;}
   #comboTxt{display:inline-block; font-size:12px; font-weight:800; letter-spacing:.09em; color:var(--cyan);
     opacity:0; transform:translateY(-4px); transition:opacity .18s, transform .18s;
     text-shadow:0 0 12px rgba(65,227,255,.75);}
@@ -39,13 +40,13 @@
 
   /* ---------- 문제 카드 ---------- */
   #problemCard{position:fixed; left:12px; right:12px; bottom:calc(78px + var(--safe-b)); z-index:20;
-    padding:11px 14px 10px; border-radius:16px; background:linear-gradient(180deg,rgba(9,16,32,.86),rgba(5,10,22,.92));
+    padding:11px 14px 10px; border-radius:16px; background:linear-gradient(180deg,rgba(9,16,32,.88),rgba(5,10,22,.94));
     border:1px solid var(--line); border-left:3px solid var(--cyan);
-    box-shadow:0 10px 30px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.06); -webkit-}
+    box-shadow:0 10px 30px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.06);}
   .pc-top{display:flex; align-items:center; gap:8px; font-size:11px; font-weight:700; color:var(--cyan);
     letter-spacing:.06em; margin-bottom:3px;}
   .pc-top .q-no{margin-left:auto; color:var(--dim); font-weight:600; letter-spacing:0;}
-  #qText{font-size:19px; line-height:1.34; font-weight:700; letter-spacing:-.01em;}
+  #qText{font-size:18px; line-height:1.34; font-weight:700; letter-spacing:-.01em;}
   .bar{margin-top:9px; height:3px; border-radius:2px; background:rgba(120,190,255,.16); overflow:hidden;}
   .bar i{display:block; height:100%; width:100%; border-radius:2px;
     background:linear-gradient(90deg,var(--cyan),var(--magenta)); transition:width .06s linear;}
@@ -80,8 +81,8 @@
   #toast .t-title{font-size:13px; font-weight:800; color:#ffb3b3; margin-bottom:2px;}
   #toast .t-title b{color:#fff;}
   #toast #toastSol{font-size:14px; font-weight:600; line-height:1.4; color:#ffdede;}
-  #centerMsg{position:fixed; left:0; right:0; top:38%; z-index:23; text-align:center; pointer-events:none;
-    font-size:44px; font-weight:900; letter-spacing:-.02em; opacity:0; transform:scale(.82);
+  #centerMsg{position:fixed; left:0; right:0; top:36%; z-index:23; text-align:center; pointer-events:none;
+    font-size:42px; font-weight:900; letter-spacing:-.02em; opacity:0; transform:scale(.82);
     transition:opacity .16s, transform .16s; text-shadow:0 0 26px currentColor, 0 4px 18px rgba(0,0,0,.6);}
   #centerMsg.on{opacity:1; transform:scale(1);}
   #centerMsg.ok{color:var(--green);} #centerMsg.bad{color:var(--red);}
@@ -97,40 +98,72 @@
     mask-image:radial-gradient(circle at 50% 58%, transparent 26%, #000 62%);}
   #speedlines.on{opacity:.55;}
 
-  /* ---------- 오버레이 ---------- */
+  /* ---------- 오버레이 (타이틀/결과) ---------- */
   .overlay{position:fixed; inset:0; z-index:30; display:flex; flex-direction:column; align-items:center;
-    justify-content:center; gap:14px; padding:24px; text-align:center;
-    background:radial-gradient(120% 85% at 50% 8%, rgba(10,22,48,.55), rgba(3,6,14,.9) 66%);}
-  .logo{font-size:13px; font-weight:800; letter-spacing:.42em; color:var(--cyan); text-shadow:0 0 18px rgba(65,227,255,.6);}
-  .title{font-size:clamp(38px,13vw,58px); font-weight:900; letter-spacing:-.03em; line-height:.98; margin:-4px 0 0;
+    justify-content:center; gap:9px; padding:16px 14px calc(16px + var(--safe-b)); text-align:center;
+    overflow-y:auto; -webkit-overflow-scrolling:touch;
+    background:linear-gradient(180deg, rgba(3,6,14,.86) 0%, rgba(3,6,14,.42) 42%, rgba(3,6,14,.9) 100%);}
+  .logo{font-size:12px; font-weight:800; letter-spacing:.4em; color:var(--cyan); text-shadow:0 0 18px rgba(65,227,255,.6);}
+  .title{font-size:clamp(30px,9vw,44px); font-weight:900; letter-spacing:-.03em; line-height:.98; margin:0;
     background:linear-gradient(180deg,#ffffff,#8fe7ff 55%,#3aa9ff);
     -webkit-background-clip:text; background-clip:text; color:transparent;
     filter:drop-shadow(0 6px 26px rgba(60,170,255,.45));}
-  .sub{font-size:14px; line-height:1.6; color:rgba(233,244,255,.78); font-weight:600; max-width:300px;}
-  .phases{display:flex; gap:8px; margin-top:2px;}
-  .phases span{font-size:12px; font-weight:700; padding:5px 10px; border-radius:999px;
-    background:rgba(255,255,255,.06); border:1px solid var(--line); color:rgba(233,244,255,.85);}
-  .btn{margin-top:6px; min-width:210px; padding:15px 26px; border-radius:16px; border:0; cursor:pointer;
-    font-family:inherit; font-size:18px; font-weight:900; letter-spacing:.02em; color:#04121c;
+  .sub{font-size:12.5px; line-height:1.5; color:rgba(233,244,255,.8); font-weight:600; margin:0;}
+  .picker{width:100%; max-width:372px; display:flex; flex-direction:column; gap:5px; align-items:stretch;}
+  .p-label{display:flex; align-items:center; gap:6px; font-size:11px; font-weight:800; letter-spacing:.14em;
+    color:rgba(233,244,255,.62); padding-left:2px;}
+  .p-label .hint{margin-left:auto; letter-spacing:0; font-weight:700; font-size:11px; color:var(--cyan); opacity:.9;
+    max-width:210px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .grades{display:grid; grid-template-columns:repeat(6,1fr); gap:5px;}
+  .gradeBtn{padding:8px 0; border-radius:11px; border:1px solid var(--line); background:rgba(255,255,255,.05);
+    color:var(--ink); font-family:inherit; font-size:14px; font-weight:800; cursor:pointer; letter-spacing:-.01em;}
+  .gradeBtn:active{transform:scale(.95);}
+  .gradeBtn.sel{border-color:var(--cyan); background:linear-gradient(180deg,rgba(30,80,110,.95),rgba(10,30,48,.95));
+    box-shadow:0 0 0 2px rgba(65,227,255,.25), 0 4px 16px rgba(0,0,0,.4); color:#eaffff;}
+  .stages{display:grid; grid-template-columns:repeat(5,1fr); gap:5px;}
+  .stageBtn{position:relative; padding:7px 0 6px; border-radius:10px; border:1px solid var(--line);
+    background:rgba(255,255,255,.045); color:var(--ink); font-family:inherit; font-size:12px; font-weight:800;
+    cursor:pointer; opacity:.42;}
+  .stageBtn.ready{opacity:1;}
+  .stageBtn.sel{border-color:var(--gold); background:linear-gradient(180deg,rgba(90,72,20,.92),rgba(38,28,8,.94));
+    box-shadow:0 0 0 2px rgba(255,209,102,.25); color:#fff3cf;}
+  .stageBtn .tick{position:absolute; top:-4px; right:-3px; font-size:10px; color:var(--green);
+    text-shadow:0 0 8px rgba(63,251,154,.8);}
+  .cars{display:grid; grid-template-columns:1fr 1fr; gap:6px;}
+  .carBtn{display:flex; align-items:center; gap:7px; padding:7px 9px; border-radius:12px; border:1px solid var(--line);
+    background:rgba(255,255,255,.045); color:var(--ink); font-family:inherit; text-align:left; cursor:pointer;}
+  .carBtn .chip{flex:0 0 auto; width:22px; height:22px; border-radius:7px; box-shadow:inset 0 1px 0 rgba(255,255,255,.35);}
+  .carBtn .nm{font-size:11.5px; font-weight:800; line-height:1.15; letter-spacing:-.02em;}
+  .carBtn .sub2{font-size:9.5px; font-weight:700; color:var(--dim); letter-spacing:.02em;}
+  .carBtn.sel{border-color:var(--cyan); background:linear-gradient(180deg,rgba(24,62,88,.95),rgba(8,24,38,.95));
+    box-shadow:0 0 0 2px rgba(65,227,255,.22);}
+  .btn{margin-top:4px; min-width:230px; padding:14px 24px; border-radius:16px; border:0; cursor:pointer;
+    font-family:inherit; font-size:17px; font-weight:900; letter-spacing:.02em; color:#04121c;
     background:linear-gradient(180deg,#8bf0ff,#2fc6ff 60%,#199bff);
     box-shadow:0 10px 30px rgba(31,160,255,.42), inset 0 1px 0 rgba(255,255,255,.6);}
   .btn:active{transform:scale(.98);}
+  .btn[disabled]{background:rgba(255,255,255,.08); color:rgba(233,244,255,.42); box-shadow:none; cursor:default;}
   .btn.ghost{background:rgba(255,255,255,.06); color:var(--ink); border:1px solid var(--line);
-    box-shadow:none; font-size:15px; min-width:150px; padding:12px 20px; margin-top:0;}
-  .howto{font-size:12px; color:var(--dim); line-height:1.7; font-weight:600;}
-  .best{font-size:12px; font-weight:700; color:var(--gold); min-height:16px;}
-  .res-score{font-size:64px; font-weight:900; letter-spacing:-.04em; line-height:1; color:#fff;
+    box-shadow:none; font-size:14px; min-width:0; padding:12px 16px; margin-top:0;}
+  .howto{font-size:11px; color:var(--dim); line-height:1.6; font-weight:600; margin:0;}
+  .best{font-size:11.5px; font-weight:700; color:var(--gold); min-height:14px;}
+  .res-score{font-size:56px; font-weight:900; letter-spacing:-.04em; line-height:1; color:#fff;
     text-shadow:0 0 34px rgba(65,227,255,.5);}
-  .res-score small{font-size:18px; font-weight:800; color:var(--cyan); margin-left:4px;}
+  .res-score small{font-size:17px; font-weight:800; color:var(--cyan); margin-left:4px;}
   .res-rank{font-size:15px; font-weight:800; color:var(--gold);}
   .res-grid{display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; width:100%; max-width:330px;}
-  .res-cell{padding:10px 6px; border-radius:13px; background:rgba(255,255,255,.055); border:1px solid var(--line);}
-  .res-cell b{display:block; font-size:20px; font-weight:900;}
+  .res-cell{padding:9px 6px; border-radius:13px; background:rgba(255,255,255,.055); border:1px solid var(--line);}
+  .res-cell b{display:block; font-size:19px; font-weight:900;}
   .res-cell span{font-size:11px; color:var(--dim); font-weight:700;}
-  .res-btns{display:flex; gap:9px; margin-top:4px;}
-  @media (max-height:640px){
-    .title{font-size:34px;} .sub{font-size:12px;} #qText{font-size:17px;} .laneBtn{height:56px;}
-    #problemCard{bottom:calc(70px + var(--safe-b));}
+  .res-btns{display:flex; gap:8px; margin-top:4px; flex-wrap:wrap; justify-content:center;}
+  @media (max-height:700px){
+    .title{font-size:26px;} .sub{font-size:11.5px;} #qText{font-size:17px;} .laneBtn{height:56px;}
+    #problemCard{bottom:calc(70px + var(--safe-b));} .carBtn{padding:5px 8px;}
+    .overlay{gap:7px;} .gradeBtn{padding:7px 0; font-size:13px;}
+  }
+  @media (max-width:352px){
+    .grades{grid-template-columns:repeat(4,1fr);}
+    .carBtn .nm{font-size:10.5px;}
   }
 </style>
 </head>
@@ -141,8 +174,8 @@
 
 <header id="hud" class="hide">
   <div class="hud-row">
-    <div class="pill icon"><span id="phaseIcon">☀️</span><span id="phaseLabel">낮</span></div>
-    <div class="pill"><span id="qNum">1</span><span class="dim">/ 10</span></div>
+    <div class="pill place"><span id="placeLabel">📍 센트럴파크</span></div>
+    <div class="pill"><span id="phaseIcon">☀️</span><span id="qNum">1</span><span class="dim">/ 5</span></div>
     <div class="pill score"><span id="score">0</span><span class="dim">점</span></div>
     <button id="mute" aria-label="소리 켜기/끄기">🔊</button>
   </div>
@@ -150,7 +183,7 @@
 </header>
 
 <div id="problemCard" class="hide">
-  <div class="pc-top"><span id="qTopic">일차방정식</span><span class="q-no" id="qCounter">Q1</span></div>
+  <div class="pc-top"><span id="qTopic">단원</span><span class="q-no" id="qCounter">Q1</span></div>
   <div id="qText">문제</div>
   <div class="bar" id="timeBarWrap"><i id="timeBar"></i></div>
 </div>
@@ -171,28 +204,46 @@
 <section id="title" class="overlay">
   <div class="logo">DIALEGO MATH LAB</div>
   <h1 class="title">3D DRIVE</h1>
-  <p class="sub">수학 문제를 풀고, 정답 차선으로 질주하세요.<br>낮에서 노을, 그리고 네온 야경까지.</p>
-  <div class="phases"><span>☀️ 낮</span><span>🌇 노을</span><span>🌙 밤</span></div>
-  <button id="startBtn" class="btn">시작하기</button>
-  <p class="howto">좌·우 터치 또는 아래 차선 버튼으로 차선 이동<br>10문항 · 정답 콤보가 점수를 키웁니다</p>
+  <p class="sub">초1부터 고3까지 · 12학년 × 10스테이지<br>정답 차선으로 질주하는 워밍업</p>
+
+  <div class="picker">
+    <div class="p-label">학년 <span class="hint" id="gradeHint">학년을 고르세요</span></div>
+    <div class="grades" id="gradeGrid"></div>
+  </div>
+
+  <div class="picker">
+    <div class="p-label">스테이지 <span class="hint" id="stageHint">학년을 먼저 고르세요</span></div>
+    <div class="stages" id="stageGrid"></div>
+  </div>
+
+  <div class="picker">
+    <div class="p-label">차량 <span class="hint" id="carHint">TESLA ROADSTER</span></div>
+    <div class="cars" id="carGrid"></div>
+  </div>
+
+  <button id="startBtn" class="btn" disabled>학년과 스테이지를 고르세요</button>
+  <p class="howto">좌·우 터치 또는 아래 차선 버튼으로 차선 이동 · 스테이지마다 5문항</p>
   <div class="best" id="bestTxt"></div>
 </section>
 
 <section id="result" class="overlay hide">
-  <div class="logo">DIALEGO 3D DRIVE</div>
+  <div class="logo" id="resHead">DIALEGO 3D DRIVE</div>
   <div class="res-score"><span id="resScore">0</span><small>점</small></div>
   <div class="res-rank" id="resRank">수학 고속도로 입문</div>
   <div class="res-grid">
-    <div class="res-cell"><b id="resCorrect">0</b><span>정답 / 10</span></div>
+    <div class="res-cell"><b id="resCorrect">0</b><span>정답 / 5</span></div>
     <div class="res-cell"><b id="resCombo">0</b><span>최고 콤보</span></div>
     <div class="res-cell"><b id="resTime">0초</b><span>주행 시간</span></div>
   </div>
   <div class="res-btns">
     <button id="retryBtn" class="btn">다시 달리기</button>
-    <button id="homeBtn" class="btn ghost">타이틀</button>
+  </div>
+  <div class="res-btns">
+    <button id="nextBtn" class="btn ghost">다음 스테이지</button>
+    <button id="homeBtn" class="btn ghost">스테이지 목록</button>
   </div>
 </section>
 
-<script type="module" src="./game.js"></script>
+<script type="module" src="./game.js?v=20261215b"></script>
 </body>
 </html>

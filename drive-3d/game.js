@@ -1,9 +1,9 @@
 /* ============================================================
-   DIALEGO 3D DRIVE — 3차선 주야간 수학 질주 (Three.js r160, 로컬 번들)
-   개인정보·외부 요청 없음. 모든 그래픽은 코드로 생성.
+   DIALEGO 3D DRIVE — 초1~고3 120스테이지 · 송도 3D 드라이브
+   Three.js r160 로컬 번들 · 외부 요청 0 · 개인정보 0
    ============================================================ */
 import * as THREE from './three.module.min.js';
-import { QUESTIONS } from './questions.js';
+import { GRADES, BANKS } from './questions.js?v=20261215b';
 
 /* ---------------- helpers ---------------- */
 const $ = (id) => document.getElementById(id);
@@ -16,9 +16,9 @@ const LANES = [-3.5, 0, 3.5];
 const ROAD_HALF = 7;
 const GATE_Z0 = -150;
 const GATE_Z1 = -2.2;
-const TOTAL = QUESTIONS.length;
-const CYCLE = 12;          // 도로 텍스처 한 주기(m)
-const SPAN = 260;          // 도로변 오브젝트 재활용 구간(m)
+const CYCLE = 12;
+const SPAN = 260;
+const PER_STAGE = 5;
 
 /* ---------------- renderer / scene ---------------- */
 const canvas = $('gl');
@@ -31,8 +31,8 @@ renderer.toneMappingExposure = 1.03;
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0xd3e8f8, 55, 285);
 
-const camera = new THREE.PerspectiveCamera(62, 1, 0.1, 1000);
-camera.position.set(0, 4.25, 9.7);
+const camera = new THREE.PerspectiveCamera(62, 1, 0.1, 1200);
+camera.position.set(0, 5.1, 12.2);
 const camTarget = new THREE.Vector3(0, 1.15, -12);
 camera.lookAt(camTarget);
 
@@ -43,6 +43,10 @@ sunLight.position.set(-45, 90, -70);
 scene.add(sunLight);
 const amb = new THREE.AmbientLight(0xffffff, 0.18);
 scene.add(amb);
+// 카메라를 따라오는 약한 채움광 — 뒤에서 차체가 검게 죽지 않게
+const fillLight = new THREE.DirectionalLight(0xdfeaff, 0.55);
+scene.add(fillLight);
+scene.add(fillLight.target);
 
 /* ---------------- canvas texture utils ---------------- */
 function cv(w, h) {
@@ -67,7 +71,7 @@ function roundRect(g, x, y, w, h, r) {
   g.lineTo(x, y + r); g.quadraticCurveTo(x, y, x + r, y);
   g.closePath();
 }
-const FONT = '"Apple SD Gothic Neo","Malgun Gothic",system-ui,-apple-system,"Noto Sans KR",sans-serif';
+const FONT = '"Apple SD Gothic Neo","Malgun Gothic","Noto Sans CJK KR","Noto Sans KR",system-ui,sans-serif';
 
 function softDotTexture(inner = 'rgba(255,255,255,1)', mid = 'rgba(255,255,255,0.55)') {
   const c = cv(128, 128), g = c.getContext('2d');
@@ -104,7 +108,7 @@ const skyMat = new THREE.ShaderMaterial({
       gl_FragColor = vec4(col, 1.0);
     }`,
 });
-const sky = new THREE.Mesh(new THREE.SphereGeometry(520, 32, 20), skyMat);
+const sky = new THREE.Mesh(new THREE.SphereGeometry(560, 32, 20), skyMat);
 sky.frustumCulled = false;
 scene.add(sky);
 
@@ -117,14 +121,14 @@ sunSprite.scale.set(90, 90, 1);
 sunSprite.position.set(-140, 190, -420);
 sky.add(sunSprite);
 
-const STAR_N = 420;
+const STAR_N = 380;
 const starGeo = new THREE.BufferGeometry();
 {
   const pos = new Float32Array(STAR_N * 3);
   for (let i = 0; i < STAR_N; i++) {
     const th = Math.random() * Math.PI * 2;
-    const ph = Math.acos(rand(0.02, 0.98));   // 위쪽 반구
-    const r = 470;
+    const ph = Math.acos(rand(0.02, 0.98));
+    const r = 500;
     pos[i * 3] = r * Math.sin(ph) * Math.cos(th);
     pos[i * 3 + 1] = r * Math.cos(ph);
     pos[i * 3 + 2] = r * Math.sin(ph) * Math.sin(th);
@@ -143,7 +147,7 @@ sky.add(stars);
 function makeRoadTexture() {
   const c = cv(256, 512), g = c.getContext('2d');
   g.fillStyle = '#26292f'; g.fillRect(0, 0, 256, 512);
-  for (let i = 0; i < 2600; i++) {
+  for (let i = 0; i < 2400; i++) {
     const x = Math.random() * 256, y = Math.random() * 512, a = Math.random() * 0.10;
     g.fillStyle = Math.random() > 0.5 ? `rgba(255,255,255,${a})` : `rgba(0,0,0,${a * 1.8})`;
     g.fillRect(x, y, 2, 2);
@@ -190,72 +194,87 @@ const railMat = new THREE.MeshStandardMaterial({ color: 0x9aa3ad, roughness: 0.4
   const rail = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.34, 600), railMat);
   rail.position.set(s * (ROAD_HALF + 0.1), 0.62, -260);
   scene.add(rail);
-  const skirt = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.5, 600), new THREE.MeshStandardMaterial({ color: 0x2b3038, roughness: 0.9 }));
+  const skirt = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.5, 600),
+    new THREE.MeshStandardMaterial({ color: 0x2b3038, roughness: 0.9 }));
   skirt.position.set(s * (ROAD_HALF + 0.18), 0.25, -260);
   scene.add(skirt);
 });
 
-/* headlight pool on the road */
 const poolMat = new THREE.MeshBasicMaterial({
   map: DOT_TEX, color: 0xffe9bb, transparent: true, opacity: 0,
   depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false,
 });
-const pool = new THREE.Mesh(new THREE.PlaneGeometry(13, 46), poolMat);
+const pool = new THREE.Mesh(new THREE.PlaneGeometry(10, 34), poolMat);
 pool.rotation.x = -Math.PI / 2;
 pool.position.set(0, 0.03, -19);
 scene.add(pool);
 
+/* ---------------- 물 (호수 / 바다 / 운하) ---------------- */
+const waterMat = new THREE.MeshStandardMaterial({
+  color: 0x3f82b0, roughness: 0.18, metalness: 0.72, transparent: true, opacity: 0.94,
+});
+const lake = new THREE.Mesh(new THREE.PlaneGeometry(80, 380), waterMat);
+lake.rotation.x = -Math.PI / 2;
+lake.position.set(46, -0.04, -140);
+lake.visible = false;
+scene.add(lake);
+
+const sea = new THREE.Mesh(new THREE.PlaneGeometry(1500, 1500), waterMat.clone());
+sea.rotation.x = -Math.PI / 2;
+sea.position.set(0, -0.05, -300);
+sea.visible = false;
+scene.add(sea);
+
 /* ---------------- phase palette ---------------- */
 const PHASES = [
-  { // 낮
+  { // 낮 — 센트럴파크
     icon: '☀️', label: '낮',
     skyTop: 0x2a76d2, skyBot: 0xd8ecfb, glow: 0xfff4dc, glowAmt: 0.62,
     fog: 0xd3e8f8, fogNear: 62, fogFar: 300,
     hemiSky: 0xdcefff, hemiGround: 0x6b6a52, hemiI: 1.3,
     dir: 0xfff2cf, dirI: 2.3, ambI: 0.18,
     sunColor: 0xfff6d2, sunPos: [-55, 165, -430], sunScale: 72, sunA: 0.95,
-    ground: 0x6f7a5c, lamp: 0.06, window: 0.10, neon: 0.16, star: 0, head: 0, carGlow: 0.0,
+    ground: 0x6f7a5c, water: 0x2f7fb8, lamp: 0.06, window: 0.10, neon: 0.16, star: 0, head: 0, carGlow: 0.0,
     bldColor: 0xffffff, bldEmissive: 0.0, paint: 0.0,
     exposure: 1.03,
   },
-  { // 노을
+  { // 노을 — 인천대교
     icon: '🌇', label: '노을',
     skyTop: 0x2b2a6b, skyBot: 0xff9d63, glow: 0xffd9a0, glowAmt: 1.0,
-    fog: 0xef9d70, fogNear: 48, fogFar: 245,
+    fog: 0xef9d70, fogNear: 48, fogFar: 250,
     hemiSky: 0xffbd8f, hemiGround: 0x40303a, hemiI: 0.85,
     dir: 0xff9a52, dirI: 2.0, ambI: 0.16,
     sunColor: 0xff8f45, sunPos: [-26, 26, -440], sunScale: 118, sunA: 1,
-    ground: 0x5a4438, lamp: 0.6, window: 0.5, neon: 0.55, star: 0.10, head: 0.45, carGlow: 0.4,
+    ground: 0x5a4438, water: 0x8a5a56, lamp: 0.6, window: 0.5, neon: 0.55, star: 0.10, head: 0.45, carGlow: 0.4,
     bldColor: 0xd6ab97, bldEmissive: 0.45, paint: 0.16,
     exposure: 1.0,
   },
-  { // 밤
+  { // 밤 — 송도 학원가
     icon: '🌙', label: '밤',
     skyTop: 0x030616, skyBot: 0x0d1a3a, glow: 0x2f4a8f, glowAmt: 0.42,
-    fog: 0x091128, fogNear: 42, fogFar: 220,
+    fog: 0x091128, fogNear: 42, fogFar: 225,
     hemiSky: 0x6d8ee6, hemiGround: 0x141a28, hemiI: 0.62,
     dir: 0x9ab8ff, dirI: 0.7, ambI: 0.18,
     sunColor: 0xdfe9ff, sunPos: [58, 132, -430], sunScale: 40, sunA: 0.9,
-    ground: 0x0b1120, lamp: 1.0, window: 1.0, neon: 1.0, star: 1.0, head: 1.0, carGlow: 1.0,
+    ground: 0x0b1120, water: 0x0a1730, lamp: 1.0, window: 1.0, neon: 1.0, star: 1.0, head: 1.0, carGlow: 1.0,
     bldColor: 0x38415a, bldEmissive: 1.6, paint: 0.5,
     exposure: 1.02,
   },
 ];
-const COLOR_KEYS = ['skyTop', 'skyBot', 'glow', 'fog', 'hemiSky', 'hemiGround', 'dir', 'sunColor', 'ground', 'bldColor'];
+const COLOR_KEYS = ['skyTop', 'skyBot', 'glow', 'fog', 'hemiSky', 'hemiGround', 'dir', 'sunColor', 'ground', 'bldColor', 'water'];
 PHASES.forEach((p) => {
   p.c = {};
   COLOR_KEYS.forEach((k) => { p.c[k] = new THREE.Color(p[k]); });
   p.sunV = new THREE.Vector3(...p.sunPos);
 });
 
-/* ---------------- environment props ---------------- */
+/* ---------------- 공용 소품 ---------------- */
 function makeFacadeTextures(seed) {
   const c = cv(128, 256), g = c.getContext('2d');
   const ec = cv(128, 256), eg = ec.getContext('2d');
   const base = seed === 1 ? '#7c8798' : seed === 2 ? '#68738a' : '#8b93a4';
   g.fillStyle = base; g.fillRect(0, 0, 128, 256);
   eg.fillStyle = '#000000'; eg.fillRect(0, 0, 128, 256);
-  // 세로 기둥
   for (let col = 0; col < 6; col++) {
     g.fillStyle = 'rgba(0,0,0,0.10)';
     g.fillRect(4 + col * 19, 0, 3, 256);
@@ -304,13 +323,51 @@ const lampGlowMat = new THREE.SpriteMaterial({
   map: DOT_TEX, color: 0xffd6a0, transparent: true, opacity: 0,
   depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false,
 });
+const darkMat = new THREE.MeshStandardMaterial({ color: 0x232a35, roughness: 0.75, metalness: 0.25 });
+const stoneMat = new THREE.MeshStandardMaterial({ color: 0xb8bcc4, roughness: 0.8, metalness: 0.1 });
+const whiteMat = new THREE.MeshStandardMaterial({ color: 0xe8eef4, roughness: 0.6, metalness: 0.2 });
+const woodMat = new THREE.MeshStandardMaterial({ color: 0xa9724a, roughness: 0.85, metalness: 0.05 });
+const roofMat = new THREE.MeshStandardMaterial({ color: 0x2f3540, roughness: 0.7, metalness: 0.3 });
+const redPillar = new THREE.MeshStandardMaterial({ color: 0x9c3b34, roughness: 0.8 });
+const greenMat = new THREE.MeshStandardMaterial({ color: 0x3f7a45, roughness: 0.95 });
+const glassTowerMat = new THREE.MeshStandardMaterial({
+  color: 0x9fc4e8, roughness: 0.24, metalness: 0.72, emissive: 0x1b3350, emissiveIntensity: 0.4,
+});
+const cableMat = new THREE.LineBasicMaterial({ color: 0xdfe8f5, transparent: true, opacity: 0.85 });
 
+/* 간판 텍스처 */
+function signMat(text, opts = {}) {
+  const W = opts.w || 512, H = opts.h || 160;
+  const c = cv(W, H), g = c.getContext('2d');
+  const bg = opts.bg || 'rgba(6,14,30,0.92)';
+  const fg = opts.fg || '#ffffff';
+  const edge = opts.edge || '#41e3ff';
+  roundRect(g, 6, 6, W - 12, H - 12, 22);
+  g.fillStyle = bg; g.fill();
+  if (opts.border !== false) {
+    g.lineWidth = 8; g.strokeStyle = edge; g.stroke();
+  }
+  let size = opts.size || Math.floor(H * 0.5);
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  do {
+    g.font = `900 ${size}px ${FONT}`;
+    size -= 3;
+  } while (g.measureText(text).width > W - 60 && size > 16);
+  g.fillStyle = fg;
+  if (opts.glow) { g.shadowColor = opts.glow; g.shadowBlur = 26; }
+  g.fillText(text, W / 2, H / 2 + 2);
+  g.shadowBlur = 0;
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+  return new THREE.MeshBasicMaterial({ map: tex, transparent: true, toneMapped: false, fog: false, side: THREE.DoubleSide });
+}
+
+/* ---------------- 존(장소) 시스템 ---------------- */
+const commonScrollers = [];
 const lampGroup = new THREE.Group();
-const bldGroup = new THREE.Group();
 const gantryGroup = new THREE.Group();
-scene.add(lampGroup, bldGroup, gantryGroup);
-
-const scrollers = [];  // { obj, kind }
+scene.add(lampGroup, gantryGroup);
 
 function addLamp(side, z) {
   const g = new THREE.Group();
@@ -329,29 +386,7 @@ function addLamp(side, z) {
   g.add(glow);
   g.position.set(side * (ROAD_HALF + 0.9), 0, z);
   lampGroup.add(g);
-  scrollers.push({ obj: g, kind: 'lamp' });
-  return g;
-}
-
-function addBuilding(side, z) {
-  const w = rand(7, 15), d = rand(8, 17), h = rand(8, 42) * (Math.random() > 0.86 ? 1.5 : 1);
-  const mat = facadeMats[(Math.random() * facadeMats.length) | 0];
-  const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
-  const x = side * (ROAD_HALF + 9 + w / 2 + rand(0, 10));
-  b.position.set(x, h / 2, z);
-  bldGroup.add(b);
-  scrollers.push({ obj: b, kind: 'bld' });
-
-  if (Math.random() > 0.45) {
-    const nm = pick(neonMats);
-    const sh = rand(3, 12);
-    const sign = new THREE.Mesh(new THREE.PlaneGeometry(rand(0.8, 2.0), sh), nm);
-    sign.position.set(x - side * (w / 2 + 0.06), rand(4, Math.max(5, h - sh / 2)), z + d / 2 + 0.06);
-    sign.rotation.y = side > 0 ? Math.PI / 2 : -Math.PI / 2;
-    if (side > 0) sign.rotation.y = Math.PI / 2;
-    bldGroup.add(sign);
-    scrollers.push({ obj: sign, kind: 'neon' });
-  }
+  commonScrollers.push({ obj: g, z0: z });
 }
 
 const gantrySignTex = (() => {
@@ -359,7 +394,7 @@ const gantrySignTex = (() => {
   g.fillStyle = '#0c2a24'; g.fillRect(0, 0, 512, 180);
   g.strokeStyle = '#7dffc0'; g.lineWidth = 6; g.strokeRect(8, 8, 496, 164);
   g.fillStyle = '#c8ffe6'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.font = `900 62px ${FONT}`; g.fillText('DIALEGO', 256, 74);
+  g.font = `900 58px ${FONT}`; g.fillText('DIALEGO', 256, 70);
   g.font = `700 26px ${FONT}`; g.fillStyle = '#7dffc0';
   g.fillText('MATH  HIGHWAY', 256, 128);
   return canvasTexture(c, 1, 1);
@@ -381,25 +416,299 @@ function addGantry(z) {
   g.add(sign);
   g.position.z = z;
   gantryGroup.add(g);
-  scrollers.push({ obj: g, kind: 'gantry' });
+  commonScrollers.push({ obj: g, z0: z });
 }
 
-// 초기 배치
-for (let side of [-1, 1]) {
+for (const side of [-1, 1]) {
   for (let z = 34; z > -SPAN + 34; z -= 30) addLamp(side, z);
-  for (let z = 28; z > -SPAN + 28; z -= 28) addBuilding(side, z + rand(-4, 4));
 }
 for (let z = -20; z > -SPAN; z -= 104) addGantry(z);
 
-/* ---------------- car ---------------- */
+/* 하나의 존을 만드는 공통 틀 */
+function makeZone(name, label) {
+  const group = new THREE.Group();
+  scene.add(group);
+  const items = [];
+  const z = {
+    name, label, group, items, visible: false,
+    add(obj, zz, floorY = 0) {
+      obj.position.z = zz;
+      group.add(obj);
+      items.push({ obj, z0: zz });
+      return obj;
+    },
+    setVisible(v) {
+      this.visible = v;
+      group.visible = v;
+    },
+    reset() { items.forEach((it) => { it.obj.position.z = it.z0; }); },
+    update(dt, speed) {
+      for (const it of items) {
+        it.obj.position.z += speed * dt;
+        if (it.obj.position.z > 46) it.obj.position.z -= SPAN;
+      }
+    },
+  };
+  return z;
+}
+
+/* ---- 존 1: 센트럴파크 & 트라이보울 (낮) ---- */
+function buildParkZone() {
+  const Z = makeZone('park', '송도 센트럴파크');
+
+  // 트라이보울 (그릇 모양)
+  function tribowl(x, zz) {
+    const g = new THREE.Group();
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 4.0, 0.9, 16), stoneMat);
+    base.position.y = 0.45; g.add(base);
+    const bowl = new THREE.Mesh(
+      new THREE.CylinderGeometry(5.6, 1.9, 3.6, 20, 1, true),
+      new THREE.MeshStandardMaterial({ color: 0xf2f4f6, roughness: 0.42, metalness: 0.22, side: THREE.DoubleSide })
+    );
+    bowl.position.y = 2.7; g.add(bowl);
+    const glass = new THREE.Mesh(
+      new THREE.CylinderGeometry(5.5, 2.0, 3.2, 20, 1, true),
+      new THREE.MeshStandardMaterial({ color: 0x8fd8ff, roughness: 0.1, metalness: 0.4, transparent: true, opacity: 0.35, side: THREE.DoubleSide })
+    );
+    glass.position.y = 2.8; g.add(glass);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(5.6, 0.2, 8, 24), new THREE.MeshStandardMaterial({ color: 0xffd166, roughness: 0.35, metalness: 0.8 }));
+    rim.rotation.x = Math.PI / 2; rim.position.y = 4.5; g.add(rim);
+    const rim2 = new THREE.Mesh(new THREE.TorusGeometry(2.0, 0.16, 8, 18), new THREE.MeshStandardMaterial({ color: 0xffd166, roughness: 0.35, metalness: 0.8 }));
+    rim2.rotation.x = Math.PI / 2; rim2.position.y = 1.0; g.add(rim2);
+    g.position.set(x, 0, zz);
+    return Z.add(g, zz);
+  }
+
+  // 한옥 (팔작지붕 실루엣)
+  function hanok(x, zz) {
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.BoxGeometry(12, 3.2, 8), whiteMat);
+    body.position.y = 1.6; g.add(body);
+    [-5.2, -1.8, 1.8, 5.2].forEach((px) => {
+      const p = new THREE.Mesh(new THREE.BoxGeometry(0.5, 3.4, 0.5), redPillar);
+      p.position.set(px, 1.7, 4.0); g.add(p);
+    });
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(1, 1, 4), roofMat);
+    roof.scale.set(9.6, 2.6, 6.4);
+    roof.rotation.y = Math.PI / 4;
+    roof.position.y = 4.6; g.add(roof);
+    const eave = new THREE.Mesh(new THREE.BoxGeometry(15, 0.35, 10.4), roofMat);
+    eave.position.y = 3.4; g.add(eave);
+    g.position.set(x, 0, zz);
+    return Z.add(g, zz);
+  }
+
+  // 포스코타워-송도 초고층 실루엣
+  function posco(x, zz, h) {
+    const g = new THREE.Group();
+    const t1 = new THREE.Mesh(new THREE.CylinderGeometry(3.0, 5.4, h, 4), glassTowerMat);
+    t1.rotation.y = Math.PI / 4; t1.position.y = h / 2; g.add(t1);
+    const t2 = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 4.0, h * 0.78, 4), glassTowerMat);
+    t2.rotation.y = Math.PI / 4; t2.position.set(7.5, h * 0.39, 2); g.add(t2);
+    const t3 = new THREE.Mesh(new THREE.CylinderGeometry(2.0, 3.6, h * 0.62, 4), glassTowerMat);
+    t3.rotation.y = Math.PI / 4; t3.position.set(-6.5, h * 0.31, -2); g.add(t3);
+    const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 10, 6), poleMat);
+    ant.position.y = h + 4; g.add(ant);
+    g.position.set(x, 0, zz);
+    return Z.add(g, zz);
+  }
+
+  function tree(x, zz, s = 1) {
+    const g = new THREE.Group();
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 1.6, 6), woodMat);
+    trunk.position.y = 0.8; g.add(trunk);
+    const crown = new THREE.Mesh(new THREE.ConeGeometry(1.9, 4.4, 7), greenMat);
+    crown.position.y = 3.0; g.add(crown);
+    const crown2 = new THREE.Mesh(new THREE.ConeGeometry(1.5, 3.0, 7), greenMat);
+    crown2.position.y = 4.4; g.add(crown2);
+    g.scale.setScalar(s);
+    g.position.set(x, 0, zz);
+    return Z.add(g, zz);
+  }
+
+  function parkSign(text, x, zz, side) {
+    const g = new THREE.Group();
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.2, 4.2, 0.2), poleMat);
+    post.position.y = 2.1; g.add(post);
+    const panel = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 2.0), signMat(text, { bg: 'rgba(6,26,32,0.92)', fg: '#e9fff8', edge: '#54ffa8', glow: 'rgba(84,255,168,.7)' }));
+    panel.position.y = 4.4;
+    panel.rotation.y = side > 0 ? -0.5 : 0.5;
+    g.add(panel);
+    g.position.set(x, 0, zz);
+    return Z.add(g, zz);
+  }
+
+  tribowl(24.5, -34);
+  tribowl(27.0, -152);
+  hanok(-24, -66);
+  hanok(-26, -198);
+  posco(-34, -108, 82);
+  posco(-30, -226, 66);
+  parkSign('SONGDO CENTRAL PARK', 17.5, -92, 1);
+  parkSign('TRI BOWL', -17.5, -128, -1);
+
+  for (let i = 0; i < 16; i++) {
+    const side = i % 2 ? 1 : -1;
+    tree(side * rand(13, 26), -6 - i * 15, rand(0.85, 1.35));
+  }
+  Z.reset();
+  return Z;
+}
+
+/* ---- 존 2: 인천대교 (노을) ---- */
+function buildBridgeZone() {
+  const Z = makeZone('bridge', '인천대교');
+
+  function pylon(zz) {
+    const g = new THREE.Group();
+    const h = 34;
+    [-1, 1].forEach((s) => {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(1.5, h, 1.5), whiteMat);
+      post.position.set(s * 9.6, h / 2, 0);
+      g.add(post);
+    });
+    [11, 24].forEach((yy) => {
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(20.8, 1.2, 1.3), whiteMat);
+      beam.position.y = yy; g.add(beam);
+    });
+    // 케이블 (1차원 라인 — 저비용)
+    for (const s of [-1, 1]) {
+      for (const dir of [-1, 1]) {
+        const pts = [];
+        for (let i = 0; i <= 8; i++) {
+          const t = i / 8;
+          const zOff = dir * (2 + t * 22);
+          const y = h * 0.92 * (1 - t * 0.82) + 1.4;
+          pts.push(new THREE.Vector3(s * (9.6 - t * 1.2), y, zOff));
+        }
+        const geo = new THREE.BufferGeometry().setFromPoints(pts);
+        g.add(new THREE.Line(geo, cableMat));
+      }
+    }
+    g.position.z = zz;
+    return Z.add(g, zz);
+  }
+
+  function bridgeSign(text, zz) {
+    const g = new THREE.Group();
+    [-1, 1].forEach((s) => {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.25, 7.0, 0.25), gantryPostMat);
+      post.position.set(s * (ROAD_HALF + 0.6), 3.5, 0);
+      g.add(post);
+    });
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(ROAD_HALF * 2 + 1.6, 0.3, 0.3), gantryPostMat);
+    beam.position.y = 7.0; g.add(beam);
+    const panel = new THREE.Mesh(new THREE.PlaneGeometry(7.6, 2.3), signMat(text, { bg: 'rgba(30,12,26,0.9)', fg: '#fff0e2', edge: '#ffb27a', glow: 'rgba(255,150,90,.7)' }));
+    panel.position.set(0, 5.6, 0.2);
+    g.add(panel);
+    g.position.z = zz;
+    return Z.add(g, zz);
+  }
+
+  pylon(-40);
+  pylon(-190);
+  bridgeSign('INCHEON BRIDGE', -110);
+
+  // 먼 바다 위 다리 실루엣 (정적)
+  const far = new THREE.Group();
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(560, 1.6, 3.2), new THREE.MeshStandardMaterial({ color: 0x6c5c66, roughness: 0.9 }));
+  deck.position.set(0, 7, -360);
+  far.add(deck);
+  [-150, 0, 150].forEach((x) => {
+    const t = new THREE.Mesh(new THREE.BoxGeometry(2.6, 30, 2.6), new THREE.MeshStandardMaterial({ color: 0x6c5c66, roughness: 0.9 }));
+    t.position.set(x, 18, -360);
+    far.add(t);
+  });
+  Z.add(far, -360);
+  Z.reset();
+  return Z;
+}
+
+/* ---- 존 3: 송도 커낼워크 · 디알레고 학원가 (밤) ---- */
+function buildCanalZone() {
+  const Z = makeZone('canal', '송도 학원가');
+
+  function building(side, zz) {
+    const w = rand(8, 16), d = rand(9, 18), h = rand(10, 44) * (Math.random() > 0.86 ? 1.4 : 1);
+    const g = new THREE.Group();
+    const mat = facadeMats[(Math.random() * facadeMats.length) | 0];
+    const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    b.position.set(0, h / 2, 0);
+    g.add(b);
+    // 네온 세로 띠
+    const nm = pick(neonMats);
+    const strip = new THREE.Mesh(new THREE.PlaneGeometry(0.5, h * 0.7), nm);
+    strip.position.set(side > 0 ? -w / 2 - 0.05 : w / 2 + 0.05, h * 0.4, d / 2);
+    strip.rotation.y = side > 0 ? -Math.PI / 2 : Math.PI / 2;
+    g.add(strip);
+    g.position.set(side * (ROAD_HALF + 7 + w / 2 + rand(0, 9)), 0, zz);
+    return Z.add(g, zz);
+  }
+
+  function neonSign(text, side, zz, opt = {}) {
+    const g = new THREE.Group();
+    const bg = opt.bg || 'rgba(8,4,18,0.86)';
+    const fg = opt.fg || '#eafcff';
+    const edge = opt.edge || '#41e3ff';
+    const panel = new THREE.Mesh(new THREE.PlaneGeometry(opt.w || 8.4, opt.h || 2.6),
+      signMat(text, { bg, fg, edge, glow: edge, size: opt.size }));
+    panel.position.set(0, opt.y || 6.2, 0);
+    panel.rotation.y = side > 0 ? -(Math.PI / 2 - 0.62) : (Math.PI / 2 - 0.62);
+    g.add(panel);
+    const pole = new THREE.Mesh(new THREE.BoxGeometry(0.22, (opt.y || 6.2) + 1.2, 0.22), poleMat);
+    pole.position.set(0, ((opt.y || 6.2) + 1.2) / 2, 0.1);
+    g.add(pole);
+    g.position.set(side * (ROAD_HALF + 1.4), 0, zz);
+    return Z.add(g, zz);
+  }
+
+  function canalWater(side, zz) {
+    const w = new THREE.Mesh(new THREE.PlaneGeometry(26, 120), new THREE.MeshStandardMaterial({
+      color: 0x0e2a4a, roughness: 0.12, metalness: 0.85, transparent: true, opacity: 0.9,
+    }));
+    w.rotation.x = -Math.PI / 2;
+    w.position.set(side * 26, -0.04, 0);
+    Z.add(w, zz);
+  }
+
+  for (let i = 0; i < 10; i++) {
+    building(i % 2 ? 1 : -1, 20 - i * 26 + rand(-4, 4));
+  }
+  neonSign('DIALEGO MATH LAB', 1, -34, { w: 9.2, h: 2.4, y: 6.8, edge: '#41e3ff', fg: '#dffaff' });
+  neonSign('SONGDO CANAL WALK', -1, -78, { w: 9.6, h: 2.2, y: 6.0, edge: '#ff3d8b', fg: '#ffe4f0', bg: 'rgba(22,4,16,0.86)' });
+  neonSign('MATH LAB', 1, -132, { w: 6.4, h: 2.0, y: 5.4, edge: '#54ffa8', fg: '#e6fff2', bg: 'rgba(4,20,14,0.86)' });
+  neonSign('STUDY CAFE', -1, -186, { w: 7.2, h: 2.0, y: 5.8, edge: '#ffd166', fg: '#fff7e0', bg: 'rgba(22,16,4,0.86)' });
+  neonSign('SONGDO', 1, -228, { w: 5.6, h: 2.0, y: 5.0, edge: '#9d6bff', fg: '#f1e8ff', bg: 'rgba(14,6,26,0.86)' });
+  canalWater(-1, -120);
+  Z.reset();
+  return Z;
+}
+
+const ZONES = [buildParkZone(), buildBridgeZone(), buildCanalZone()];
+let zoneIndex = -1;
+
+function setZone(i) {
+  if (zoneIndex === i) return;
+  zoneIndex = i;
+  ZONES.forEach((z, k) => z.setVisible(k === i));
+  const z = ZONES[i];
+  z.reset();
+  lake.visible = (i === 0);
+  sea.visible = (i === 1);
+  ground.visible = (i !== 1);
+  $('placeLabel').textContent = '📍 ' + z.label;
+}
+setZone(0);
+
+/* ---------------- 차량 4종 ---------------- */
 function extrudeProfile(pts, width) {
   const shape = new THREE.Shape();
   shape.moveTo(pts[0][0], pts[0][1]);
   for (let i = 1; i < pts.length; i++) shape.lineTo(pts[i][0], pts[i][1]);
   shape.closePath();
   const geo = new THREE.ExtrudeGeometry(shape, {
-    depth: width, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.05,
-    bevelSegments: 2, curveSegments: 6, steps: 1,
+    depth: width, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.04,
+    bevelSegments: 2, curveSegments: 5, steps: 1,
   });
   geo.rotateY(-Math.PI / 2);
   geo.translate(width / 2, 0, 0);
@@ -407,163 +716,365 @@ function extrudeProfile(pts, width) {
   return geo;
 }
 
-function buildCar() {
-  const group = new THREE.Group();
+function sharedCarParts() {
+  return {
+    dark: new THREE.MeshStandardMaterial({ color: 0x14161d, metalness: 0.45, roughness: 0.5 }),
+    glass: new THREE.MeshStandardMaterial({ color: 0x16243a, metalness: 0.72, roughness: 0.16, emissive: 0x0b1626, emissiveIntensity: 0.6 }),
+    chrome: new THREE.MeshStandardMaterial({ color: 0xcfd6de, metalness: 0.95, roughness: 0.22 }),
+    tire: new THREE.MeshStandardMaterial({ color: 0x0e1013, roughness: 0.85, metalness: 0.1 }),
+    headMat: new THREE.MeshBasicMaterial({ color: 0xfff8e2, toneMapped: false }),
+    tailMat: new THREE.MeshBasicMaterial({ color: 0xff2b3f, toneMapped: false }),
+    headGlowMat: new THREE.SpriteMaterial({
+      map: DOT_TEX, color: 0xfff1c8, transparent: true, opacity: 0,
+      depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false,
+    }),
+    tailGlowMat: new THREE.SpriteMaterial({
+      map: DOT_TEX, color: 0xff3346, transparent: true, opacity: 0.3,
+      depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false,
+    }),
+    underMat: new THREE.MeshBasicMaterial({
+      map: DOT_TEX, color: 0x41e3ff, transparent: true, opacity: 0,
+      depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false,
+    }),
+  };
+}
 
-  const paint = new THREE.MeshStandardMaterial({ color: 0xd8263c, metalness: 0.62, roughness: 0.24 });
-  const dark = new THREE.MeshStandardMaterial({ color: 0x14161d, metalness: 0.45, roughness: 0.5 });
-  const glass = new THREE.MeshStandardMaterial({ color: 0x0a1220, metalness: 0.92, roughness: 0.1 });
-  const chrome = new THREE.MeshStandardMaterial({ color: 0xcfd6de, metalness: 0.95, roughness: 0.22 });
-
-  // 차체 실루엣
-  const bodyPts = [
-    [-2.10, 0.34], [-2.15, 0.55], [-2.00, 0.65], [-1.55, 0.70], [-0.85, 0.74],
-    [-0.25, 0.80], [0.65, 0.86], [1.50, 0.90], [1.98, 0.90], [2.13, 0.80],
-    [2.15, 0.56], [2.04, 0.37], [1.78, 0.29], [0.0, 0.27], [-1.80, 0.29],
-  ];
-  const body = new THREE.Mesh(extrudeProfile(bodyPts, 1.86), paint);
-  group.add(body);
-
-  // 유리 캐빈
-  const cabinPts = [
-    [-0.58, 0.72], [-0.04, 1.22], [0.50, 1.27], [0.92, 1.18], [1.10, 0.84],
-    [0.80, 0.80], [0.10, 0.79], [-0.34, 0.76],
-  ];
-  const cabin = new THREE.Mesh(extrudeProfile(cabinPts, 1.44), glass);
-  group.add(cabin);
-
-  // 트렁크 데크
-  const deck = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.1, 0.95), paint);
-  deck.position.set(0, 0.88, 1.55);
-  group.add(deck);
-
-  // 루프 라인(차체 색 띠)
-  const roofBand = new THREE.Mesh(new THREE.BoxGeometry(1.30, 0.05, 0.9), paint);
-  roofBand.position.set(0, 1.285, 0.32);
-  group.add(roofBand);
-
-  // 하부 스커트
-  const skirt = new THREE.Mesh(new THREE.BoxGeometry(1.88, 0.12, 3.5), dark);
-  skirt.position.set(0, 0.3, 0.05);
-  group.add(skirt);
-
-  // 프론트 스플리터 / 리어 디퓨저
-  const splitter = new THREE.Mesh(new THREE.BoxGeometry(1.92, 0.07, 0.5), dark);
-  splitter.position.set(0, 0.3, -1.98);
-  group.add(splitter);
-  const plate = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.14, 0.04), new THREE.MeshStandardMaterial({ color: 0xf0f4f8, roughness: 0.6 }));
-  plate.position.set(0, 0.52, 2.15);
-  group.add(plate);
-  const diffuser = new THREE.Mesh(new THREE.BoxGeometry(1.84, 0.13, 0.34), dark);
-  diffuser.position.set(0, 0.31, 2.03);
-  group.add(diffuser);
-
-  // 리어 스포일러
-  const spoiler = new THREE.Mesh(new THREE.BoxGeometry(1.66, 0.07, 0.34), dark);
-  spoiler.position.set(0, 0.99, 2.02);
-  group.add(spoiler);
-  [-0.62, 0.62].forEach((x) => {
-    const sup = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.2, 0.1), dark);
-    sup.position.set(x, 0.89, 2.02);
-    group.add(sup);
-  });
-
-  // 사이드 미러
-  [-1, 1].forEach((sx) => {
-    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.04, 0.06), dark);
-    arm.position.set(sx * 0.95, 0.86, -0.5);
-    group.add(arm);
-    const mir = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.1, 0.16), paint);
-    mir.position.set(sx * 1.03, 0.88, -0.5);
-    group.add(mir);
-  });
-
-  // 헤드라이트
-  const headMat = new THREE.MeshBasicMaterial({ color: 0xfff8e2, toneMapped: false });
-  const headGlowMat = new THREE.SpriteMaterial({
-    map: DOT_TEX, color: 0xfff1c8, transparent: true, opacity: 0,
-    depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false,
-  });
-  [-0.52, 0.52].forEach((x) => {
-    const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.1, 0.07), headMat);
-    lamp.position.set(x, 0.66, -2.11);
-    group.add(lamp);
-    const glow = new THREE.Sprite(headGlowMat);
-    glow.scale.set(2.8, 2.8, 1);
-    glow.position.set(x, 0.66, -2.22);
-    group.add(glow);
-  });
-
-  // 테일램프
-  const tailMat = new THREE.MeshBasicMaterial({ color: 0xff2b3f, toneMapped: false });
-  const tailGlowMat = new THREE.SpriteMaterial({
-    map: DOT_TEX, color: 0xff3346, transparent: true, opacity: 0.55,
-    depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false,
-  });
-  [-0.55, 0.55].forEach((x) => {
-    const t = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.1, 0.05), tailMat);
-    t.position.set(x, 0.76, 2.16);
-    group.add(t);
-    const glow = new THREE.Sprite(tailGlowMat);
-    glow.scale.set(2.2, 2.2, 1);
-    glow.position.set(x, 0.76, 2.24);
-    group.add(glow);
-  });
-
-  // 바퀴
-  const tireGeo = new THREE.CylinderGeometry(0.37, 0.37, 0.28, 18);
-  const rimGeo = new THREE.CylinderGeometry(0.21, 0.21, 0.29, 10);
-  const spokeGeo = new THREE.BoxGeometry(0.31, 0.05, 0.07);
+function addWheels(group, P, radius, width, xs, rimColor, chrome = false) {
+  const tireGeo = new THREE.CylinderGeometry(radius, radius, width, 16);
+  const rimGeo = new THREE.CylinderGeometry(radius * 0.58, radius * 0.58, width + 0.02, 10);
+  const spokeGeo = new THREE.BoxGeometry(radius * 0.85, 0.045, 0.07);
+  const rimMat = chrome
+    ? new THREE.MeshStandardMaterial({ color: rimColor, metalness: 0.98, roughness: 0.12 })
+    : new THREE.MeshStandardMaterial({ color: rimColor, metalness: 0.85, roughness: 0.25 });
   const wheels = [];
-  [[-0.9, -1.34], [0.9, -1.34], [-0.9, 1.42], [0.9, 1.42]].forEach(([x, z]) => {
-    const wg = new THREE.Group();
-    const tire = new THREE.Mesh(tireGeo, dark);
-    tire.rotation.z = Math.PI / 2;
-    wg.add(tire);
-    const rim = new THREE.Mesh(rimGeo, chrome);
-    rim.rotation.z = Math.PI / 2;
-    wg.add(rim);
-    for (let i = 0; i < 4; i++) {
-      const sp = new THREE.Mesh(spokeGeo, chrome);
-      sp.rotation.x = (i * Math.PI) / 4;
-      wg.add(sp);
+  for (const zPos of xs) {
+    for (const sx of [-1, 1]) {
+      const wg = new THREE.Group();
+      const tire = new THREE.Mesh(tireGeo, P.tire);
+      tire.rotation.z = Math.PI / 2; wg.add(tire);
+      const rim = new THREE.Mesh(rimGeo, rimMat);
+      rim.rotation.z = Math.PI / 2; wg.add(rim);
+      for (let i = 0; i < 4; i++) {
+        const sp = new THREE.Mesh(spokeGeo, rimMat);
+        sp.rotation.x = (i * Math.PI) / 4; wg.add(sp);
+      }
+      wg.position.set(sx * 0.92, radius, zPos);
+      group.add(wg);
+      wheels.push(wg);
     }
-    wg.position.set(x, 0.37, z);
-    group.add(wg);
-    wheels.push(wg);
-  });
+  }
+  return wheels;
+}
 
-  // 차 밑 네온
-  const underMat = new THREE.MeshBasicMaterial({
-    map: DOT_TEX, color: 0x41e3ff, transparent: true, opacity: 0,
-    depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false,
-  });
-  const under = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 5.6), underMat);
+function addGlowBits(group, P, opts) {
+  const { headX, headY, headZ, headScale, tailX, tailY, tailZ, underW, underL } = opts;
+  for (const x of headX) {
+    const glow = new THREE.Sprite(P.headGlowMat);
+    glow.scale.set(headScale, headScale, 1);
+    glow.position.set(x, headY, headZ);
+    group.add(glow);
+    for (const x2 of [x]) void x2;
+  }
+  void tailX; void tailY; void tailZ;
+  const under = new THREE.Mesh(new THREE.PlaneGeometry(underW, underL), P.underMat);
   under.rotation.x = -Math.PI / 2;
   under.position.y = 0.02;
   group.add(under);
-
-  // 그림자
-  const shadowMat = new THREE.MeshBasicMaterial({
-    map: DOT_TEX, color: 0x000000, transparent: true, opacity: 0.55,
-    depthWrite: false, toneMapped: false, fog: false,
-  });
-  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 5.4), shadowMat);
+  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(underW * 0.95, underL * 0.96),
+    new THREE.MeshBasicMaterial({ map: DOT_TEX, color: 0x000000, transparent: true, opacity: 0.5, depthWrite: false, toneMapped: false, fog: false }));
   shadow.rotation.x = -Math.PI / 2;
   shadow.position.y = 0.015;
   group.add(shadow);
-
-  return { group, wheels, headGlowMat, underMat, headMat };
 }
-const car = buildCar();
-scene.add(car.group);
 
-// 밤에만 켜지는 헤드라이트 스포트 (1개로 비용 최소화)
+/* 1) 테슬라 로드스터 — 낮고 날렵한 전기 로드스터, 글라스 루프 */
+function buildRoadster() {
+  const P = sharedCarParts();
+  const g = new THREE.Group();
+  const paint = new THREE.MeshStandardMaterial({ color: 0xf4f7fb, metalness: 0.32, roughness: 0.3, emissive: 0x22262c, emissiveIntensity: 0.35 });
+  const trim = new THREE.MeshStandardMaterial({ color: 0x2a3038, metalness: 0.6, roughness: 0.35 });
+
+  const body = extrudeProfile([
+    [-2.05, 0.30], [-2.12, 0.46], [-1.96, 0.57], [-1.30, 0.63], [-0.55, 0.70],
+    [0.30, 0.74], [1.25, 0.78], [1.88, 0.78], [2.03, 0.62], [1.98, 0.42],
+    [1.72, 0.30], [0.0, 0.26], [-1.78, 0.29],
+  ], 1.78);
+  g.add(new THREE.Mesh(body, paint));
+
+  const cabin = extrudeProfile([
+    [-0.98, 0.66], [-0.50, 1.00], [0.02, 1.05], [0.52, 0.99], [0.92, 0.72],
+    [0.40, 0.70], [-0.42, 0.68],
+  ], 1.40);
+  g.add(new THREE.Mesh(cabin, P.glass));
+
+  const roofBand = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.04, 0.62), paint);
+  roofBand.position.set(0, 1.06, 0.18);
+  g.add(roofBand);
+
+  const splitter = new THREE.Mesh(new THREE.BoxGeometry(1.84, 0.06, 0.44), trim);
+  splitter.position.set(0, 0.28, -1.94);
+  g.add(splitter);
+  const duck = new THREE.Mesh(new THREE.BoxGeometry(1.60, 0.07, 0.34), paint);
+  duck.position.set(0, 0.82, 1.92);
+  g.add(duck);
+
+  const lightBar = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.07, 0.05), P.headMat);
+  lightBar.position.set(0, 0.60, -2.11);
+  g.add(lightBar);
+  const tailBar = new THREE.Mesh(new THREE.BoxGeometry(1.46, 0.07, 0.05), P.tailMat);
+  tailBar.position.set(0, 0.72, 2.04);
+  g.add(tailBar);
+
+  [-1, 1].forEach((sx) => {
+    const mir = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.07, 0.16), trim);
+    mir.position.set(sx * 1.02, 0.78, -0.55);
+    g.add(mir);
+  });
+
+  const wheels = addWheels(g, P, 0.40, 0.26, [-1.30, 1.38], 0xdadfe6);
+  addGlowBits(g, P, {
+    headX: [-0.55, 0.55], headY: 0.60, headZ: -2.18, headScale: 2.6,
+    tailX: [-0.55, 0.55], tailY: 0.72, tailZ: 2.10, underW: 3.2, underL: 5.2,
+  });
+  return { group: g, wheels, headGlowMat: P.headGlowMat, underMat: P.underMat, headMat: P.headMat };
+}
+
+/* 2) 부가티 — 블루+블랙 투톤, 말굽 그릴, 대형 리어윙, C라인 */
+function buildBugatti() {
+  const P = sharedCarParts();
+  const g = new THREE.Group();
+  const blue = new THREE.MeshStandardMaterial({ color: 0x2a58cc, metalness: 0.34, roughness: 0.28, emissive: 0x0a1a44, emissiveIntensity: 0.5 });
+  const black = new THREE.MeshStandardMaterial({ color: 0x1b1f26, metalness: 0.3, roughness: 0.4, emissive: 0x090b0f, emissiveIntensity: 0.4 });
+
+  const body = extrudeProfile([
+    [-2.18, 0.28], [-2.26, 0.44], [-2.10, 0.54], [-1.40, 0.60], [-0.60, 0.66],
+    [0.35, 0.70], [1.35, 0.72], [2.00, 0.72], [2.14, 0.58], [2.08, 0.38],
+    [1.80, 0.28], [0.0, 0.24], [-1.90, 0.27],
+  ], 2.04);
+  g.add(new THREE.Mesh(body, blue));
+
+  const lowerSkirt = new THREE.Mesh(new THREE.BoxGeometry(2.06, 0.12, 4.1), black);
+  lowerSkirt.position.set(0, 0.26, 0.02);
+  g.add(lowerSkirt);
+
+  const cabin = extrudeProfile([
+    [-0.86, 0.64], [-0.42, 0.96], [0.10, 1.00], [0.58, 0.94], [0.88, 0.68],
+    [0.36, 0.66], [-0.40, 0.64],
+  ], 1.52);
+  g.add(new THREE.Mesh(cabin, P.glass));
+
+  // 말굽 그릴 (반원 아치)
+  const arch = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.07, 8, 18, Math.PI), P.chrome);
+  arch.rotation.z = Math.PI;
+  arch.position.set(0, 0.52, -2.24);
+  g.add(arch);
+  const archInner = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.26, 0.08), black);
+  archInner.position.set(0, 0.46, -2.20);
+  g.add(archInner);
+
+  // C라인 (측면)
+  [-1, 1].forEach((sx) => {
+    const c1 = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.34, 0.9), black);
+    c1.position.set(sx * 1.03, 0.62, 0.55);
+    g.add(c1);
+    const c2 = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.16, 0.72), black);
+    c2.position.set(sx * 1.03, 0.5, 1.3);
+    g.add(c2);
+  });
+
+  // 대형 리어윙
+  const wing = new THREE.Mesh(new THREE.BoxGeometry(2.12, 0.07, 0.34), black);
+  wing.position.set(0, 1.16, 1.94);
+  g.add(wing);
+  [-0.78, 0.78].forEach((x) => {
+    const sup = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.42, 0.12), black);
+    sup.position.set(x, 0.94, 1.94);
+    g.add(sup);
+  });
+
+  const rearDeck = new THREE.Mesh(new THREE.BoxGeometry(1.86, 0.08, 0.72), blue);
+  rearDeck.position.set(0, 0.78, 1.62);
+  g.add(rearDeck);
+
+  // 사출구 4개
+  for (const x of [-0.42, -0.14, 0.14, 0.42]) {
+    const ex = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.16, 8), P.chrome);
+    ex.rotation.x = Math.PI / 2;
+    ex.position.set(x, 0.42, 2.10);
+    g.add(ex);
+  }
+
+  const headL = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.08, 0.05), P.headMat);
+  headL.position.set(-0.66, 0.60, -2.16);
+  g.add(headL);
+  const headR = headL.clone();
+  headR.position.x = 0.66;
+  g.add(headR);
+  const tail = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.07, 0.06), P.tailMat);
+  tail.position.set(0, 0.64, 2.17);
+  g.add(tail);
+
+  const wheels = addWheels(g, P, 0.41, 0.30, [-1.32, 1.40], 0x2c3138);
+  addGlowBits(g, P, {
+    headX: [-0.66, 0.66], headY: 0.60, headZ: -2.22, headScale: 2.4,
+    tailX: [-0.52, 0.52], tailY: 0.60, tailZ: 2.14, underW: 3.6, underL: 5.4,
+  });
+  return { group: g, wheels, headGlowMat: P.headGlowMat, underMat: P.underMat, headMat: P.headMat };
+}
+
+/* 3) 롤스로이스 고스트 — 길고 묵직한 세단, 팬테온 그릴, 투톤 보닛 */
+function buildGhost() {
+  const P = sharedCarParts();
+  const g = new THREE.Group();
+  const darkPaint = new THREE.MeshStandardMaterial({ color: 0x3d4556, metalness: 0.34, roughness: 0.3, emissive: 0x0d1018, emissiveIntensity: 0.45 });
+  const silver = new THREE.MeshStandardMaterial({ color: 0xd6dbe4, metalness: 0.72, roughness: 0.22, emissive: 0x22262c, emissiveIntensity: 0.3 });
+
+  const body = extrudeProfile([
+    [-2.62, 0.30], [-2.66, 0.58], [-2.54, 0.74], [-1.90, 0.84], [-0.90, 0.88],
+    [0.40, 0.90], [1.60, 0.90], [2.42, 0.88], [2.60, 0.72], [2.56, 0.40],
+    [2.28, 0.30], [0.0, 0.26], [-2.30, 0.28],
+  ], 1.94);
+  g.add(new THREE.Mesh(body, darkPaint));
+
+  // 보닛(은색) / 루프(은색) — 투톤
+  const bonnet = new THREE.Mesh(new THREE.BoxGeometry(1.86, 0.06, 1.9), silver);
+  bonnet.position.set(0, 0.92, -1.55);
+  g.add(bonnet);
+  const trunkTop = new THREE.Mesh(new THREE.BoxGeometry(1.84, 0.06, 1.1), silver);
+  trunkTop.position.set(0, 0.94, 1.85);
+  g.add(trunkTop);
+
+  const cabin = extrudeProfile([
+    [-1.46, 0.90], [-1.20, 1.46], [0.50, 1.50], [0.80, 0.94],
+    [0.0, 0.92], [-0.9, 0.91],
+  ], 1.72);
+  g.add(new THREE.Mesh(cabin, P.glass));
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(1.66, 0.06, 1.7), silver);
+  roof.position.set(0, 1.50, -0.35);
+  g.add(roof);
+
+  // 팬테온 그릴 (수직 크롬 바)
+  const grilleFrame = new THREE.Mesh(new THREE.BoxGeometry(1.34, 0.66, 0.1), silver);
+  grilleFrame.position.set(0, 0.66, -2.54);
+  g.add(grilleFrame);
+  for (let i = 0; i < 7; i++) {
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.56, 0.04), P.chrome);
+    bar.position.set(-0.5 + i * 0.166, 0.66, -2.59);
+    g.add(bar);
+  }
+  const spirit = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.26, 6), silver);
+  spirit.position.set(0, 1.12, -2.54);
+  g.add(spirit);
+
+  [-1, 1].forEach((sx) => {
+    const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.16, 0.05), P.headMat);
+    lamp.position.set(sx * 0.72, 0.76, -2.6);
+    g.add(lamp);
+    const mir = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.18), silver);
+    mir.position.set(sx * 1.02, 0.98, -0.85);
+    g.add(mir);
+  });
+  const tail = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.1, 0.05), P.tailMat);
+  tail.position.set(0, 0.86, 2.6);
+  g.add(tail);
+
+  const wheels = addWheels(g, P, 0.42, 0.28, [-1.62, 1.72], 0xd8dde4, true);
+  addGlowBits(g, P, {
+    headX: [-0.72, 0.72], headY: 0.76, headZ: -2.66, headScale: 2.8,
+    tailX: [-0.62, 0.62], tailY: 0.86, tailZ: 2.64, underW: 3.4, underL: 6.0,
+  });
+  return { group: g, wheels, headGlowMat: P.headGlowMat, underMat: P.underMat, headMat: P.headMat };
+}
+
+/* 4) 페라리 로마 — 롱노즈 GT 쿠페, 쿼드 테일램프 */
+function buildRoma() {
+  const P = sharedCarParts();
+  const g = new THREE.Group();
+  const red = new THREE.MeshStandardMaterial({ color: 0xd4142f, metalness: 0.32, roughness: 0.28, emissive: 0x3a0508, emissiveIntensity: 0.5 });
+  const black = new THREE.MeshStandardMaterial({ color: 0x1b1f26, metalness: 0.3, roughness: 0.4, emissive: 0x090b0f, emissiveIntensity: 0.4 });
+
+  const body = extrudeProfile([
+    [-2.30, 0.28], [-2.38, 0.42], [-2.22, 0.52], [-1.60, 0.56], [-0.70, 0.60],
+    [0.20, 0.64], [1.20, 0.68], [1.94, 0.70], [2.12, 0.54], [2.06, 0.36],
+    [1.80, 0.28], [0.0, 0.24], [-2.02, 0.27],
+  ], 1.90);
+  g.add(new THREE.Mesh(body, red));
+
+  const cabin = extrudeProfile([
+    [-0.92, 0.58], [-0.34, 1.00], [0.30, 1.02], [0.92, 0.94], [1.34, 0.68],
+    [0.40, 0.64], [-0.52, 0.62],
+  ], 1.52);
+  g.add(new THREE.Mesh(cabin, P.glass));
+
+  // 전면 그릴
+  const grille = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.28, 0.08), black);
+  grille.position.set(0, 0.40, -2.32);
+  g.add(grille);
+  for (let i = 0; i < 3; i++) {
+    const slat = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.03, 0.03), P.chrome);
+    slat.position.set(0, 0.32 + i * 0.08, -2.36);
+    g.add(slat);
+  }
+  // 측면 에어 벤트
+  [-1, 1].forEach((sx) => {
+    const vent = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.12, 0.6), black);
+    vent.position.set(sx * 0.97, 0.56, 0.1);
+    g.add(vent);
+  });
+
+  const head = new THREE.Mesh(new THREE.BoxGeometry(1.58, 0.05, 0.05), P.headMat);
+  head.position.set(0, 0.55, -2.30);
+  g.add(head);
+
+  // 쿼드 테일램프
+  for (const x of [-0.62, -0.28, 0.28, 0.62]) {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.035, 6, 12), P.tailMat);
+    ring.position.set(x, 0.62, 2.12);
+    g.add(ring);
+  }
+  const diffuser = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.1, 0.3), black);
+  diffuser.position.set(0, 0.3, 2.08);
+  g.add(diffuser);
+
+  const wheels = addWheels(g, P, 0.39, 0.27, [-1.42, 1.48], 0xc9ccd2);
+  addGlowBits(g, P, {
+    headX: [-0.5, 0.5], headY: 0.55, headZ: -2.38, headScale: 2.4,
+    tailX: [-0.45, 0.45], tailY: 0.62, tailZ: 2.18, underW: 3.3, underL: 5.6,
+  });
+  return { group: g, wheels, headGlowMat: P.headGlowMat, underMat: P.underMat, headMat: P.headMat };
+}
+
+const CARS = {
+  roadster: { label: '테슬라 로드스터', tag: 'TESLA ROADSTER', chip: '#eef2f8', build: buildRoadster },
+  bugatti: { label: '부가티', tag: 'BUGATTI', chip: '#1b3f9a', build: buildBugatti },
+  ghost: { label: '롤스로이스 고스트', tag: 'RR GHOST', chip: '#c9ced8', build: buildGhost },
+  roma: { label: '페라리 로마', tag: 'FERRARI ROMA', chip: '#c8102e', build: buildRoma },
+};
+const carModels = {};
+Object.keys(CARS).forEach((k) => {
+  const m = CARS[k].build();
+  m.group.visible = false;
+  scene.add(m.group);
+  carModels[k] = m;
+});
+let carKind = 'roadster';
+let car = carModels[carKind];
+car.group.visible = true;
+
 const headLight = new THREE.SpotLight(0xfff0c4, 0.0, 90, 0.6, 0.65, 1.4);
 headLight.position.set(0, 0.9, -1.9);
 headLight.target.position.set(0, -0.6, -34);
-car.group.add(headLight);
-car.group.add(headLight.target);
+
+function selectCar(kind) {
+  if (!carModels[kind]) return;
+  car.group.remove(headLight);
+  car.group.remove(headLight.target);
+  car = carModels[kind];
+  Object.keys(carModels).forEach((k) => { carModels[k].group.visible = (k === kind); });
+  carKind = kind;
+  car.group.add(headLight, headLight.target);
+}
+selectCar(carKind);
 
 /* ---------------- particles ---------------- */
 class ParticlePool {
@@ -572,7 +1083,6 @@ class ParticlePool {
     this.pos = new Float32Array(count * 3);
     this.vel = new Float32Array(count * 3);
     this.life = new Float32Array(count);
-    this.max = new Float32Array(count);
     for (let i = 0; i < count; i++) this.pos[i * 3 + 1] = -999;
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(this.pos, 3));
@@ -590,7 +1100,7 @@ class ParticlePool {
     this.cursor = (this.cursor + 1) % this.count;
     this.pos[i * 3] = x; this.pos[i * 3 + 1] = y; this.pos[i * 3 + 2] = z;
     this.vel[i * 3] = vx; this.vel[i * 3 + 1] = vy; this.vel[i * 3 + 2] = vz;
-    this.life[i] = life; this.max[i] = life;
+    this.life[i] = life;
   }
   update(dt) {
     const p = this.pos, v = this.vel;
@@ -606,41 +1116,15 @@ class ParticlePool {
     this.points.geometry.attributes.position.needsUpdate = true;
   }
 }
-const flame = new ParticlePool(240, 0xffb347, 0.32);
-const burst = new ParticlePool(200, 0x5cffb0, 0.4);
-const burstBad = new ParticlePool(160, 0xff6a6a, 0.38);
+const flame = new ParticlePool(160, 0xffb347, 0.2);
+const burst = new ParticlePool(180, 0x5cffb0, 0.4);
+const burstBad = new ParticlePool(140, 0xff6a6a, 0.38);
 
-/* ---------------- gates ---------------- */
-function makeSignTexture(text) {
-  const W = 512, H = 256;
-  const c = cv(W, H), g = c.getContext('2d');
-  roundRect(g, 7, 7, W - 14, H - 14, 30);
-  g.fillStyle = 'rgba(6,14,30,0.94)'; g.fill();
-  g.lineWidth = 11; g.strokeStyle = '#41e3ff'; g.stroke();
-  roundRect(g, 7, 7, W - 14, 54, 26);
-  g.fillStyle = 'rgba(65,227,255,0.18)'; g.fill();
-
-  let size = 132;
-  g.textAlign = 'center'; g.textBaseline = 'middle';
-  do {
-    g.font = `900 ${size}px ${FONT}`;
-    size -= 4;
-  } while (g.measureText(text).width > W - 70 && size > 30);
-  g.fillStyle = '#ffffff';
-  g.shadowColor = 'rgba(65,227,255,0.95)'; g.shadowBlur = 22;
-  g.fillText(text, W / 2, H / 2 + 12);
-  g.shadowBlur = 0;
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
-  return t;
-}
-
+/* ---------------- gates (차선 표지판) ---------------- */
 const gateRoot = new THREE.Group();
 gateRoot.position.z = GATE_Z0;
 scene.add(gateRoot);
 
-/* 게이트는 3개를 한 번만 만들어 두고, 문항마다 표지판 캔버스만 다시 그린다. */
 const SIGN_W = 512, SIGN_H = 256;
 function drawSign(ctx, text) {
   ctx.clearRect(0, 0, SIGN_W, SIGN_H);
@@ -650,12 +1134,12 @@ function drawSign(ctx, text) {
   roundRect(ctx, 7, 7, SIGN_W - 14, 54, 26);
   ctx.fillStyle = 'rgba(65,227,255,0.18)'; ctx.fill();
 
-  let size = 132;
+  let size = 116;
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   do {
     ctx.font = `900 ${size}px ${FONT}`;
-    size -= 4;
-  } while (ctx.measureText(text).width > SIGN_W - 70 && size > 30);
+    size -= 3;
+  } while (ctx.measureText(text).width > SIGN_W - 60 && size > 22);
   ctx.fillStyle = '#ffffff';
   ctx.shadowColor = 'rgba(65,227,255,0.95)'; ctx.shadowBlur = 22;
   ctx.fillText(text, SIGN_W / 2, SIGN_H / 2 + 12);
@@ -716,7 +1200,6 @@ function setGateTexts(texts) {
     g.group.visible = true;
   });
 }
-
 function markGate(lane, kind) {
   const col = kind === 'ok' ? 0x3ffb9a : 0xff5d5d;
   if (lane < 0 || lane > 2) return;
@@ -724,7 +1207,7 @@ function markGate(lane, kind) {
   gates[lane].ringMat.color.setHex(col);
 }
 
-/* ---------------- audio (합성, 외부 파일 없음) ---------------- */
+/* ---------------- audio ---------------- */
 const Sfx = {
   ctx: null, muted: false,
   init() {
@@ -788,18 +1271,18 @@ const Sfx = {
 
 /* ---------------- game state ---------------- */
 const G = {
-  mode: 'title',            // title | run | over
+  mode: 'title',
+  gradeId: null, stageNo: null, bank: null,
   lane: 1, targetLane: 1, carX: 0, prevCarX: 0,
-  qIndex: 0, order: [], correctLane: 1, chosen: -1,
+  qIndex: 0, correctLane: 1, chosen: -1, order: [],
   gateT: 0, gateDur: 7.4, gateZ: GATE_Z0,
   resolving: false, resolveT: 0, nextTimer: 0,
   combo: 0, maxCombo: 0, score: 0, correct: 0, wrong: 0,
   phaseVal: 0, phaseTarget: 0,
   speed: 22, boost: 0, shake: 0,
   runTime: 0, wheelSpin: 0,
-  startedAt: 0,
+  showT: 0,
 };
-
 const PHASE_PH = PHASES;
 
 /* ---------------- phase application ---------------- */
@@ -807,6 +1290,7 @@ const cur = {
   skyTop: new THREE.Color(), skyBot: new THREE.Color(), glow: new THREE.Color(),
   fog: new THREE.Color(), hemiSky: new THREE.Color(), hemiGround: new THREE.Color(),
   dir: new THREE.Color(), sunColor: new THREE.Color(), ground: new THREE.Color(), bldColor: new THREE.Color(),
+  water: new THREE.Color(),
   glowAmt: 0, fogNear: 0, fogFar: 0, hemiI: 0, dirI: 0, ambI: 0,
   sunScale: 0, sunA: 0, lamp: 0, window: 0, neon: 0, star: 0, head: 0, carGlow: 0,
   exposure: 1, sunV: new THREE.Vector3(),
@@ -853,23 +1337,25 @@ function applyPhase(f) {
     m.color.copy(cur.bldColor);
     m.emissiveIntensity = cur.bldEmissive;
   });
-     roadMat.emissiveIntensity = cur.paint;
+  roadMat.emissiveIntensity = cur.paint;
   lampHeadMat.color.setHex(0x3a3020).lerp(LAMP_ON, cur.lamp);
   lampGlowMat.opacity = cur.lamp * 0.85;
-
   neonMats.forEach((m) => { m.opacity = 0.12 + cur.neon * 0.78; });
+
+  waterMat.color.copy(cur.water);
+  sea.material.color.copy(cur.water).multiplyScalar(1.02);
 
   car.headGlowMat.opacity = cur.head * 0.95;
   headLight.intensity = cur.head * 1100;
   car.headMat.color.setHex(0x6f6a5e).lerp(new THREE.Color(0xfff8e2), cur.head);
-  car.underMat.opacity = cur.carGlow * 0.5;
-  poolMat.opacity = cur.head * 0.85;
+  car.underMat.opacity = cur.carGlow * 0.18;
+  poolMat.opacity = cur.head * 0.5;
 }
 
 /* ---------------- HUD ---------------- */
 const el = {
   hud: $('hud'), card: $('problemCard'), btns: $('laneBtns'),
-  phaseIcon: $('phaseIcon'), phaseLabel: $('phaseLabel'),
+  placeLabel: $('placeLabel'), phaseIcon: $('phaseIcon'),
   qNum: $('qNum'), qCounter: $('qCounter'), score: $('score'), combo: $('comboTxt'),
   qTopic: $('qTopic'), qText: $('qText'), timeBar: $('timeBar'), timeBarWrap: $('timeBarWrap'),
   toast: $('toast'), toastAns: $('toastAns'), toastSol: $('toastSol'),
@@ -877,17 +1363,34 @@ const el = {
   title: $('title'), result: $('result'), best: $('bestTxt'),
   laneButtons: [...document.querySelectorAll('.laneBtn')],
 };
-const BEST_KEY = 'dialego_drive_best_v1';
+const BEST_KEY = 'dialego_drive_best_v2';
+const CLEAR_KEY = 'dialego_drive_clear_v1';
+const PICK_KEY = 'dialego_drive_pick_v1';
 
 function fmt(n) { return n.toLocaleString('ko-KR'); }
-function readBest() {
-  try { return parseInt(localStorage.getItem(BEST_KEY) || '0', 10) || 0; } catch (e) { return 0; }
-}
+function readBest() { try { return parseInt(localStorage.getItem(BEST_KEY) || '0', 10) || 0; } catch (e) { return 0; } }
 function writeBest(v) { try { localStorage.setItem(BEST_KEY, String(v)); } catch (e) {} }
+function readClear() {
+  try { return JSON.parse(localStorage.getItem(CLEAR_KEY) || '{}') || {}; } catch (e) { return {}; }
+}
+function markClear(gid, no) {
+  const c = readClear();
+  c[gid + '-' + no] = 1;
+  try { localStorage.setItem(CLEAR_KEY, JSON.stringify(c)); } catch (e) {}
+}
+function isClear(gid, no) {
+  return !!readClear()[gid + '-' + no];
+}
+function readPick() {
+  try { return JSON.parse(localStorage.getItem(PICK_KEY) || '{}') || {}; } catch (e) { return {}; }
+}
+function savePick() {
+  try { localStorage.setItem(PICK_KEY, JSON.stringify({ gradeId: G.gradeId, stageNo: G.stageNo, carKind })); } catch (e) {}
+}
 
 function updateHud() {
-  el.qNum.textContent = Math.min(G.qIndex + 1, TOTAL);
-  el.qCounter.textContent = `Q${Math.min(G.qIndex + 1, TOTAL)}`;
+  el.qNum.textContent = Math.min(G.qIndex + 1, PER_STAGE);
+  el.qCounter.textContent = `Q${Math.min(G.qIndex + 1, PER_STAGE)}`;
   el.score.textContent = fmt(G.score);
   el.combo.textContent = `COMBO ${G.combo}`;
   el.combo.classList.toggle('on', G.combo >= 2);
@@ -896,19 +1399,111 @@ function updateHud() {
 function setPhaseUI() {
   const p = PHASE_PH[G.phaseTarget];
   el.phaseIcon.textContent = p.icon;
-  el.phaseLabel.textContent = p.label;
 }
 
 let centerTimer = 0;
 function showCenter(main, sub, kind) {
   el.centerMsg.innerHTML = main + (sub ? `<small>${sub}</small>` : '');
   el.centerMsg.className = 'on ' + (kind || '');
-  centerTimer = 1.15;
+  centerTimer = 1.2;
 }
 function flash(kind) {
   el.flash.className = kind;
   el.flash.style.opacity = '1';
   setTimeout(() => { el.flash.style.opacity = '0'; }, 130);
+}
+
+/* ---------------- 시작 화면 UI ---------------- */
+function buildGradeGrid() {
+  const grid = $('gradeGrid');
+  grid.innerHTML = '';
+  GRADES.forEach((g) => {
+    const b = document.createElement('button');
+    b.className = 'gradeBtn';
+    b.dataset.grade = g.id;
+    b.textContent = g.label;
+    b.addEventListener('click', () => selectGrade(g.id));
+    grid.appendChild(b);
+  });
+}
+
+function buildStageGrid() {
+  const grid = $('stageGrid');
+  grid.innerHTML = '';
+  const grade = GRADES.find((g) => g.id === G.gradeId);
+  for (let i = 1; i <= 10; i++) {
+    const b = document.createElement('button');
+    b.className = 'stageBtn';
+    b.dataset.stage = String(i);
+    b.innerHTML = `S${i}` + (G.gradeId && isClear(G.gradeId, i) ? '<span class="tick">✓</span>' : '');
+    b.disabled = !grade;
+    if (grade) b.classList.add('ready');
+    b.addEventListener('click', () => { if (G.gradeId) selectStage(i); });
+    grid.appendChild(b);
+  }
+}
+
+function buildCarGrid() {
+  const grid = $('carGrid');
+  grid.innerHTML = '';
+  Object.entries(CARS).forEach(([k, c]) => {
+    const b = document.createElement('button');
+    b.className = 'carBtn' + (k === carKind ? ' sel' : '');
+    b.dataset.car = k;
+    b.innerHTML = `<span class="chip" style="background:${c.chip}"></span>
+      <span><span class="nm">${c.label}</span><br><span class="sub2">${c.tag}</span></span>`;
+    b.addEventListener('click', () => selectCarUI(k));
+    grid.appendChild(b);
+  });
+}
+
+function refreshSelectionUI() {
+  document.querySelectorAll('.gradeBtn').forEach((b) => {
+    b.classList.toggle('sel', b.dataset.grade === G.gradeId);
+  });
+  document.querySelectorAll('.stageBtn').forEach((b) => {
+    b.classList.toggle('sel', Number(b.dataset.stage) === G.stageNo);
+  });
+  document.querySelectorAll('.carBtn').forEach((b) => {
+    b.classList.toggle('sel', b.dataset.car === carKind);
+  });
+  const grade = GRADES.find((g) => g.id === G.gradeId);
+  const stage = grade && G.stageNo ? grade.stages[G.stageNo - 1] : null;
+  $('gradeHint').textContent = grade ? `${grade.label} · ${grade.desc}` : '학년을 고르세요';
+  $('stageHint').textContent = stage ? `${stage.no}. ${stage.title}` : (grade ? '스테이지를 고르세요' : '학년을 먼저 고르세요');
+  $('carHint').textContent = CARS[carKind].tag;
+  const btn = $('startBtn');
+  if (grade && stage) {
+    btn.disabled = false;
+    btn.textContent = `${grade.label} · STAGE ${stage.no} 시작`;
+  } else {
+    btn.disabled = true;
+    btn.textContent = '학년과 스테이지를 고르세요';
+  }
+  const best = readBest();
+  el.best.textContent = best > 0 ? `최고 점수 ${fmt(best)}점` : '';
+}
+
+function selectGrade(gid) {
+  Sfx.init(); Sfx.resume(); Sfx.tap();
+  G.gradeId = gid;
+  G.stageNo = null;
+  G.bank = null;
+  buildStageGrid();
+  refreshSelectionUI();
+}
+function selectStage(no) {
+  Sfx.tap();
+  G.stageNo = no;
+  G.bank = (BANKS[G.gradeId] || [])[no - 1] || null;
+  refreshSelectionUI();
+}
+function selectCarUI(kind) {
+  Sfx.tap();
+  selectCar(kind);
+  buildCarGrid();
+  refreshSelectionUI();
+  savePick();
 }
 
 /* ---------------- question flow ---------------- */
@@ -927,19 +1522,34 @@ function fitLabel(node, text, avail) {
   const W = avail || 100;
   const widthAt = (s) => { measureCtx.font = `800 ${s}px ${FONT}`; return measureCtx.measureText(text).width; };
   let size = 17;
-  while (size > 9 && widthAt(size) > W * 1.95) size -= 1;
+  while (size > 8 && widthAt(size) > W * 1.95) size -= 1;
   node.style.fontSize = size + 'px';
 }
 
+function zoneForQuestion(qi) {
+  return qi < 2 ? 0 : qi < 4 ? 1 : 2;
+}
+
 function showQuestion() {
-  const q = QUESTIONS[G.qIndex];
+  const q = G.bank[G.qIndex];
   const order = shuffle([0, 1, 2]);
-  // order[lane] = choice index
   G.order = order;
   const texts = order.map((idx) => q.choices[idx]);
   G.correctLane = order.indexOf(q.choices.indexOf(q.answer));
 
-  el.qTopic.textContent = q.topic;
+  const z = zoneForQuestion(G.qIndex);
+  if (z !== G.phaseTarget) {
+    const first = G.qIndex === 0;
+    setZone(z);
+    G.phaseTarget = z;
+    setPhaseUI();
+    if (!first) {
+      const names = ['🌇 인천대교', '🌙 송도 학원가'];
+      showCenter(names[z - 1] || '📍 송도', ['노을빛 바다 위 다리', '네온 학원가 질주'][z - 1] || '', 'ok');
+    }
+  }
+
+  el.qTopic.textContent = q.topic || '';
   el.qText.textContent = q.prompt;
   el.laneButtons.forEach((b, i) => {
     b.classList.remove('ok', 'bad', 'picked');
@@ -956,20 +1566,15 @@ function showQuestion() {
   G.chosen = -1;
   G.resolving = false;
   G.resolveT = 0;
-  G.gateDur = clamp(7.6 - G.correct * 0.18, 6.0, 7.6);
+  G.gateDur = clamp(7.6 - G.correct * 0.2, 5.8, 7.6);
   updateHud();
-}
-
-function nextQuestion() {
-  if (G.qIndex >= TOTAL) { finishRun(); return; }
-  showQuestion();
 }
 
 function resolveQuestion() {
   if (G.resolving) return;
   G.resolving = true;
   G.resolveT = 0;
-  const q = QUESTIONS[G.qIndex];
+  const q = G.bank[G.qIndex];
   const ok = G.chosen === G.correctLane;
 
   el.laneButtons.forEach((b, i) => {
@@ -993,12 +1598,10 @@ function resolveQuestion() {
     G.shake = 0.05;
     Sfx.correct();
     Sfx.boost();
-    for (let i = 0; i < 46; i++) {
+    for (let i = 0; i < 40; i++) {
       burst.spawn(LANES[G.correctLane] + rand(-1.3, 1.3), rand(0.4, 3.2), gateZ + rand(-0.4, 0.4),
         rand(-5, 5), rand(1, 7), rand(6, 18), rand(0.4, 0.9));
     }
-    if (G.correct === 4) { G.phaseTarget = 1; setPhaseUI(); setTimeout(() => showCenter('🌇 노을', '해가 지고 있습니다', 'ok'), 700); }
-    if (G.correct === 7) { G.phaseTarget = 2; setPhaseUI(); setTimeout(() => showCenter('🌙 밤', '네온 야경 질주', 'ok'), 700); }
     G.nextTimer = 1.35;
   } else {
     G.combo = 0;
@@ -1008,7 +1611,7 @@ function resolveQuestion() {
     flash('bad');
     G.shake = 0.22;
     Sfx.wrong();
-    for (let i = 0; i < 30; i++) {
+    for (let i = 0; i < 26; i++) {
       burstBad.spawn(LANES[Math.max(0, G.chosen)] + rand(-0.9, 0.9), rand(0.3, 2.2), gateZ + rand(-0.4, 0.4),
         rand(-4, 4), rand(1, 5), rand(4, 12), rand(0.35, 0.8));
     }
@@ -1022,12 +1625,13 @@ function resolveQuestion() {
 
 function advance() {
   G.qIndex += 1;
-  if (G.qIndex >= TOTAL) { finishRun(); return; }
+  if (G.qIndex >= PER_STAGE) { finishRun(); return; }
   el.toast.classList.remove('on');
   showQuestion();
 }
 
 function startRun() {
+  if (!G.gradeId || !G.stageNo || !G.bank) return;
   Sfx.init(); Sfx.resume();
   Object.assign(G, {
     mode: 'run', lane: 1, targetLane: 1, carX: 0, prevCarX: 0,
@@ -1036,6 +1640,9 @@ function startRun() {
     phaseVal: 0, phaseTarget: 0, boost: 0, shake: 0, runTime: 0,
   });
   car.group.position.x = 0;
+  car.group.rotation.y = 0;
+  zoneIndex = -1;
+  setZone(0);
   el.title.classList.add('hide');
   el.result.classList.add('hide');
   el.hud.classList.remove('hide');
@@ -1044,7 +1651,7 @@ function startRun() {
   el.toast.classList.remove('on');
   setPhaseUI();
   updateHud();
-  G.startedAt = performance.now();
+  savePick();
   showQuestion();
 }
 
@@ -1059,17 +1666,22 @@ function finishRun() {
 
   const best = Math.max(readBest(), G.score);
   writeBest(best);
+  const cleared = G.correct >= 4;
+  if (cleared) markClear(G.gradeId, G.stageNo);
+
   $('resScore').textContent = fmt(G.score);
   $('resCorrect').textContent = String(G.correct);
   $('resCombo').textContent = String(G.maxCombo);
   $('resTime').textContent = `${Math.round(G.runTime)}초`;
-  const rank = G.correct === TOTAL ? '수학 고속도로 마스터 🏁'
-    : G.correct >= 8 ? '질주하는 수학자'
-      : G.correct >= 6 ? '고속도로 순항 중'
-        : G.correct >= 4 ? '첫 번째 기어'
-          : '수학 고속도로 입문';
+  const grade = GRADES.find((g) => g.id === G.gradeId);
+  const stage = grade ? grade.stages[G.stageNo - 1] : null;
+  $('resHead').textContent = `${grade ? grade.label : ''} · STAGE ${G.stageNo || ''}${stage ? ' — ' + stage.title : ''}`;
+  const rank = G.correct === PER_STAGE ? '완벽 클리어 🏁'
+    : cleared ? '스테이지 클리어 ✓'
+      : G.correct >= 2 ? '조금 더 달려볼까요'
+        : '다시 도전!';
   $('resRank').textContent = rank;
-  $('bestTxt').textContent = best > 0 ? `최고 점수 ${fmt(best)}점` : '';
+  $('nextBtn').classList.toggle('hide', !(G.stageNo < 10));
   el.result.classList.remove('hide');
 }
 
@@ -1081,12 +1693,11 @@ function chooseLane(i) {
   if (G.mode !== 'run' || G.resolving || G.chosen >= 0) return;
   G.chosen = i;
   G.targetLane = i;
-  G.lane = i; // 목표 차선
+  G.lane = i;
   el.laneButtons.forEach((btn, k) => btn.classList.toggle('picked', k === i));
   Sfx.tap();
 }
 
-// 좌/우 터치 → 한 차선씩 이동
 let pointerStart = null;
 canvas.addEventListener('pointerdown', (e) => {
   pointerStart = { x: e.clientX, y: e.clientY, t: performance.now() };
@@ -1124,11 +1735,20 @@ window.addEventListener('keydown', (e) => {
 
 $('startBtn').addEventListener('click', startRun);
 $('retryBtn').addEventListener('click', startRun);
+$('nextBtn').addEventListener('click', () => {
+  if (G.stageNo < 10) {
+    selectStage(G.stageNo + 1);
+    startRun();
+  }
+});
 $('homeBtn').addEventListener('click', () => {
   el.result.classList.add('hide');
   el.title.classList.remove('hide');
   G.mode = 'title';
-  $('bestTxt').textContent = readBest() > 0 ? `최고 점수 ${fmt(readBest())}점` : '';
+  gateRoot.visible = false;
+  car.group.position.x = 0;
+  buildStageGrid();
+  refreshSelectionUI();
 });
 $('mute').addEventListener('click', () => {
   Sfx.muted = !Sfx.muted;
@@ -1149,10 +1769,13 @@ resize();
 /* ---------------- world update ---------------- */
 function updateWorld(dt, speed) {
   roadTex.offset.y -= (speed * dt) / CYCLE;
-  for (const s of scrollers) {
+  for (const s of commonScrollers) {
     s.obj.position.z += speed * dt;
-    if (s.obj.position.z > 34) s.obj.position.z -= SPAN;
+    if (s.obj.position.z > 46) s.obj.position.z -= SPAN;
   }
+  const z = ZONES[zoneIndex];
+  if (z) z.update(dt, speed);
+  // 먼 다리 실루엣은 고정
 }
 
 function updateCar(dt, speed) {
@@ -1166,26 +1789,26 @@ function updateCar(dt, speed) {
   car.group.rotation.y = clamp(vx * 0.006, -0.1, 0.1);
   car.group.position.y = Math.sin(performance.now() * 0.006) * 0.012;
 
-  G.wheelSpin += (speed * dt) / 0.37;
+  G.wheelSpin += (speed * dt) / 0.38;
   car.wheels.forEach((w) => { w.rotation.x = G.wheelSpin; });
 
-  // 니트로 불꽃
   const boosting = G.boost > 0.15;
-  const rate = boosting ? 6 : 1;
-  for (let i = 0; i < rate; i++) {
+  const rate = boosting ? 5 : 0.35;
+  let n = Math.floor(rate) + (Math.random() < (rate % 1) ? 1 : 0);
+  for (let i = 0; i < n; i++) {
     const side = Math.random() > 0.5 ? 1 : -1;
     flame.spawn(
-      G.carX + side * rand(0.35, 0.55), rand(0.62, 0.82), 2.02 + rand(0, 0.12),
+      G.carX + side * rand(0.35, 0.55), rand(0.62, 0.78), 2.42 + rand(0, 0.12),
       rand(-0.6, 0.6), rand(-0.2, 0.7), rand(6, 16) + (boosting ? 12 : 0),
       boosting ? rand(0.28, 0.5) : rand(0.12, 0.22)
     );
   }
 
-  // 카메라
   const shake = G.shake;
   camera.position.x = lerp(camera.position.x, G.carX * 0.72 + rand(-shake, shake), 1 - Math.exp(-dt * 6));
-  camera.position.y = lerp(camera.position.y, 4.25 + Math.sin(performance.now() * 0.004) * 0.03 + rand(-shake, shake), 1 - Math.exp(-dt * 5));
-  camTarget.set(G.carX * 0.42, 1.05, -12);
+  camera.position.y = lerp(camera.position.y, 5.1 + Math.sin(performance.now() * 0.004) * 0.03 + rand(-shake, shake), 1 - Math.exp(-dt * 5));
+  camera.position.z = lerp(camera.position.z, 12.2, 1 - Math.exp(-dt * 5));
+  camTarget.set(G.carX * 0.42, 1.25, -14);
   camera.lookAt(camTarget);
   const fov = 62 + G.boost * 9;
   if (Math.abs(camera.fov - fov) > 0.05) {
@@ -1216,9 +1839,30 @@ function updateGateState(dt) {
   if (G.gateT >= 1) { G.gateZ = GATE_Z1; resolveQuestion(); }
 }
 
+/* 쇼룸(타이틀) 카메라 */
+function showroomCamera(dt) {
+  G.showT += dt;
+  const a = G.showT * 0.22;
+  const r = 11.4;
+  const tx = Math.sin(a) * r * 0.6;
+  const tz = Math.cos(a) * r;
+  camera.position.x = lerp(camera.position.x, tx, 1 - Math.exp(-dt * 3));
+  camera.position.y = lerp(camera.position.y, 2.9, 1 - Math.exp(-dt * 3));
+  camera.position.z = lerp(camera.position.z, tz, 1 - Math.exp(-dt * 3));
+  camTarget.set(0, 0.7, 0);
+  camera.lookAt(camTarget);
+  if (Math.abs(camera.fov - 40) > 0.1) {
+    camera.fov = lerp(camera.fov, 40, 1 - Math.exp(-dt * 3));
+    camera.updateProjectionMatrix();
+  }
+  car.group.position.x = 0;
+  car.group.position.z = 0;
+  car.group.rotation.z = 0;
+  car.group.rotation.y = Math.sin(G.showT * 0.35) * 0.35;
+}
+
 /* ---------------- main loop ---------------- */
 let last = performance.now();
-let elapsed = 0;
 let fpsAvg = 0;
 
 function frame(now) {
@@ -1226,23 +1870,26 @@ function frame(now) {
   const dt = Math.min(0.05, raw);
   last = now;
   if (raw > 0) fpsAvg = fpsAvg ? fpsAvg * 0.9 + (1 / raw) * 0.1 : 1 / raw;
-  elapsed += dt;
 
   if (G.mode === 'run' && !G.resolving) G.runTime += dt;
 
-  // 시간대 보간
-  G.phaseVal += (G.phaseTarget - G.phaseVal) * Math.min(1, dt * 1.15);
+  G.phaseVal += (G.phaseTarget - G.phaseVal) * Math.min(1, dt * 1.35);
   applyPhase(G.phaseVal);
 
-  // 속도
-  const targetSpeed = G.mode === 'run' ? (G.resolving ? 34 : 22) + G.boost * 26 : 24;
+  const targetSpeed = G.mode === 'run' ? (G.resolving ? 34 : 22) + G.boost * 26 : 18;
   G.speed = lerp(G.speed, targetSpeed, 1 - Math.exp(-dt * 3));
   G.boost = Math.max(0, G.boost - dt * 1.6);
   el.speedlines.classList.toggle('on', G.boost > 0.35);
 
   updateGateState(dt);
   updateWorld(dt, G.speed);
-  updateCar(dt, G.speed);
+  if (G.mode === 'run') {
+    updateCar(dt, G.speed);
+  } else {
+    G.wheelSpin += (G.speed * dt) / 0.4;
+    car.wheels.forEach((w) => { w.rotation.x = G.wheelSpin; });
+    if (!G.camLock) showroomCamera(dt);
+  }
   flame.update(dt);
   burst.update(dt);
   burstBad.update(dt);
@@ -1252,31 +1899,38 @@ function frame(now) {
     if (centerTimer <= 0) el.centerMsg.className = '';
   }
 
-  // 시간 바
   if (G.mode === 'run' && !G.resolving) {
     const left = 1 - G.gateT;
     el.timeBar.style.width = (left * 100).toFixed(1) + '%';
     el.timeBarWrap.classList.toggle('warn', left < 0.34);
   }
 
+  fillLight.position.set(camera.position.x - 2, camera.position.y + 6, camera.position.z + 6);
+  fillLight.target.position.set(car.group.position.x, 0.8, 0);
+  fillLight.intensity = 0.85 + cur.head * 0.4;
   sky.position.copy(camera.position);
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }
 
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) {
-    // 복귀 시 큰 dt 로 튀지 않도록
-    last = performance.now();
-  } else {
-    last = performance.now();
-  }
-});
+document.addEventListener('visibilitychange', () => { last = performance.now(); });
 
-/* ---------------- start ---------------- */
+/* ---------------- 시작 ---------------- */
+const saved = readPick();
+if (saved && CARS[saved.carKind]) {
+  selectCar(saved.carKind);
+}
+buildGradeGrid();
+buildStageGrid();
+buildCarGrid();
+if (saved && GRADES.some((g) => g.id === saved.gradeId)) {
+  G.gradeId = saved.gradeId;
+  buildStageGrid();
+  if (saved.stageNo >= 1 && saved.stageNo <= 10) selectStage(saved.stageNo);
+}
+refreshSelectionUI();
 applyPhase(0);
 setPhaseUI();
-el.best.textContent = readBest() > 0 ? `최고 점수 ${fmt(readBest())}점` : '';
 requestAnimationFrame(frame);
 
 /* ---------------- debug (테스트용, ?debug=1) ---------------- */
@@ -1284,24 +1938,41 @@ if (location.search.includes('debug')) {
   window.__drive = {
     start: startRun,
     choose: chooseLane,
-    // 테스트 전용: 특정 문항·시간대로 즉시 이동 (배포 화면에는 영향 없음)
-    jump(qi, phase) {
-      startRun();
-      G.qIndex = clamp(qi, 0, TOTAL - 1);
-      G.correct = phase >= 2 ? 7 : phase >= 1 ? 4 : 0;
-      G.phaseTarget = phase;
-      G.phaseVal = phase;
+    grade: selectGrade,
+    stage: selectStage,
+    car: selectCarUI,
+    view(kind, deg) {
+      selectCar(kind);
+      G.camLock = true;
+      car.group.rotation.y = 0;
+      const a = (deg || 0) * Math.PI / 180;
+      const r = 15;
+      camera.position.set(Math.sin(a) * r, 3.2, Math.cos(a) * r);
+      camera.fov = 42;
+      camera.updateProjectionMatrix();
+      camera.lookAt(0, 0.75, 0);
+      el.title.classList.add('hide');
+    },
+    unlock() { G.camLock = false; el.title.classList.remove('hide'); },
+    jumpZone(i) {
+      G.phaseTarget = i;
+      G.phaseVal = i;
+      setZone(i);
       setPhaseUI();
-      showQuestion();
     },
     get state() {
+      const q = G.bank ? G.bank[G.qIndex] : null;
       return {
-        mode: G.mode, qIndex: G.qIndex, correctLane: G.correctLane, chosen: G.chosen,
-        correct: G.correct, wrong: G.wrong, combo: G.combo, maxCombo: G.maxCombo,
-        score: G.score, phaseTarget: G.phaseTarget, phaseVal: +G.phaseVal.toFixed(3),
-        gateZ: +G.gateZ.toFixed(2), resolving: G.resolving, lane: G.targetLane,
-        gateCount: gates.length, question: QUESTIONS[G.qIndex] ? QUESTIONS[G.qIndex].prompt : null,
-        fps: fpsAvg, drawCalls: renderer.info.render.calls, tris: renderer.info.render.triangles,
+        mode: G.mode, grade: G.gradeId, stage: G.stageNo, qIndex: G.qIndex,
+        correctLane: G.correctLane, chosen: G.chosen, correct: G.correct, wrong: G.wrong,
+        combo: G.combo, maxCombo: G.maxCombo, score: G.score,
+        phaseTarget: G.phaseTarget, phaseVal: +G.phaseVal.toFixed(3),
+        zone: ZONES[zoneIndex] ? ZONES[zoneIndex].name : null,
+        place: el.placeLabel.textContent,
+        car: carKind, gateZ: +G.gateZ.toFixed(2), resolving: G.resolving,
+        lane: G.targetLane, gateCount: gates.length,
+        question: q ? q.prompt : null, answer: q ? q.answer : null,
+        fps: +fpsAvg.toFixed(1), drawCalls: renderer.info.render.calls, tris: renderer.info.render.triangles,
       };
     },
   };
