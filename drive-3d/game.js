@@ -3,7 +3,7 @@
    Three.js r160 로컬 번들 · 외부 요청 0 · 개인정보 0
    ============================================================ */
 import * as THREE from './three.module.min.js';
-import { GRADES, BANKS } from './questions.js?v=20261215b';
+import { GRADES, BANKS } from './questions.js?v=20261215c';
 
 /* ---------------- helpers ---------------- */
 const $ = (id) => document.getElementById(id);
@@ -869,9 +869,8 @@ function buildBugatti() {
   g.add(new THREE.Mesh(cabin, P.glass));
 
   // 말굽 그릴 (반원 아치)
-  const arch = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.07, 8, 18, Math.PI), P.chrome);
-  arch.rotation.z = Math.PI;
-  arch.position.set(0, 0.52, -2.24);
+  const arch = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.07, 8, 18, Math.PI), P.chrome);
+  arch.position.set(0, 0.44, -2.235);
   g.add(arch);
   const archInner = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.26, 0.08), black);
   archInner.position.set(0, 0.46, -2.20);
