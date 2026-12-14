@@ -313,6 +313,16 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
   .exchip.pin.on{background:var(--gold);border-color:var(--gold);color:#20180A}
   .exchip.hot{border-color:#E8543F;color:#9C2B24;background:#FFF1EE}
 
+  .poly50-practice{display:flex;align-items:center;justify-content:space-between;gap:10px;
+    margin:0 0 14px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;
+    color:var(--navy);background:var(--white);text-decoration:none}
+  .poly50-practice strong,.poly50-practice small{display:block}
+  .poly50-practice strong{font-size:15px}
+  .poly50-practice small{margin-top:3px;color:var(--muted);font-size:12px}
+  .poly50-practice .start{flex:none;border-radius:9px;padding:7px 10px;background:var(--navy);
+    color:#fff;font-size:13px;font-weight:800}
+  .poly50-practice:focus-visible{outline:2px solid var(--gold-d);outline-offset:2px}
+
   .tabs{display:flex;background:var(--tabtrack);border-radius:14px;padding:4px;gap:4px;margin-bottom:16px}
   .tabs button{
     flex:1;border:none;background:transparent;border-radius:11px;padding:11px 6px;font-size:13.5px;
@@ -2777,6 +2787,14 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     render();
   }
 
+  function poly50PracticeCard(st) {
+    var grade = String((st && st.grade) || '').replace(/\s/g, '');
+    if (grade !== '중3') return '';
+    return '<a class="poly50-practice" href="https://dialego-polynomial-50.lunarcupcake2.chatgpt.site" rel="noreferrer">' +
+      '<span><strong>개념원리 다항식 50제</strong><small>중3 공통 · 자동채점 · 진도는 이 기기에 저장</small></span>' +
+      '<span class="start">바로 풀기</span></a>';
+  }
+
   function screenMain() {
     var st = S.student || { name: '', grade: '', team: '' };
     var list = myExamList();
@@ -2872,6 +2890,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
           (!mineCnt ? '<div class="hint" style="margin:-2px 2px 10px">내 학년·반 시험은 아직 없어요. 전체 시험에서 골라 <b>📌 내 목록에 추가</b>하면 다음에도 바로 보여요.</div>' : '') +
           '<div class="exammeta">' + (S.exam ? '총 ' + S.exam.total + '문항 · ' + (isAuto ? '자동채점 · ' : (isPhoto ? '사진 채점 · ' : '')) + (S.exam.active === false ? '지금은 마감' : '지금 입력 가능') : '') + '</div>'
         : '') +
+      poly50PracticeCard(st) +
       tabHtml + tabPane +
       (isDemoToken(S.token) ? '<div class="hint" style="text-align:center">체험 계정 <b>만점테스트</b>로 보는 중이에요. 연습용 화면이라 여기서 남긴 기록은 저장되지 않습니다.</div>' : '') +
       '<div class="stamp">디알레고매쓰랩 · 디알레고의 전사</div>' +
