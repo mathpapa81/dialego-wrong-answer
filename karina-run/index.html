@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>카리나에게 다가가는 수학 15문제 · 디알레고매쓰랩</title>
+<meta name="theme-color" content="#120a18">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  min-height:100dvh;
+  background:
+    radial-gradient(120% 60% at 15% 0%,#3a1a3f 0%,rgba(58,26,63,0) 60%),
+    radial-gradient(100% 50% at 90% 8%,#4a1c2a 0%,rgba(74,28,42,0) 55%),
+    radial-gradient(90% 45% at 50% 100%,#1c1030 0%,rgba(28,16,48,0) 70%),
+    linear-gradient(180deg,#150b1d 0%,#120a18 45%,#0b0710 100%);
+  color:#f6eef8;
+  font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;
+  overflow-x:hidden;
+}
+#app{max-width:430px;margin:0 auto;min-height:100dvh;position:relative;display:flex;flex-direction:column}
+.snow{position:fixed;top:-10px;width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.75);pointer-events:none;animation:snowfall linear infinite;z-index:1}
+@keyframes snowfall{0%{transform:translateY(-20px) translateX(0)}100%{transform:translateY(105vh) translateX(28px)}}
+
+/* ---------- 공통 ---------- */
+.screen{display:none;flex:1;flex-direction:column;padding:16px 16px 22px;position:relative;z-index:2}
+.screen.on{display:flex}
+.btn{
+  border:0;border-radius:14px;padding:15px 18px;font-size:16px;font-weight:700;
+  font-family:inherit;color:#2a0d18;cursor:pointer;width:100%;
+  background:linear-gradient(135deg,#ffd7e6,#ffb0cd 55%,#ff8fb8);
+  box-shadow:0 8px 22px rgba(255,120,170,.28),inset 0 1px 0 rgba(255,255,255,.7);
+  transition:transform .12s ease,filter .12s ease;
+}
+.btn:active{transform:scale(.98);filter:brightness(1.04)}
+.btn.ghost{background:rgba(255,255,255,.08);color:#ffd9e7;box-shadow:inset 0 0 0 1px rgba(255,190,215,.35)}
+.btn.small{padding:11px 14px;font-size:14px;border-radius:12px}
+
+/* ---------- 시작 ---------- */
+#start{padding-top:34px;justify-content:center;align-items:center;text-align:center;gap:14px}
+.ribbon{font-size:11px;letter-spacing:.28em;color:#ffb8d2;opacity:.9}
+.maintitle{font-size:31px;line-height:1.24;font-weight:800;margin:2px 0 0;
+  background:linear-gradient(180deg,#fff 20%,#ffc6dc 90%);-webkit-background-clip:text;background-clip:text;color:transparent;
+  text-shadow:0 6px 26px rgba(255,140,190,.18)}
+.subtitle{font-size:13.5px;color:#cbb6d6;line-height:1.6}
+.hero{margin:14px 0 4px;width:100%;border-radius:22px;overflow:hidden;position:relative;
+  box-shadow:0 18px 42px rgba(0,0,0,.55);border:1px solid rgba(255,190,215,.18)}
+.hero img{display:block;width:100%;height:236px;object-fit:cover;object-position:50% 28%}
+.hero .fade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(18,10,24,.05) 40%,rgba(18,10,24,.92) 100%)}
+.hero .cap{position:absolute;left:14px;right:14px;bottom:12px;font-size:12.5px;color:#ffd9e6;text-align:left;line-height:1.5}
+.rule{display:flex;gap:8px;width:100%;margin:8px 0 2px}
+.rule div{flex:1;background:rgba(255,255,255,.055);border:1px solid rgba(255,200,225,.14);border-radius:12px;padding:9px 6px;font-size:11.5px;color:#dcc9e6;line-height:1.45}
+.rule b{display:block;color:#ffc0d8;font-size:12px;margin-bottom:2px}
+.tiny{font-size:11px;color:#9d8aa8;line-height:1.6}
+
+/* ---------- 헤더/게이지 ---------- */
+#play{padding-top:12px}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
+.dist{display:flex;align-items:baseline;gap:4px}
+.dist .num{font-size:34px;font-weight:800;letter-spacing:-1px;
+  background:linear-gradient(180deg,#fff,#ffb6d3);-webkit-background-clip:text;background-clip:text;color:transparent}
+.dist .unit{font-size:13px;color:#ffc4da;font-weight:700}
+.dist .lb{font-size:11px;color:#a892b4;display:block;margin-bottom:-2px}
+.hearts{font-size:12px;color:#ffb0cb}
+.track{position:relative;height:46px;margin:10px 2px 0}
+.track .line{position:absolute;left:0;right:0;top:26px;height:4px;border-radius:3px;
+  background:linear-gradient(90deg,rgba(255,255,255,.10),rgba(255,175,205,.45));}
+.track .fill{position:absolute;left:0;top:26px;height:4px;border-radius:3px;width:0%;
+  background:linear-gradient(90deg,#ff8fb8,#ffd0e2);box-shadow:0 0 12px rgba(255,140,185,.7);transition:width .55s cubic-bezier(.3,1.4,.5,1)}
+.track .me{position:absolute;top:11px;left:0;transform:translateX(-50%);font-size:18px;transition:left .55s cubic-bezier(.3,1.4,.5,1);filter:drop-shadow(0 2px 6px rgba(0,0,0,.5))}
+.track .her{position:absolute;top:9px;right:-4px;font-size:20px;filter:drop-shadow(0 0 10px rgba(255,140,190,.8))}
+.track .flag{position:absolute;top:38px;font-size:10px;color:#8f7c9c}
+.track .flag.r{right:0}
+.track .flag.l{left:0}
+
+.stagebar{display:flex;align-items:center;gap:8px;margin:6px 0 10px}
+.chip{font-size:11px;font-weight:800;letter-spacing:.04em;padding:5px 9px;border-radius:999px;
+  background:rgba(255,150,195,.14);color:#ffc0d8;border:1px solid rgba(255,160,200,.34);white-space:nowrap}
+.chip.s2{background:rgba(255,205,140,.13);color:#ffdca8;border-color:rgba(255,205,140,.34)}
+.chip.s3{background:rgba(170,190,255,.13);color:#c9d6ff;border-color:rgba(175,195,255,.34)}
+.dots{display:flex;gap:4px;flex:1;justify-content:flex-end}
+.dot{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.14)}
+.dot.ok{background:linear-gradient(180deg,#ffd3e5,#ff8fba);box-shadow:0 0 8px rgba(255,150,190,.8)}
+.dot.now{background:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.25)}
+
+/* ---------- 문제 카드 ---------- */
+.card{background:linear-gradient(180deg,rgba(38,24,48,.92),rgba(24,15,32,.94));
+  border:1px solid rgba(255,195,220,.16);border-radius:20px;padding:16px 15px 14px;
+  box-shadow:0 16px 36px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.06);}
+.qhead{display:flex;align-items:center;justify-content:space-between;font-size:11.5px;color:#b6a0c2;margin-bottom:9px}
+.qno{font-weight:800;color:#ffc2d9;font-size:13px}
+.qtext{font-size:15px;line-height:1.85;color:#f4ecf7;word-break:keep-all}
+.qtext .num{letter-spacing:.02em}
+
+/* 수식 */
+.m{font-family:"Cambria","Georgia","Times New Roman",serif;font-size:1.06em;line-height:1.95}
+.m i{font-style:italic;padding:0 .02em}
+.expr{display:block;margin:.45em 0;font-family:"Cambria","Georgia","Times New Roman",serif;line-height:2.1;font-size:1.06em}
+.frac{display:inline-grid;grid-template-rows:auto auto;vertical-align:-.55em;margin:0 .18em;text-align:center;font-size:.94em}
+.frac .l{border-bottom:1.2px solid currentColor;padding:0 .3em;line-height:1.3}
+.frac .r{padding:0 .3em;line-height:1.3}
+.intg{display:inline-flex;align-items:center;margin:0 .08em;white-space:nowrap}
+.intg .sign{font-size:1.55em;line-height:.92;transform:translateY(.1em)}
+.intg .lims{display:inline-grid;font-size:.6em;line-height:1.06;text-align:left;margin-left:.05em}
+.limt{display:inline-flex;flex-direction:column;align-items:center;vertical-align:-.25em;margin:0 .12em}
+.limt .und{font-size:.58em;line-height:1.1;font-style:normal}
+.cases{display:inline-grid;gap:0;vertical-align:middle;margin:0 .1em;font-size:.96em}
+.cases .row{display:flex;align-items:center;gap:.35em;line-height:1.7}
+.brace{font-size:1.9em;line-height:.9;transform:translateY(.05em)}
+.sqrt .rad{border-top:1.1px solid currentColor;padding:0 .12em}
+
+/* ---------- 보기 ---------- */
+.choices{display:grid;gap:9px;margin-top:14px}
+.ch{display:flex;align-items:center;gap:10px;text-align:left;width:100%;
+  background:rgba(255,255,255,.055);border:1px solid rgba(255,205,225,.15);
+  border-radius:14px;padding:13px 13px;color:#f7eef9;font-family:inherit;
+  font-size:15px;line-height:1.5;cursor:pointer;transition:transform .1s,background .15s,border-color .15s}
+.ch:active{transform:scale(.985)}
+.ch .mk{width:22px;height:22px;border-radius:50%;flex:0 0 22px;display:flex;align-items:center;justify-content:center;
+  font-size:11px;font-weight:800;color:#ffc9de;background:rgba(255,160,200,.14);border:1px solid rgba(255,160,200,.3)}
+.ch.wrong{border-color:rgba(255,110,110,.75);background:rgba(255,80,80,.14);animation:shake .3s}
+.ch.right{border-color:rgba(140,255,190,.8);background:rgba(90,240,160,.16)}
+.ch.dim{opacity:.45}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+
+/* ---------- 피드백 ---------- */
+.fb{margin-top:12px;border-radius:16px;padding:13px 14px;display:none;animation:pop .28s ease}
+.fb.on{display:block}
+.fb.bad{background:rgba(255,90,110,.12);border:1px solid rgba(255,110,130,.35)}
+.fb.good{background:rgba(110,240,175,.12);border:1px solid rgba(120,240,180,.35)}
+.fb .ttl{font-size:13.5px;font-weight:800;margin-bottom:6px;display:flex;align-items:center;gap:6px}
+.fb.bad .ttl{color:#ffb0ba}
+.fb.good .ttl{color:#9bf0c4}
+.fb .sol{font-size:13.5px;line-height:1.8;color:#eadff0}
+.fb .sol b{color:#ffd0e2}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* ---------- 컷신 ---------- */
+#cut{position:fixed;inset:0;z-index:60;display:none;background:rgba(9,5,13,.93);backdrop-filter:blur(6px);
+  padding:22px 16px;overflow-y:auto}
+#cut.on{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;animation:fadein .3s}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+#cut .frame{width:100%;max-width:398px;border-radius:22px;overflow:hidden;position:relative;
+  box-shadow:0 26px 60px rgba(0,0,0,.7),0 0 0 1px rgba(255,190,215,.22);
+  animation:zoomIn .65s cubic-bezier(.2,1.2,.4,1)}
+@keyframes zoomIn{from{transform:scale(.9);opacity:.2}to{transform:scale(1);opacity:1}}
+#cut img{display:block;width:100%;height:auto}
+#cut .glow{position:absolute;inset:0;background:radial-gradient(70% 55% at 50% 30%,rgba(255,190,225,.16),rgba(0,0,0,0) 70%);pointer-events:none}
+#cut .kicker{font-size:11.5px;letter-spacing:.22em;color:#ffb9d4}
+#cut h2{margin:0;font-size:23px;line-height:1.3;text-align:center;
+  background:linear-gradient(180deg,#fff,#ffc3db);-webkit-background-clip:text;background-clip:text;color:transparent}
+#cut p{margin:0;font-size:13.5px;color:#d8c7d5;line-height:1.7;text-align:center;max-width:370px}
+#cut .btns{width:100%;max-width:398px;display:grid;gap:8px}
+.rewardtag{position:absolute;left:12px;top:12px;font-size:11px;font-weight:800;padding:5px 9px;border-radius:999px;
+  background:rgba(20,10,26,.65);color:#ffd6e6;border:1px solid rgba(255,190,220,.35);backdrop-filter:blur(4px)}
+
+/* ---------- 갤러리 ---------- */
+.gal{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+.galitem{position:relative;border-radius:16px;overflow:hidden;border:1px solid rgba(255,195,220,.16);background:rgba(255,255,255,.04);aspect-ratio:3/4;cursor:pointer}
+.galitem img{width:100%;height:100%;object-fit:cover;display:block}
+.galitem .lock{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  background:rgba(16,9,22,.86);color:#a793b2;font-size:12px;text-align:center;padding:8px;line-height:1.4}
+.galitem .lock span{font-size:20px;opacity:.8}
+.galitem .nm{position:absolute;left:0;right:0;bottom:0;padding:18px 8px 7px;font-size:11.5px;color:#ffd8e6;
+  background:linear-gradient(180deg,rgba(0,0,0,0),rgba(10,5,15,.88))}
+.hdr{display:flex;align-items:center;justify-content:space-between;margin:2px 0 6px}
+.hdr h1{font-size:18px;margin:0;font-weight:800}
+.backbtn{background:rgba(255,255,255,.07);border:1px solid rgba(255,200,225,.2);color:#ffd6e6;border-radius:10px;
+  padding:7px 11px;font-size:12px;font-family:inherit;cursor:pointer}
+.sect{margin-top:14px;font-size:12px;color:#a892b4}
+.footnote{margin-top:auto;padding-top:14px;text-align:center;font-size:10.5px;color:#7f6c8b;line-height:1.6}
+
+/* ---------- 결과 ---------- */
+#done{justify-content:center;text-align:center;gap:12px}
+#done img{width:100%;border-radius:20px;box-shadow:0 20px 48px rgba(0,0,0,.6);border:1px solid rgba(255,190,220,.2)}
+.stat{background:rgba(255,255,255,.055);border:1px solid rgba(255,200,225,.14);border-radius:16px;padding:13px;width:100%;
+  display:flex;justify-content:space-around;font-size:12px;color:#c8b4d4}
+.stat b{display:block;font-size:19px;color:#ffc9de;margin-bottom:2px}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- 시작 화면 -->
+  <section id="start" class="screen on">
+    <div class="ribbon">D I A L E G O · M A T H L A B</div>
+    <h1 class="maintitle">카리나에게<br>다가가는 수학</h1>
+    <p class="subtitle">대건고2 기말대비 · 15문제<br>맞힐수록 100m가 0m가 됩니다</p>
+    <div class="hero">
+      <img src="assets/hero_title.jpg" alt="">
+      <div class="fade"></div>
+      <div class="cap">3문제 · 5문제 · 10문제 · 15문제<br>마다 특별한 순간이 열려요 💗</div>
+    </div>
+    <div class="rule">
+      <div><b>① 3문제</b>윙크 😉</div>
+      <div><b>② 5문제</b>하이파이브 🙌</div>
+      <div><b>③ 10문제</b>허그타임 🫂</div>
+      <div><b>④ 15문제</b>무대 직관 🎤</div>
+    </div>
+    <button class="btn" id="startBtn" style="margin-top:8px">시작하기 💗</button>
+    <button class="btn ghost small" id="galBtn0" style="margin-top:2px">해금한 장면 갤러리</button>
+    <p class="tiny">틀려도 괜찮아요. 한 줄 핵심 풀이를 보고 다시 도전할 수 있어요.</p>
+  </section>
+
+  <!-- 게임 화면 -->
+  <section id="play" class="screen">
+    <div class="top">
+      <div class="dist">
+        <span><span class="lb">카리나까지</span><span class="num" id="distNum">100</span><span class="unit">m</span></span>
+      </div>
+      <div class="hearts" id="hearts">💗 0 / 15</div>
+    </div>
+    <div class="track">
+      <div class="line"></div>
+      <div class="fill" id="trackFill"></div>
+      <div class="me" id="trackMe">🧑‍🎓</div>
+      <div class="her">💃</div>
+      <div class="flag l">출발</div>
+      <div class="flag r">0m</div>
+    </div>
+    <div class="stagebar">
+      <span class="chip" id="stageChip">STAGE 1 · 기본</span>
+      <div class="dots" id="dots"></div>
+    </div>
+
+    <div class="card">
+      <div class="qhead"><span class="qno" id="qno">Q1</span><span id="qsrc">기본 21제 · 01번</span></div>
+      <div class="qtext" id="qtext"></div>
+      <div class="choices" id="choices"></div>
+    </div>
+
+    <div class="fb" id="fb">
+      <div class="ttl" id="fbTtl"></div>
+      <div class="sol" id="fbSol"></div>
+      <button class="btn small ghost" id="retryBtn" style="margin-top:10px;display:none">다시 도전 🔄</button>
+      <button class="btn small" id="nextBtn" style="margin-top:10px;display:none">다음 문제 →</button>
+    </div>
+
+    <div class="footnote">디알레고매쓰랩 · 대건고2 기말대비 15문항</div>
+  </section>
+
+  <!-- 갤러리 -->
+  <section id="gallery" class="screen">
+    <div class="hdr"><h1>해금한 장면 🎬</h1><button class="backbtn" id="backBtn">← 돌아가기</button></div>
+    <div class="sect" id="galCount"></div>
+    <div class="gal" id="galGrid"></div>
+    <p class="tiny" style="margin-top:14px">문제를 맞혀서 열린 장면은 여기에서 몇 번이든 다시 볼 수 있어요.</p>
+  </section>
+
+  <!-- 결과 -->
+  <section id="done" class="screen">
+    <div class="ribbon">C O N C E R T · F I N A L E</div>
+    <h1 class="maintitle" style="font-size:26px">0m · 바로 앞에<br>카리나가 있어요</h1>
+    <img src="assets/scene4_stage.jpg" alt="">
+    <div class="stat">
+      <div><b id="stTry">15</b>도전한 문제</div>
+      <div><b id="stWrong">0</b>틀린 횟수</div>
+      <div><b id="stAll">4/4</b>해금 장면</div>
+    </div>
+    <button class="btn" id="galBtn2">4장면 모두 다시 보기</button>
+    <button class="btn ghost small" id="againBtn">처음부터 다시 도전</button>
+    <p class="tiny">오늘 잡은 한 문제, 내일 역전의 명수가 된다.</p>
+  </section>
+</div>
+
+<!-- 컷신 -->
+<div id="cut">
+  <div class="rewardtag" id="cutTag">REWARD 1</div>
+  <div class="frame"><img id="cutImg" src="" alt=""><div class="glow"></div></div>
+  <div class="kicker" id="cutKicker">3문제 정답 · 80m</div>
+  <h2 id="cutTitle"></h2>
+  <p id="cutDesc"></p>
+  <div class="btns">
+    <button class="btn" id="cutBtn">계속하기</button>
+    <button class="btn ghost small" id="cutGal" style="display:none">갤러리에서 보기</button>
+  </div>
+</div>
+
+<script>
+/* ================= 수식 도우미 (외부 라이브러리 없음) ================= */
+const it  = s => '<i>'+s+'</i>';
+const F   = (a,b) => '<span class="frac"><span class="l">'+a+'</span><span class="r">'+b+'</span></span>';
+const IN  = (hi,lo) => '<span class="intg"><span class="sign">∫</span><span class="lims"><span>'+hi+'</span><span>'+lo+'</span></span></span>';
+const LIM = s => '<span class="limt">lim<span class="und">'+s+'</span></span>';
+const SUP = s => '<sup>'+s+'</sup>';
+const SUB = s => '<sub>'+s+'</sub>';
+const SQ  = s => '<span class="sqrt"><span class="rad">'+s+'</span></span>';
+const CASE = (a,b) => '<span class="cases"><span class="row"><span class="brace">{</span><span>'+a+'</span></span><span class="row"><span class="brace" style="opacity:0">{</span><span>'+b+'</span></span></span>';
+const CASE3 = (a,b) => '<span class="cases"><span class="row"><span class="brace">{</span><span>'+a+'</span></span><span class="row"><span class="brace" style="opacity:0">{</span><span>'+b+'</span></span></span>';
+
+/* ================= 15문항 ================= */
+const DATA = [
+/* ---------- STAGE 1 : 제1회 01~05 ---------- */
+{
+  stage:1, src:'기본 21제 · 01번',
+  q:'0이 아닌 모든 실수 '+it('h')+'에 대하여 다항함수 '+it('f')+'의 '+it('x')+'=3에서 '+it('x')+'=3+'+it('h')+'까지의 평균변화율은 3'+it('h')+'²−2'+it('h')+'+7이다. '+it('f')+'′'+'(3)을 구하시오.',
+  ch:['3','5','7','9','11'], ans:2,
+  sol:'평균변화율 '+F(it('f')+'(3+'+it('h')+')−'+it('f')+'(3)','h')+' = 3'+it('h')+'²−2'+it('h')+'+7 에서 '+it('h')+'→0이면 앞의 두 항이 사라지므로 <b>'+it('f')+'′(3)=7</b>.'
+},
+{
+  stage:1, src:'기본 21제 · 02번',
+  q:'함수 '+it('f')+'('+it('x')+')를 다음과 같이 정의한다.<span class="expr">'+it('f')+'('+it('x')+') = '+CASE(it('ax')+'³−11 &nbsp;('+it('x')+'&lt;2)', it('ax')+'+7 &nbsp;('+it('x')+'≥2)')+'</span>실수 전체에서 연속이 되도록 하는 '+it('a')+'를 구하시오.',
+  ch:['1','2','3','6','18'], ans:2,
+  sol:'경계 '+it('x')+'=2에서 좌극한 8'+it('a')+'−11과 함숫값(우극한) 2'+it('a')+'+7이 같아야 하므로 6'+it('a')+'=18, <b>'+it('a')+'=3</b>.'
+},
+{
+  stage:1, src:'기본 21제 · 03번',
+  q:'함수 '+it('f')+'가 모든 실수 '+it('x')+'에서 '+it('f')+'('+it('x')+') = 4'+it('x')+' + '+IN('2','0')+it('f')+'('+it('t')+') d'+it('t')+' 를 만족시킨다. '+it('f')+'(5)를 구하시오.',
+  ch:['8','10','12','14','16'], ans:2,
+  sol:'양 끝이 고정된 적분은 상수다. '+it('I')+'=∫₀²'+it('f')+'('+it('t')+')d'+it('t')+'라 두면 '+it('I')+'=8+2'+it('I')+'에서 '+it('I')+'=−8. 따라서 '+it('f')+'(5)=20−8=<b>12</b>.'
+},
+{
+  stage:1, src:'기본 21제 · 04번',
+  q:'다항함수 '+it('f')+'가 <span class="expr">'+LIM(it('h')+'→0')+' '+F(it('f')+'(3+'+it('h')+')−9','4'+it('h'))+' = 2</span>를 만족시킨다. '+it('f')+'(3)+'+it('f')+'′(3)을 구하시오.',
+  ch:['11','13','17','19','21'], ans:2,
+  sol:'분모가 0으로 가는데 극한이 유한하므로 분자도 0 → '+it('f')+'(3)=9. 남은 극한은 '+F('1','4')+it('f')+'′(3)=2 이므로 '+it('f')+'′(3)=8. 합은 9+8=<b>17</b>.'
+},
+{
+  stage:1, src:'기본 21제 · 05번',
+  q:'두 함수 '+it('f')+', '+it('g')+'가 <span class="expr">'+LIM(it('x')+'→3')+' '+F(it('f')+'('+it('x')+')',it('x')+'−3')+' = 12</span><span class="expr">'+LIM(it('x')+'→3')+' '+F(it('g')+'('+it('x')+')',it('x')+'²−9')+' = 4</span>를 만족시킨다. '+LIM(it('x')+'→3')+' '+F('('+it('x')+'+3)'+it('f')+'('+it('x')+')',it('g')+'('+it('x')+')')+' 를 구하시오.',
+  ch:['2','3','4','8','12'], ans:1,
+  sol:it('x')+'²−9=('+it('x')+'−3)('+it('x')+'+3)이므로 주어진 식은 '+F(it('f')+'('+it('x')+')',it('x')+'−3')+' ÷ '+F(it('g')+'('+it('x')+')',it('x')+'²−9')+'. 12÷4=<b>3</b>.'
+},
+/* ---------- STAGE 2 : 제1회 09·10 + 제2회 01·02·03 ---------- */
+{
+  stage:2, src:'기본 21제 · 09번',
+  q:'다항함수 '+it('f')+'가 모든 실수에서 <span class="expr">'+IN(it('x'),'3')+it('f')+'('+it('t')+') d'+it('t')+' = '+it('x')+'³+'+it('ax')+'²−7'+it('x')+'−15</span>를 만족시킨다. '+it('f')+'('+it('a')+')를 구하시오.',
+  ch:['−8','−5','−3','−2','1'], ans:3,
+  sol:'위끝과 아래끝을 같게 '+it('x')+'=3을 넣으면 0=27+9'+it('a')+'−21−15에서 '+it('a')+'=1. 양변을 미분하면 '+it('f')+'('+it('x')+')=3'+it('x')+'²+2'+it('ax')+'−7 이므로 '+it('f')+'(1)=3+2−7=<b>−2</b>.'
+},
+{
+  stage:2, src:'기본 21제 · 10번',
+  q:'삼차함수 '+it('f')+'의 도함수의 두 실근 '+it('α')+', '+it('β')+'가 |'+it('α')+'−'+it('β')+'|=9를 만족시킨다. 두 점 ('+it('α')+', '+it('f')+'('+it('α')+')), ('+it('β')+', '+it('f')+'('+it('β')+')) 사이 거리가 15일 때 극댓값과 극솟값의 차를 구하시오.',
+  ch:['6','9','12','15','24'], ans:2,
+  sol:'가로 거리 9, 두 점 사이 거리(빗변) 15 → 세로 거리 '+SQ('15²−9²')+'=12. 두 임계점이 극댓점·극솟점이므로 극값의 차는 <b>12</b>.'
+},
+{
+  stage:2, src:'실전 21제 · 01번',
+  q:'최고차항의 계수가 1이고 '+it('f')+'(0)=4인 삼차함수 '+it('f')+'가 <span class="expr">'+LIM(it('x')+'→1')+' '+F(it('f')+'('+it('x')+')−3'+it('x')+'²',it('x')+'−1')+' = 2</span>를 만족시킨다. '+it('x')+'=3인 점에서 접선의 기울기를 구하시오.',
+  ch:['48','54','60','63','66'], ans:2,
+  sol:'극한이 유한하므로 '+it('f')+'(1)=3, 그리고 '+it('f')+'′(1)−6=2에서 '+it('f')+'′(1)=8. '+it('f')+'='+it('x')+'³+'+it('bx')+'²+'+it('cx')+'+4 꼴에서 '+it('b')+'+'+it('c')+'=−2, 2'+it('b')+'+'+it('c')+'=5 → '+it('b')+'=7, '+it('c')+'=−9. 기울기는 <b>'+it('f')+'′(3)=60</b>.'
+},
+{
+  stage:2, src:'실전 21제 · 02번',
+  q:'연속함수 '+it('f')+'가 모든 실수에서 ('+it('x')+'−3)'+it('f')+'('+it('x')+') = '+it('x')+'³+'+it('ax')+'+'+it('b')+'를 만족시킨다. '+it('f')+'(3)=7일 때 '+it('ab')+'를 구하시오.',
+  ch:['−693','−660','−33','13','660'], ans:1,
+  sol:it('x')+'=3을 넣으면 27+3'+it('a')+'+'+it('b')+'=0이라 우변이 ('+it('x')+'−3)('+it('x')+'²+3'+it('x')+'+'+it('a')+'+9)로 나뉜다. 연속성에서 '+it('f')+'(3)=27+'+it('a')+'=7 → '+it('a')+'=−20, '+it('b')+'=33. 곱은 <b>−660</b>.'
+},
+{
+  stage:2, src:'실전 21제 · 03번',
+  q:'다항함수 '+it('F')+', '+it('g')+'가 '+it('F')+'′('+it('x')+')='+it('x')+it('g')+'('+it('x')+'), {'+it('F')+'('+it('x')+')−'+it('g')+'('+it('x')+')}′ = 8'+it('x')+'³+2'+it('x')+'를 만족시킨다. '+it('g')+'(1)을 구하시오.',
+  ch:['18','22','26','28','34'], ans:2,
+  sol:'두 식을 빼면 '+it('xg')+'−'+it('g')+'′ = 8'+it('x')+'³+2'+it('x')+'. 최고차항은 '+it('xg')+'에서만 나오므로 '+it('g')+'='+it('ax')+'²+'+it('bx')+'+'+it('c')+'이고, 전개해 계수를 비교하면 '+it('a')+'=8, '+it('b')+'=0, '+it('c')+'=18. <b>'+it('g')+'(1)=26</b>.'
+},
+/* ---------- STAGE 3 : 제2회 13·19 + 제3회 01·02·03 ---------- */
+{
+  stage:3, src:'실전 21제 · 13번',
+  q:'다항함수 '+it('f')+'의 한 부정적분 '+it('g')+'가 <span class="expr">'+it('f')+'('+it('x')+') = 6'+it('x')+' + 2'+IN('1','0')+it('g')+'('+it('t')+') d'+it('t')+'</span><span class="expr">'+it('g')+'(0) − '+IN('1','0')+it('g')+'('+it('t')+') d'+it('t')+' = −1</span>을 만족시킨다. '+it('g')+'(1)을 구하시오.',
+  ch:['1','2',F('5','2'),'3',F('7','2')], ans:1,
+  sol:it('I')+'=∫₀¹'+it('g')+'( '+it('t')+')d'+it('t')+'라 하면 '+it('g')+'(0)='+it('I')+'−1이고 '+it('g')+'('+it('x')+')=3'+it('x')+'²+2'+it('Ix')+'+'+it('I')+'−1. 0부터 1까지 적분하면 '+it('I')+'=2'+it('I')+'에서 '+it('I')+'=0. 그러므로 '+it('g')+'(1)=3−1=<b>2</b>.'
+},
+{
+  stage:3, src:'실전 21제 · 19번',
+  q:'원점에서 출발한 점의 연속인 속도는 0&lt;'+it('a')+'&lt;'+it('b')+'&lt;'+it('c')+'에 대하여 (0, '+it('a')+')에서 음수, ('+it('a')+', '+it('b')+')에서 양수, ('+it('b')+', '+it('c')+')에서 음수다. '+it('X')+'('+it('a')+')=−24, '+it('X')+'('+it('c')+')=−16이며 '+IN(it('b'),'0')+it('v')+'('+it('t')+')d'+it('t')+' = '+IN(it('c'),it('b'))+it('v')+'('+it('t')+')d'+it('t')+'이다. 0≤'+it('t')+'≤'+it('c')+'에서 |'+it('X')+'('+it('t')+')|=10을 만족시키는 시각은 몇 개인가?',
+  ch:['2','3','4','5','6'], ans:1,
+  sol:'두 변위가 같다는 조건에서 '+it('X')+'('+it('b')+')−0 = '+it('X')+'('+it('c')+')−'+it('X')+'('+it('b')+') → '+it('X')+'('+it('b')+')=−8. 위치는 0 → −24 → −8 → −16 으로 움직이고, 높이 <b>−10</b>을 세 구간에서 한 번씩 지난다(높이 10에는 닿지 않음). 따라서 <b>3개</b>.'
+},
+{
+  stage:3, src:'1등급 도전 · 01번',
+  q:'양수 '+it('a')+'와 일차함수 '+it('f')+'에 대하여 <span class="expr">'+it('G')+'('+it('x')+') = '+IN(it('x'),'0')+'('+it('t')+'²−9){|'+it('f')+'('+it('t')+')|−'+it('a')+'} d'+it('t')+'</span>라 하자. '+it('G')+'는 극값을 갖지 않고 '+it('G')+'(3)='+F('135','2')+'이다. '+IN('6','−6')+'||'+it('f')+'('+it('x')+')|−'+it('a')+'| d'+it('x')+'를 구하시오.',
+  ch:['18','24','36','54','72'], ans:2,
+  sol:'극값이 없으려면 '+it('x')+'=±3에서 |'+it('f')+'|−'+it('a')+'도 함께 0이어야 한다 → '+it('f')+'('+it('x')+')='+it('mx')+', '+it('a')+'=3|'+it('m')+'|. '+it('G')+'(3)='+F('135','4')+'|'+it('m')+'|='+F('135','2')+'에서 |'+it('m')+'|=2. 목표는 4'+IN('6','0')+'||'+it('x')+'|−3|d'+it('x')+' = 4·(9) = <b>36</b>.'
+},
+{
+  stage:3, src:'1등급 도전 · 02번',
+  q:'최고차항의 계수가 3인 삼차함수 '+it('f')+'가 양수 '+it('a')+'에 대하여 '+it('f')+'(0)='+it('f')+'('+it('a')+')='+it('f')+'′('+it('a')+')=0을 만족시킨다. '+it('g')+'′('+it('x')+')='+it('f')+'('+it('x')+')+'+it('xf')+'′('+it('x')+')이고 '+it('g')+'의 극댓값은 48, 극솟값은 0이다. 시각 '+it('t')+'≥0에서 위치가 '+it('f')+'('+it('t')+')인 점이 처음 원점으로 돌아올 때까지의 이동거리를 구하시오.',
+  ch:[F('256','9'),F('512','9'),F('256','3'),F('512','3'),'128'], ans:1,
+  sol:it('f')+'('+it('x')+')=3'+it('x')+'('+it('x')+'−'+it('a')+')², '+it('g')+'='+it('xf')+'(x)+C=3'+it('x')+'²('+it('x')+'−'+it('a')+')²+C. 극댓값 '+F('3'+it('a')+'⁴','16')+'=48에서 '+it('a')+'=4. '+it('t')+'=4에서 처음 원점으로 돌아오고 '+F('4','3')+'에서 방향을 바꾸므로 거리는 2'+it('f')+'('+F('4','3')+')=<b>'+F('512','9')+'</b>.'
+},
+{
+  stage:3, src:'1등급 도전 · 03번',
+  q:'자연수 '+it('a')+'에 대하여 모든 실수 '+it('x')+'에서 −'+it('x')+'⁴−2'+it('x')+'³−'+it('x')+'² ≤ 12'+it('x')+'+'+it('k')+' ≤ 3'+it('x')+'²+'+it('a')+'를 만족시키는 자연수 '+it('k')+'가 정확히 6개이다. 연속함수 '+it('h')+'는 모든 실수에서 '+it('h')+'(−'+it('x')+')='+it('h')+'('+it('x')+'), '+it('h')+'('+it('x')+'+2)='+it('h')+'('+it('x')+')이고 '+IN('1','−1')+'(2'+it('x')+'+3)'+it('h')+'('+it('x')+')d'+it('x')+' = '+it('a')+'−7을 만족시킨다. '+IN('14','−8')+it('h')+'('+it('x')+')d'+it('x')+'를 구하시오.',
+  ch:['90','100','110','120','132'], ans:2,
+  sol:'왼쪽 부등식은 '+it('k')+' ≥ −'+it('x')+'⁴−2'+it('x')+'³−'+it('x')+'²−12'+it('x')+'의 최댓값 20, 오른쪽은 '+it('k')+' ≤ '+it('a')+'−12. 자연수 6개면 '+it('a')+'=37. 2'+it('xh')+'는 홀함수이므로 3'+IN('1','−1')+it('h')+'='+it('a')+'−7=30 → 한 주기 적분 10. 22는 주기 2의 11배이므로 <b>110</b>.'
+}
+];
+
+/* ================= 보상 ================= */
+const REWARDS = {
+  3:  {tag:'REWARD 1', kicker:'😉 3문제 정답', img:'assets/scene1_wink.jpg', title:'카리나가 윙크했어요', desc:'"어? 벌써 왔어?" 살짝 윙크하며 손을 흔들어 줍니다. 이제 80m!'},
+  5:  {tag:'REWARD 2', kicker:'🙌 STAGE 1 클리어 · 5문제', img:'assets/scene2_highfive.jpg', title:'하이파이브!', desc:'"첫 관문 통과! 여기까지 잘 왔어." 캠퍼스 불빛 아래에서 손바닥을 마주칩니다. 이제 67m!'},
+  10: {tag:'REWARD 3', kicker:'🫂 STAGE 2 클리어 · 10문제', img:'assets/scene3_hug.jpg', title:'허그타임', desc:'"고생했어, 이리 와." 두 팔을 벌려 다정하게 안아 줍니다. 이제 33m, 마지막 스테이지!'},
+  15: {tag:'REWARD 4', kicker:'🎤 FINAL · 15문제', img:'assets/scene4_stage.jpg', title:'무대 바로 앞 1열', desc:'0m. 반짝이는 응원봉 물결 속, 무대 바로 앞에서 카리나가 당신을 보며 노래합니다.'}
+};
+
+/* ================= 상태 ================= */
+const KEY='karinaRun.v1';
+let S = {i:0, rights:0, wrong:0, unlocked:[], wrongOn:false};
+try{ const raw=localStorage.getItem(KEY); if(raw){ const p=JSON.parse(raw); if(p&&Array.isArray(p.unlocked)) S=p; } }catch(e){}
+S.wrongOn=false;
+
+const $ = id => document.getElementById(id);
+const show = id => { document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on')); $(id).classList.add('on'); };
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify({i:S.i,rights:S.rights,wrong:S.wrong,unlocked:S.unlocked})); }catch(e){} }
+
+/* 눈 */
+(function(){
+  for(let n=0;n<16;n++){
+    const s=document.createElement('div'); s.className='snow';
+    s.style.left=(Math.random()*100)+'%';
+    s.style.animationDuration=(7+Math.random()*9).toFixed(1)+'s';
+    s.style.animationDelay=(-Math.random()*12).toFixed(1)+'s';
+    s.style.opacity=(0.25+Math.random()*0.5).toFixed(2);
+    s.style.width=s.style.height=(2+Math.random()*4).toFixed(1)+'px';
+    document.body.appendChild(s);
+  }
+})();
+
+/* 소리 (WebAudio, 외부 파일 없음) */
+let AC=null, muted=false;
+function tone(freqs, dur, type, gain){
+  if(muted) return;
+  try{
+    AC = AC || new (window.AudioContext||window.webkitAudioContext)();
+    freqs.forEach((f,idx)=>{
+      const o=AC.createOscillator(), g=AC.createGain();
+      o.type=type||'sine'; o.frequency.value=f;
+      const t0=AC.currentTime+idx*0.06;
+      g.gain.setValueAtTime(0,t0);
+      g.gain.linearRampToValueAtTime(gain||0.07,t0+0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001,t0+(dur||0.25));
+      o.connect(g); g.connect(AC.destination); o.start(t0); o.stop(t0+(dur||0.25)+0.05);
+    });
+  }catch(e){}
+}
+
+/* ================= 게이지 ================= */
+function remaining(){ return Math.round(100*(15-S.rights)/15); }
+function paintGauge(){
+  $('distNum').textContent = remaining();
+  $('trackFill').style.width = (S.rights/15*100)+'%';
+  $('trackMe').style.left = (S.rights/15*100)+'%';
+  $('hearts').textContent = '💗 '+S.rights+' / 15';
+  const d=$('dots'); d.innerHTML='';
+  for(let n=0;n<15;n++){
+    const e=document.createElement('span');
+    e.className='dot'+(n<S.rights?' ok':(n===S.rights?' now':''));
+    d.appendChild(e);
+  }
+  const st=Math.min(3, Math.floor(S.rights/5)+1);
+  const chip=$('stageChip');
+  chip.className='chip'+(st===2?' s2':st===3?' s3':'');
+  chip.textContent = st===1?'STAGE 1 · 기본':st===2?'STAGE 2 · 실전':'STAGE 3 · 1등급';
+}
+
+/* ================= 문제 ================= */
+function paintQuestion(){
+  const q=DATA[S.i];
+  $('qno').textContent='Q'+(S.i+1);
+  $('qsrc').textContent=q.src;
+  $('qtext').className='qtext m';
+  $('qtext').innerHTML=q.q;
+  const box=$('choices'); box.innerHTML='';
+  const mk=['①','②','③','④','⑤'];
+  q.ch.forEach((c,idx)=>{
+    const b=document.createElement('button');
+    b.className='ch'; b.type='button';
+    b.innerHTML='<span class="mk">'+mk[idx]+'</span><span class="m">'+c+'</span>';
+    b.addEventListener('click',()=>answer(idx,b));
+    box.appendChild(b);
+  });
+  $('fb').className='fb';
+  $('fbTtl').textContent=''; $('fbSol').innerHTML='';
+  $('retryBtn').style.display='none'; $('nextBtn').style.display='none';
+  S.wrongOn=false; autoOpened=false;
+  paintGauge();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function answer(idx,el){
+  if(S.wrongOn) return;
+  const q=DATA[S.i];
+  const btns=[...$('choices').children];
+  if(idx===q.ans){
+    el.classList.add('right');
+    btns.forEach((b,k)=>{ if(k!==idx) b.classList.add('dim'); b.disabled=true; });
+    S.rights++;
+    tone([880,1180],0.22,'sine',0.05);
+    const fb=$('fb'); fb.className='fb good on';
+    $('fbTtl').textContent='정답이에요! '+ (remaining()===0?'0m 도착': remaining()+'m 남았어요') ;
+    $('fbSol').innerHTML=q.sol;
+    $('nextBtn').style.display='block';
+    $('nextBtn').textContent = (S.rights===3||S.rights===5||S.rights===10||S.rights===15) ? '특별한 순간 보기 💗' : (S.rights>=15?'마지막 장면 보기 🎤':'다음 문제 →');
+    paintGauge(); save();
+    if(REWARDS[S.rights]) setTimeout(()=>{ if(!autoOpened) showCut(S.rights,'reward'); }, 900);
+  }else{
+    el.classList.add('wrong');
+    S.wrongOn=true;
+    S.wrong++;
+    tone([300,240],0.2,'triangle',0.045);
+    btns.forEach(b=>b.disabled=true);
+    const fb=$('fb'); fb.className='fb bad on';
+    $('fbTtl').textContent='아쉬워요 — 한 줄 핵심 풀이';
+    $('fbSol').innerHTML=q.sol;
+    $('retryBtn').style.display='block';
+    $('nextBtn').style.display='none';
+    save();
+  }
+}
+
+/* ================= 컷신 ================= */
+let cutMode=null, cutN=0, autoOpened=false;
+function showCut(n, mode){
+  const r=REWARDS[n]; if(!r) return;
+  cutMode=mode; cutN=n; autoOpened=true;
+  if(mode==='reward' && S.unlocked.indexOf(n)<0){ S.unlocked.push(n); S.unlocked.sort((a,b)=>a-b); save(); }
+  $('cutTag').textContent=r.tag;
+  $('cutKicker').textContent=r.kicker+(mode==='reward'&&n<15?' · 카리나까지 '+remaining()+'m':(mode==='reward'&&n===15?' · 0m':''));
+  $('cutImg').src=r.img;
+  $('cutTitle').textContent=r.title;
+  $('cutDesc').textContent=r.desc;
+  $('cutGal').style.display = (mode==='reward'&&n===15)?'block':'none';
+  $('cutBtn').textContent = mode==='gallery' ? '닫기' : (n===15 ? '엔딩 보기 ✨' : '계속하기');
+  $('cut').classList.add('on');
+  if(mode==='reward') tone([523,659,784],0.5,'sine',0.05);
+}
+function closeCut(){ $('cut').classList.remove('on'); cutMode=null; }
+
+function next(){
+  if(S.rights>=15){ finish(); return; }
+  S.i = Math.min(14, S.i+1);
+  paintQuestion(); save();
+}
+
+function finish(){
+  $('cut').classList.remove('on');
+  const tried=S.i+1;
+  $('stTry').textContent = Math.max(15, tried);
+  $('stWrong').textContent = S.wrong;
+  $('stAll').textContent = S.unlocked.length+'/4';
+  show('done');
+  tone([523,659,784,1046],0.7,'sine',0.06);
+}
+
+/* ================= 갤러리 ================= */
+const GAL = [
+  {n:3,  name:'😉 윙크',        img:'assets/scene1_wink.jpg',     need:'3문제 정답'},
+  {n:5,  name:'🙌 하이파이브',  img:'assets/scene2_highfive.jpg', need:'STAGE 1 클리어'},
+  {n:10, name:'🫂 허그타임',    img:'assets/scene3_hug.jpg',      need:'STAGE 2 클리어'},
+  {n:15, name:'🎤 무대 직관',   img:'assets/scene4_stage.jpg',    need:'STAGE 3 클리어'}
+];
+function paintGallery(){
+  const g=$('galGrid'); g.innerHTML='';
+  GAL.forEach(item=>{
+    const open = S.unlocked.indexOf(item.n)>=0;
+    const d=document.createElement('div'); d.className='galitem';
+    d.innerHTML = open
+      ? '<img src="'+item.img+'" alt=""><div class="nm">'+item.name+'</div>'
+      : '<img src="'+item.img+'" alt="" style="filter:blur(14px) brightness(.5)"><div class="lock"><span>🔒</span>'+item.need+'<br>달성하면 열려요</div>';
+    if(open) d.addEventListener('click',()=>openOnly(item.n));
+    g.appendChild(d);
+  });
+  $('galCount').textContent = S.unlocked.length+' / 4 장면 해금 · 카리나까지 '+remaining()+'m';
+}
+function openOnly(n){ showCut(n,'gallery'); }
+
+/* ================= 이벤트 ================= */
+$('startBtn').onclick = ()=>{ show('play'); paintQuestion(); tone([659,880],0.2,'sine',0.05); };
+$('galBtn0').onclick = ()=>{ paintGallery(); show('gallery'); };
+$('galBtn2').onclick = ()=>{ paintGallery(); show('gallery'); };
+$('backBtn').onclick = ()=>{ if(S.rights>=15){ finish(); } else if(S.rights>0||S.i>0){ show('play'); paintQuestion(); } else { show('start'); } };
+$('retryBtn').onclick = ()=>{ paintQuestion(); };
+$('nextBtn').onclick = ()=>{ if(cutMode===null && REWARDS[S.rights] && !autoOpened){ showCut(S.rights,'reward'); } else { next(); } };
+$('cutBtn').onclick = ()=>{
+  if(cutMode==='gallery'){ closeCut(); paintGallery(); show('gallery'); return; }
+  if(cutN===15){ closeCut(); finish(); return; }
+  closeCut(); next();
+};
+$('cutGal').onclick = ()=>{ closeCut(); paintGallery(); show('gallery'); };
+$('againBtn').onclick = ()=>{ S={i:0,rights:0,wrong:0,unlocked:[],wrongOn:false}; save(); show('play'); paintQuestion(); };
+
+/* 첫 화면 */
+paintGauge();
+</script>
+</body>
+</html>
