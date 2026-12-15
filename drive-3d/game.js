@@ -2746,6 +2746,18 @@ if (location.search.includes('debug')) {
     },
     boostHold(v) { G.boostHold = v || 0; G.boost = v || 0; },
     freeze(v) { G.frozen = !!v; },
+    /* 검증용: 게이트를 원하는 거리에 세우고 간판이 화면을 가리지 않게 정지 */
+    poseShot(z = -72) {
+      G.frozen = true;
+      const zz = z === undefined ? -72 : z;
+      G.gateT = clamp((zz - GATE_Z0) / (GATE_Z1 - GATE_Z0), 0, 1);
+      G.gateZ = zz;
+      gateRoot.position.z = zz;
+      gateRoot.visible = true;
+      gantryGroup.children.forEach((g) => {
+        if (g.position.z > -44 && g.position.z < 50) g.position.z -= 104;
+      });
+    },
     brakeHold(v) { G.brake = v || 0; },
     dbg() {
       const px = (c) => {
