@@ -1785,6 +1785,11 @@ function showQuestion() {
 
   el.qTopic.textContent = q.topic || '';
   el.qText.innerHTML = mathHTML(q.prompt);
+  // 세로 분수 때문에 카드가 커져도 해설 토스트가 카드를 가리지 않게
+  requestAnimationFrame(() => {
+    const r = el.card.getBoundingClientRect();
+    if (r.height > 0) el.toast.style.bottom = `${Math.round(window.innerHeight - r.top + 8)}px`;
+  });
   el.laneButtons.forEach((b, i) => {
     b.classList.remove('ok', 'bad', 'picked');
     b.disabled = false;
@@ -1995,6 +2000,8 @@ function resize() {
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
+  const r = el.card ? el.card.getBoundingClientRect() : null;
+  if (r && r.height > 0) el.toast.style.bottom = `${Math.round(h - r.top + 8)}px`;
 }
 window.addEventListener('resize', resize);
 window.addEventListener('orientationchange', () => setTimeout(resize, 120));
