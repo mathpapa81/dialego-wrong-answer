@@ -295,7 +295,7 @@ scene.add(road);
 const groundMat = new THREE.MeshStandardMaterial({ color: 0x6f7a5c, roughness: 1, metalness: 0 });
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(1100, 1100), groundMat);
 ground.rotation.x = -Math.PI / 2;
-ground.position.set(0, -0.07, -300);
+ground.position.set(0, -0.35, -300);
 scene.add(ground);
 
 const railMat = new THREE.MeshStandardMaterial({ color: 0x9aa3ad, roughness: 0.42, metalness: 0.72 });
@@ -303,9 +303,9 @@ const railMat = new THREE.MeshStandardMaterial({ color: 0x9aa3ad, roughness: 0.4
   const rail = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.34, 600), railMat);
   rail.position.set(s * (ROAD_HALF + 0.1), 0.62, -260);
   scene.add(rail);
-  const skirt = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.5, 600),
+  const skirt = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.2, 600),
     new THREE.MeshStandardMaterial({ color: 0x2b3038, roughness: 0.9 }));
-  skirt.position.set(s * (ROAD_HALF + 0.18), 0.25, -260);
+  skirt.position.set(s * (ROAD_HALF + 0.18), 0.1, -260);
   scene.add(skirt);
 });
 
@@ -358,7 +358,7 @@ scene.add(lake);
 
 const sea = new THREE.Mesh(new THREE.PlaneGeometry(1500, 1500), waterMat.clone());
 sea.rotation.x = -Math.PI / 2;
-sea.position.set(0, -0.05, -300);
+sea.position.set(0, -1.4, -300);
 sea.visible = false;
 scene.add(sea);
 WATER_MATS.push(waterMat, sea.material);
@@ -2756,6 +2756,11 @@ if (location.search.includes('debug')) {
       gateRoot.visible = true;
       gantryGroup.children.forEach((g) => {
         if (g.position.z > -44 && g.position.z < 50) g.position.z -= 104;
+      });
+      const zz2 = ZONES[zoneIndex];
+      if (zz2) zz2.items.forEach((it) => {
+        const p = it.obj.position.z;
+        if (p > -46 && p < 22) it.obj.position.z -= 70;
       });
     },
     brakeHold(v) { G.brake = v || 0; },
