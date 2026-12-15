@@ -1635,6 +1635,11 @@ function setPhaseUI() {
 }
 
 let centerTimer = 0;
+/* 세로 분수 때문에 문제 카드가 커져도 해설 토스트가 카드를 가리지 않도록 카드 위로 올린다 */
+function syncToastOffset() {
+  const r = el.card.getBoundingClientRect();
+  if (r.height > 0) el.toast.style.bottom = `${Math.round(window.innerHeight - r.top + 10)}px`;
+}
 function showCenter(main, sub, kind) {
   el.centerMsg.innerHTML = main + (sub ? `<small>${sub}</small>` : '');
   el.centerMsg.className = 'on ' + (kind || '');
@@ -1785,11 +1790,7 @@ function showQuestion() {
 
   el.qTopic.textContent = q.topic || '';
   el.qText.innerHTML = mathHTML(q.prompt);
-  // 세로 분수 때문에 카드가 커져도 해설 토스트가 카드를 가리지 않게
-  requestAnimationFrame(() => {
-    const r = el.card.getBoundingClientRect();
-    if (r.height > 0) el.toast.style.bottom = `${Math.round(window.innerHeight - r.top + 8)}px`;
-  });
+  requestAnimationFrame(syncToastOffset);
   el.laneButtons.forEach((b, i) => {
     b.classList.remove('ok', 'bad', 'picked');
     b.disabled = false;
@@ -1856,6 +1857,7 @@ function resolveQuestion() {
     }
     el.toastAns.innerHTML = mathHTML(q.answer);
     el.toastSol.innerHTML = mathHTML(q.solution);
+    syncToastOffset();
     el.toast.classList.add('on');
     G.nextTimer = 2.9;
   }
@@ -2001,7 +2003,7 @@ function resize() {
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
   const r = el.card ? el.card.getBoundingClientRect() : null;
-  if (r && r.height > 0) el.toast.style.bottom = `${Math.round(h - r.top + 8)}px`;
+  if (r && r.height > 0) el.toast.style.bottom = `${Math.round(h - r.top + 10)}px`;
 }
 window.addEventListener('resize', resize);
 window.addEventListener('orientationchange', () => setTimeout(resize, 120));
