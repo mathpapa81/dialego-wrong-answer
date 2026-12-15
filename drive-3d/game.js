@@ -1417,6 +1417,482 @@ function carResult(g, P, wheels, extra = {}) {
 }
 
 /* ============================================================
+   브랜드 엠블럼 · 레터링 — 뒤태 / 전면
+   · 외부 이미지 URL 0건 — 전부 CanvasTexture 절차 생성
+   · 512~1024px 고해상도 · 밉맵 · 8x 이방성 필터
+   · 크롬 밴딩 그라데이션 + 입체 베벨 + 다크 림으로 원거리 가독 확보
+   · 차체 표면에서 0.010~0.020m 띄워 부착 (파묻힘 / Z-fighting 없음)
+   ============================================================ */
+const EMB_ANISO = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+const EMB_SANS = '"Helvetica Neue",Helvetica,Arial,"Liberation Sans",sans-serif';
+const EMB_SERIF = '"Times New Roman",Times,Georgia,"Liberation Serif",serif';
+const EMB_BLACK = '#14181e';
+
+function embTex(c) {
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = EMB_ANISO;
+  t.generateMipmaps = true;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.magFilter = THREE.LinearFilter;
+  t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+  t.needsUpdate = true;
+  return t;
+}
+
+/* 금속 크롬 밴딩 — 하이라이트/그림자가 반복되는 광택 램프 */
+function chromeRamp(g, x0, y0, x1, y1, dark) {
+  const grd = g.createLinearGradient(x0, y0, x1, y1);
+  const st = dark
+    ? [[0, '#39414a'], [0.12, '#8d99a6'], [0.28, '#e9f1f9'], [0.42, '#a9b4c1'],
+       [0.56, '#525b66'], [0.70, '#ccd6e1'], [0.84, '#f4f9ff'], [1, '#6c7682']]
+    : [[0, '#59636f'], [0.12, '#a9b5c2'], [0.26, '#f7fbff'], [0.40, '#ffffff'],
+       [0.52, '#9ea9b5'], [0.64, '#eaf2fa'], [0.78, '#7c8692'], [0.90, '#ecf3fb'], [1, '#8e98a5']];
+  st.forEach(([p, c]) => grd.addColorStop(p, c));
+  return grd;
+}
+
+/* 자간 넓힌 레터링 — 글자별 배치(letterSpacing 미지원 브라우저 대응) */
+function trackLetters(g, text, cx, cy, size, track, o = {}) {
+  g.save();
+  g.font = `${o.style || ''} ${o.weight || 700} ${size}px ${o.font || EMB_SANS}`.trim();
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  const chars = [...text];
+  const ws = chars.map((ch) => g.measureText(ch).width);
+  const total = ws.reduce((a, b) => a + b, 0) + track * (chars.length - 1);
+  let x = cx - total / 2;
+  const grad = o.fill || chromeRamp(g, cx, cy - size * 0.62, cx, cy + size * 0.62, o.dark);
+  for (let i = 0; i < chars.length; i++) {
+    const cc = x + ws[i] / 2;
+    g.save();
+    if (o.glow) { g.shadowColor = o.glow; g.shadowBlur = size * 0.45; }
+    if (o.rim) {
+      g.lineJoin = 'round'; g.lineWidth = o.rim;
+      g.strokeStyle = o.rimColor || EMB_BLACK;
+      g.strokeText(chars[i], cc, cy);
+    }
+    g.shadowColor = 'rgba(0,0,0,0)';
+    g.fillStyle = grad;
+    g.fillText(chars[i], cc, cy);
+    if (o.top) {
+      g.globalCompositeOperation = 'source-atop';
+      g.fillStyle = 'rgba(255,255,255,0.35)';
+      g.fillRect(0, 0, g.canvas.width, cy - size * 0.10);
+      g.globalCompositeOperation = 'source-over';
+    }
+    g.restore();
+    x += ws[i] + track;
+  }
+  g.restore();
+  return total;
+}
+
+/* 실루엣 → 다크 림 + 크롬 채움 (내부 이음선 없이 테두리만) */
+function fillWithBim(g, pathFn, W, H, o = {}) {
+  const cx = W / 2, cy = H / 2;
+  g.save();
+  g.lineJoin = 'round';
+  pathFn(g);
+  g.fillStyle = o.rimColor || EMB_BLACK;
+  g.strokeStyle = o.rimColor || EMB_BLACK;
+  g.lineWidth = o.rim || 0;
+  if (o.rim) g.stroke();
+  g.fill();
+  g.restore();
+  g.save();
+  const s = o.inner || 0.93;
+  g.translate(cx, cy); g.scale(s, s); g.translate(-cx, -cy);
+  pathFn(g);
+  g.fillStyle = o.fill || chromeRamp(g, 0, cy - H * 0.45, 0, cy + H * 0.45, o.dark);
+  g.fill();
+  g.restore();
+}
+
+/* ---------------- 테슬라 : 아치 + 테이퍼 스템 T ---------------- */
+function teslaT(g, W, H) {
+  const X = (v) => v * W, Y = (v) => v * H;
+  g.beginPath();
+  // 상단 아치 — 양 끝이 뾰족하고 가운데가 두꺼운 크레센트
+  g.moveTo(X(0.016), Y(0.225));
+  g.quadraticCurveTo(X(0.5), Y(-0.030), X(0.984), Y(0.225));
+  g.quadraticCurveTo(X(0.5), Y(0.098), X(0.016), Y(0.225));
+  g.closePath();
+  // 스템 — 위가 넓고 아래로 갈수록 가늘어지는 블레이드
+  g.moveTo(X(0.392), Y(0.120));
+  g.quadraticCurveTo(X(0.432), Y(0.560), X(0.436), Y(0.928));
+  g.quadraticCurveTo(X(0.5), Y(0.978), X(0.564), Y(0.928));
+  g.quadraticCurveTo(X(0.568), Y(0.560), X(0.608), Y(0.120));
+  g.closePath();
+}
+function trimCanvas(c, pad = 6) {
+  const g = c.getContext('2d');
+  const d = g.getImageData(0, 0, c.width, c.height).data;
+  let minX = c.width, minY = c.height, maxX = -1, maxY = -1;
+  for (let y = 0; y < c.height; y++) {
+    for (let x = 0; x < c.width; x++) {
+      if (d[(y * c.width + x) * 4 + 3] > 8) {
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+      }
+    }
+  }
+  if (maxX < 0) return c;
+  minX = Math.max(0, minX - pad); minY = Math.max(0, minY - pad);
+  maxX = Math.min(c.width - 1, maxX + pad); maxY = Math.min(c.height - 1, maxY + pad);
+  const out = cv(maxX - minX + 1, maxY - minY + 1);
+  out.getContext('2d').drawImage(c, minX, minY, out.width, out.height, 0, 0, out.width, out.height);
+  return out;
+}
+/* T 배지 캔버스(여백 없이) — 뒤태 합성·전면 단독 모두 재사용 */
+function teslaTCanvas(W = 512, H = 600) {
+  const c = cv(W, H), g = c.getContext('2d');
+  fillWithBim(g, (gg) => teslaT(gg, W, H), W, H, { rim: W * 0.032, inner: 0.945 });
+  g.save();
+  g.globalCompositeOperation = 'source-atop';
+  const vg = g.createLinearGradient(0, 0, W, 0);
+  vg.addColorStop(0, 'rgba(70,80,92,0.55)');
+  vg.addColorStop(0.18, 'rgba(255,255,255,0.32)');
+  vg.addColorStop(0.46, 'rgba(255,255,255,0.55)');
+  vg.addColorStop(0.68, 'rgba(120,132,146,0.18)');
+  vg.addColorStop(1, 'rgba(60,68,78,0.50)');
+  g.fillStyle = vg;
+  g.fillRect(0, 0, W, H);
+  const top = g.createLinearGradient(0, 0, 0, H * 0.35);
+  top.addColorStop(0, 'rgba(255,255,255,0.45)');
+  top.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = top;
+  g.fillRect(0, 0, W, H * 0.35);
+  g.restore();
+  return trimCanvas(c, 8);
+}
+function texTeslaT() {
+  return embTex(teslaTCanvas(512, 600));
+}
+/* 뒤태 — T 배지 위 + T E S L A 레터링 아래 (한 장으로 합성) */
+function texTeslaRear(W = 1200, H = 424) {
+  const c = cv(W, H), g = c.getContext('2d');
+  const t = teslaTCanvas(440, 516);
+  const tw = 193, th = tw * t.height / t.width;
+  g.drawImage(t, W / 2 - tw / 2, 6, tw, th);
+  const wd = cv(1150, 150), wg = wd.getContext('2d');
+  trackLetters(wg, 'TESLA', 575, 78, 104, 44, {
+    weight: 600, rim: 11, rimColor: '#171b21',
+  });
+  const wt = trimCanvas(wd, 4);
+  const ww = W * 0.965, wh = ww * wt.height / wt.width;
+  g.drawImage(wt, W / 2 - ww / 2, H - wh - 4, ww, wh);
+  return embTex(trimCanvas(c, 6));
+}
+
+/* ---------------- 부가티 : EB 마카롱(빨간 타원 + 비즈 테두리) ---------------- */
+function texMacaron(W = 640, H = 790) {
+  const c = cv(W, H), g = c.getContext('2d');
+  const cx = W / 2, cy = H / 2;
+  const rx = W * 0.455, ry = H * 0.462;
+  // 접지 그림자
+  g.save();
+  g.shadowColor = 'rgba(0,0,0,0.55)'; g.shadowBlur = W * 0.055; g.shadowOffsetY = H * 0.010;
+  g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+  g.fillStyle = '#eef4fb'; g.fill();
+  g.restore();
+  // 은색 테두리 링
+  const ring = g.createLinearGradient(cx - rx, cy - ry, cx + rx, cy + ry);
+  ring.addColorStop(0, '#ffffff'); ring.addColorStop(0.22, '#c3cedb');
+  ring.addColorStop(0.46, '#f7fbff'); ring.addColorStop(0.68, '#96a1ae');
+  ring.addColorStop(0.86, '#e9f0f8'); ring.addColorStop(1, '#ffffff');
+  g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); g.fillStyle = ring; g.fill();
+  // 비즈 점 60개 (둘레)
+  const N = 60;
+  for (let i = 0; i < N; i++) {
+    const a = (i / N) * Math.PI * 2;
+    const bx = cx + Math.cos(a) * rx * 0.905;
+    const by = cy + Math.sin(a) * ry * 0.905;
+    const rr = W * 0.0125;
+    const bg = g.createRadialGradient(bx - rr * 0.4, by - rr * 0.45, rr * 0.08, bx, by, rr);
+    bg.addColorStop(0, '#ffffff'); bg.addColorStop(0.42, '#dde6f0');
+    bg.addColorStop(0.78, '#98a4b1'); bg.addColorStop(1, '#69737f');
+    g.beginPath(); g.arc(bx, by, rr, 0, Math.PI * 2); g.fillStyle = bg; g.fill();
+  }
+  // 빨간 필드
+  const irx = rx * 0.795, iry = ry * 0.812;
+  const rg = g.createRadialGradient(cx - irx * 0.28, cy - iry * 0.38, irx * 0.05, cx, cy, irx * 1.30);
+  rg.addColorStop(0, '#ef3f52'); rg.addColorStop(0.42, '#c8142b');
+  rg.addColorStop(0.82, '#9a0d1f'); rg.addColorStop(1, '#6f0813');
+  g.beginPath(); g.ellipse(cx, cy, irx, iry, 0, 0, Math.PI * 2); g.fillStyle = rg; g.fill();
+  // 안쪽 얇은 은선 + 상단 하이라이트
+  g.beginPath(); g.ellipse(cx, cy, irx * 0.985, iry * 0.985, 0, 0, Math.PI * 2);
+  g.lineWidth = W * 0.009; g.strokeStyle = 'rgba(246,251,255,0.80)'; g.stroke();
+  g.save();
+  g.beginPath(); g.ellipse(cx, cy, irx, iry, 0, 0, Math.PI * 2); g.clip();
+  const sheen = g.createLinearGradient(0, cy - iry, 0, cy + iry * 0.2);
+  sheen.addColorStop(0, 'rgba(255,255,255,0.30)');
+  sheen.addColorStop(0.55, 'rgba(255,255,255,0.05)');
+  sheen.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = sheen; g.fillRect(cx - irx, cy - iry, irx * 2, iry * 1.3);
+  g.restore();
+  // EB 레터 (세리프 이탤릭 · 크롬)
+  g.save();
+  g.font = `italic 700 ${H * 0.40}px ${EMB_SERIF}`;
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.lineJoin = 'round';
+  g.lineWidth = H * 0.022; g.strokeStyle = 'rgba(90,8,18,0.85)';
+  g.strokeText('EB', cx, cy + H * 0.012);
+  const eb = g.createLinearGradient(cx, cy - H * 0.19, cx, cy + H * 0.17);
+  eb.addColorStop(0, '#ffffff'); eb.addColorStop(0.30, '#cfd9e5');
+  eb.addColorStop(0.52, '#f8fbff'); eb.addColorStop(0.74, '#98a4b1'); eb.addColorStop(1, '#ffffff');
+  g.fillStyle = eb;
+  g.fillText('EB', cx, cy + H * 0.012);
+  g.restore();
+  return embTex(trimCanvas(c, 6));
+}
+
+/* ---------------- 부가티 : BUGATTI 워드마크 ---------------- */
+function texBugattiWord(W = 1024, H = 180) {
+  const c = cv(W, H), g = c.getContext('2d');
+  trackLetters(g, 'BUGATTI', W / 2, H * 0.55, H * 0.74, H * 0.20, {
+    weight: 600, rim: H * 0.100, rimColor: '#0e1116',
+  });
+  return embTex(trimCanvas(c, 4));
+}
+
+/* ---------------- 롤스로이스 : RR 모노그램 플라크 ---------------- */
+function texRRPlaque(W = 620, H = 620) {
+  const c = cv(W, H), g = c.getContext('2d');
+  const pad = W * 0.055, r = W * 0.085;
+  // 검은 판
+  roundRect(g, pad, pad, W - pad * 2, H - pad * 2, r);
+  const bg = g.createLinearGradient(pad, pad, W - pad, H - pad);
+  bg.addColorStop(0, '#262b34'); bg.addColorStop(0.34, '#0e1116');
+  bg.addColorStop(0.7, '#070910'); bg.addColorStop(1, '#151a22');
+  g.fillStyle = bg; g.fill();
+  // 크롬 이중 프레임
+  g.save();
+  roundRect(g, pad, pad, W - pad * 2, H - pad * 2, r);
+  const fr = chromeRamp(g, 0, pad, 0, H - pad);
+  g.lineWidth = W * 0.030; g.strokeStyle = fr; g.stroke();
+  g.restore();
+  g.save();
+  roundRect(g, pad + W * 0.038, pad + W * 0.038, W - pad * 2 - W * 0.076, H - pad * 2 - W * 0.076, r * 0.72);
+  g.lineWidth = W * 0.008;
+  g.strokeStyle = 'rgba(226,235,245,0.62)';
+  g.stroke();
+  g.restore();
+  // 상단 하이라이트
+  g.save();
+  roundRect(g, pad, pad, W - pad * 2, H - pad * 2, r); g.clip();
+  const sh = g.createLinearGradient(0, pad, 0, H * 0.5);
+  sh.addColorStop(0, 'rgba(255,255,255,0.16)'); sh.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = sh; g.fillRect(0, 0, W, H);
+  g.restore();
+
+  // 각인 텍스트(아래쪽 밝은 선 → 음각 느낌)
+  const engrave = (txt, cx, cy, size, track) => {
+    g.save();
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = `600 ${size}px ${EMB_SERIF}`;
+    const chars = [...txt];
+    const ws = chars.map((ch) => g.measureText(ch).width);
+    const total = ws.reduce((a, b) => a + b, 0) + track * (chars.length - 1);
+    let x = cx - total / 2;
+    for (let i = 0; i < chars.length; i++) {
+      const cc = x + ws[i] / 2;
+      g.fillStyle = 'rgba(255,255,255,0.30)';
+      g.fillText(chars[i], cc, cy + size * 0.09);
+      g.fillStyle = 'rgba(150,162,176,0.95)';
+      g.fillText(chars[i], cc, cy);
+      x += ws[i] + track;
+    }
+    g.restore();
+  };
+  engrave('ROLLS', W / 2, H * 0.215, H * 0.085, H * 0.020);
+  engrave('ROYCE', W / 2, H * 0.795, H * 0.085, H * 0.016);
+
+  // RR 모노그램 — 뒤 R(어둡게) + 앞 R(밝게) 겹침
+  const rrFont = `700 ${H * 0.44}px ${EMB_SERIF}`;
+  const drawR = (dx, ch, fill, rim) => {
+    g.save();
+    g.font = rrFont; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.lineJoin = 'round'; g.lineWidth = H * 0.026; g.strokeStyle = rim;
+    g.strokeText(ch, W / 2 + dx, H * 0.505);
+    g.fillStyle = fill;
+    g.fillText(ch, W / 2 + dx, H * 0.505);
+    g.restore();
+  };
+  drawR(-W * 0.055, 'R', chromeRamp(g, 0, H * 0.28, 0, H * 0.72, true), 'rgba(4,6,10,0.95)');
+  drawR(W * 0.055, 'R', chromeRamp(g, 0, H * 0.28, 0, H * 0.72), 'rgba(0,0,0,0.98)');
+  return embTex(trimCanvas(c, 3));
+}
+
+/* ---------------- 페라리 : 도약하는 말 실루엣(스쿠데토) ---------------- */
+/* 관절 스트로크(둥근 캡) + 타원으로 조립 — 작은 크기에서도 말 실루엣이 읽히게 */
+function horseDraw(g, W, H) {
+  const B = { x0: 0.115, x1: 0.895, y0: 0.175, y1: 0.945 };
+  const X = (v) => W * (B.x0 + (v / 100) * (B.x1 - B.x0));
+  const Y = (v) => H * (B.y0 + (v / 100) * (B.y1 - B.y0));
+  const u = (v) => ((B.x1 - B.x0) * W / 100) * v;
+  const seg = (x1, y1, x2, y2, w) => {
+    g.lineWidth = u(w); g.lineCap = 'round'; g.lineJoin = 'round';
+    g.beginPath(); g.moveTo(X(x1), Y(y1)); g.lineTo(X(x2), Y(y2)); g.stroke();
+  };
+  const ell = (cx, cy, rx, ry, rot) => {
+    g.beginPath(); g.ellipse(X(cx), Y(cy), u(rx), u(ry), rot || 0, 0, Math.PI * 2); g.fill();
+  };
+  const poly = (pts) => {
+    g.beginPath(); g.moveTo(X(pts[0][0]), Y(pts[0][1]));
+    for (let i = 1; i < pts.length; i++) g.lineTo(X(pts[i][0]), Y(pts[i][1]));
+    g.closePath(); g.fill();
+  };
+  /* 몸통 */
+  ell(60, 50, 19, 12, 0.16);
+  ell(45, 46, 12.5, 12, -0.22);
+  ell(71, 49, 12, 11.5, 0.10);
+  /* 목 — 굵게, 머리로 갈수록 가늘게 */
+  seg(47, 44, 38, 30, 15);
+  seg(38, 30, 32, 21, 11);
+  /* 머리 — 둥근 캡 스트로크로 두상/주둥이 */
+  seg(32, 20, 18, 27, 9.5);
+  seg(26, 22, 20, 30, 6);          /* 아래턱 */
+  /* 귀 */
+  poly([[30, 15], [28.5, 10.5], [33.5, 16]]);
+  /* 갈기 — 목 뒤 낮은 톱니 */
+  poly([[31, 16], [37, 22], [40, 30], [45, 38], [42, 40], [37, 32], [34, 25], [30, 19]]);
+  /* 앞다리 — 굽혀 든 두 다리 */
+  seg(46, 52, 34, 58, 10);
+  seg(34, 58, 28, 68, 6.5);
+  ell(26.5, 71, 4, 3, 0.3);
+  seg(51, 56, 41, 65, 9);
+  seg(41, 65, 37, 76, 6.5);
+  ell(35.5, 79, 4, 3, 0.3);
+  /* 뒷다리 — 길게 뻗은 두 다리 */
+  seg(72, 55, 78, 70, 10.5);
+  seg(78, 70, 76, 85, 7);
+  ell(75, 88, 4.6, 3.2, 0.2);
+  seg(63, 57, 65, 71, 9.5);
+  seg(65, 71, 62, 86, 7);
+  ell(61, 89, 4.6, 3.2, 0.2);
+  /* 꼬리 — 위로 솟는 갈기 */
+  seg(76, 44, 84, 35, 9);
+  seg(84, 35, 89, 24, 7);
+  seg(89, 24, 93, 13, 5);
+  seg(80, 40, 90, 33, 4);
+}
+function texScudetto(W = 560, H = 700) {
+  const c = cv(W, H), g = c.getContext('2d');
+  const shield = (gg, inset) => {
+    const i = inset || 0;
+    gg.beginPath();
+    gg.moveTo(W * 0.105 + i, H * 0.055 + i);
+    gg.lineTo(W * 0.895 - i, H * 0.055 + i);
+    gg.bezierCurveTo(W * 0.895 - i, H * 0.430, W * 0.800 - i * 0.5, H * 0.720, W * 0.500, H * 0.972 - i);
+    gg.bezierCurveTo(W * 0.200 + i * 0.5, H * 0.720, W * 0.105 + i, H * 0.430, W * 0.105 + i, H * 0.055 + i);
+    gg.closePath();
+  };
+  shield(g, 0);
+  g.fillStyle = '#15181d'; g.fill();
+  shield(g, W * 0.026);
+  const yg = g.createLinearGradient(0, H * 0.05, 0, H * 0.95);
+  yg.addColorStop(0, '#ffe14a'); yg.addColorStop(0.35, '#f7cf12');
+  yg.addColorStop(0.75, '#e8b900'); yg.addColorStop(1, '#f5ce1b');
+  g.fillStyle = yg; g.fill();
+  shield(g, W * 0.045);
+  g.lineWidth = W * 0.009; g.strokeStyle = 'rgba(255,252,225,0.85)'; g.stroke();
+  g.save();
+  shield(g, W * 0.026); g.clip();
+  const bandY = H * 0.075, bandH = H * 0.058;
+  ['#0d8a3f', '#f4f6f2', '#cf1a2b'].forEach((col, i) => {
+    g.fillStyle = col;
+    g.fillRect(W * (0.09 + i * 0.2733), bandY, W * 0.2733 + 1, bandH);
+  });
+  g.fillStyle = 'rgba(20,24,30,0.85)';
+  g.fillRect(W * 0.09, bandY + bandH, W * 0.82, H * 0.006);
+  g.fillRect(W * 0.09, bandY - H * 0.006, W * 0.82, H * 0.006);
+  g.restore();
+  g.save();
+  shield(g, W * 0.030); g.clip();
+  g.fillStyle = '#0b0d11';
+  g.strokeStyle = '#0b0d11';
+  horseDraw(g, W, H);
+  g.restore();
+  return embTex(trimCanvas(c, 3));
+}
+
+/* ---------------- 페라리 : Ferrari 스크립트 레터링 ---------------- */
+function texFerrariWord(W = 1024, H = 260) {
+  const c = cv(W, H), g = c.getContext('2d');
+  g.save();
+  g.translate(W / 2, H * 0.54);
+  g.rotate(-0.035);
+  trackLetters(g, 'Ferrari', 0, 0, H * 0.62, H * 0.028, {
+    style: 'italic', weight: 600, font: EMB_SERIF,
+    rim: H * 0.070, rimColor: '#1a0a0c',
+  });
+  g.restore();
+  return embTex(trimCanvas(c, 6));
+}
+
+/* ---------------- 부착 헬퍼 ---------------- */
+function embMat(tex, o = {}) {
+  const m = new THREE.MeshStandardMaterial({
+    map: tex,
+    transparent: true,
+    alphaTest: o.alphaTest == null ? 0.10 : o.alphaTest,
+    metalness: o.metal == null ? 0.28 : o.metal,
+    roughness: o.rough == null ? 0.34 : o.rough,
+    emissive: 0xffffff,
+    emissiveMap: tex,
+    emissiveIntensity: o.glow == null ? 0.26 : o.glow,
+    envMapIntensity: 1.5,
+    side: THREE.DoubleSide,
+    toneMapped: true,
+  });
+  m.name = 'emblem';
+  CAR_MATS.push(m);
+  return m;
+}
+
+/* 엠블럼 평면 부착 — opts: x,y,z / w,h / face('back'|'front'|'left'|'right') / tilt / roll */
+function addBadge(parent, tex, w, h, o = {}) {
+  const grp = new THREE.Group();
+  grp.position.set(o.x || 0, o.y || 0, o.z || 0);
+  const img = tex.image || { width: 1, height: 1 };
+  const hh = h || (w * img.height / img.width);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, hh), embMat(tex, o));
+  const face = o.face || 'back';
+  if (face === 'back') m.rotation.y = 0;
+  else if (face === 'front') m.rotation.y = Math.PI;
+  else if (face === 'right') m.rotation.y = Math.PI / 2;
+  else if (face === 'left') m.rotation.y = -Math.PI / 2;
+  m.renderOrder = 3;
+  grp.add(m);
+  if (o.tilt) grp.rotation.x = o.tilt;
+  if (o.roll) grp.rotation.z = o.roll;
+  if (o.yaw) grp.rotation.y = o.yaw;
+  grp.name = o.name || 'emblem';
+  parent.add(grp);
+  return grp;
+}
+
+/* 뒤태·전면 공용 텍스처 (한 번만 생성) */
+let EMB_TEXTURES = null;
+function emblemTextures() {
+  if (!EMB_TEXTURES) {
+    EMB_TEXTURES = {
+      teslaT: texTeslaT(),
+      teslaRear: texTeslaRear(),
+      macaron: texMacaron(),
+      bugattiWord: texBugattiWord(),
+      rr: texRRPlaque(),
+      scudetto: texScudetto(),
+      ferrariWord: texFerrariWord(),
+    };
+  }
+  return EMB_TEXTURES;
+}
+
+/* ============================================================
    1) 테슬라 로드스터 (2세대) — 4.63m · 낮고 날렵한 쐐기형
       · 타르가 유리 루프 · 얇은 수평 LED · 풀와이드 테일램프
       · 거대한 리어 디퓨저(배기구 없음) · 소형 액티브 윙
@@ -1509,12 +1985,12 @@ function buildRoadster() {
   }
 
   // 테일램프 — 이중 얇은 풀와이드 LED 바 + 검은 리세스
-  const recess = mesh(new THREE.BoxGeometry(1.56, 0.135, 0.03), P.dark);
-  recess.position.set(0, 0.655, 2.372); g.add(recess);
-  const bar1 = mesh(new THREE.BoxGeometry(1.50, 0.035, 0.02), P.tailMat);
-  bar1.position.set(0, 0.692, 2.392); g.add(bar1);
-  const bar2 = mesh(new THREE.BoxGeometry(1.34, 0.022, 0.02), P.tailMat);
-  bar2.position.set(0, 0.632, 2.392); g.add(bar2);
+  const recess = mesh(new THREE.BoxGeometry(1.56, 0.102, 0.03), P.dark);
+  recess.position.set(0, 0.682, 2.372); g.add(recess);
+  const bar1 = mesh(new THREE.BoxGeometry(1.50, 0.032, 0.02), P.tailMat);
+  bar1.position.set(0, 0.702, 2.392); g.add(bar1);
+  const bar2 = mesh(new THREE.BoxGeometry(1.34, 0.020, 0.02), P.tailMat);
+  bar2.position.set(0, 0.656, 2.392); g.add(bar2);
   // 리어 범퍼 하단 메시
   const rearMesh = mesh(new THREE.BoxGeometry(1.42, 0.075, 0.03), P.dark);
   rearMesh.position.set(0, 0.47, 2.378); g.add(rearMesh);
@@ -1559,6 +2035,11 @@ function buildRoadster() {
       g.add(wh); wheels.push(wh);
     }
   }
+
+  /* 엠블럼 — 뒤: T + T E S L A / 앞: 보닛 노즈 T */
+  const ET = emblemTextures();
+  addBadge(g, ET.teslaRear, 0.520, null, { x: 0, y: 0.536, z: 2.414, glow: 0.30 });
+  addBadge(g, ET.teslaT, 0.200, null, { x: 0, y: 0.540, z: -2.175, face: 'front', tilt: 0.90, glow: 0.32 });
 
   carShadow(g, P, 2.55, 5.1);
   addGlow(g, P,
@@ -1741,6 +2222,12 @@ function buildBugatti() {
     }
   }
 
+  /* 엠블럼 — 뒤: EB 마카롱 + BUGATTI / 앞: 말굽 그릴 상단 EB 마카롱 */
+  const ET = emblemTextures();
+  addBadge(g, ET.macaron, 0.176, null, { x: 0, y: 0.548, z: 2.312, glow: 0.34 });
+  addBadge(g, ET.bugattiWord, 0.400, null, { x: 0, y: 0.396, z: 2.312, glow: 0.30 });
+  addBadge(g, ET.macaron, 0.222, null, { x: 0, y: 0.585, z: -2.252, face: 'front', tilt: 0.25, glow: 0.40 });
+
   carShadow(g, P, 2.7, 5.0);
   addGlow(g, P,
     [[-0.57, 0.62, -2.24, 1.4, 0.7], [0.57, 0.62, -2.24, 1.4, 0.7]],
@@ -1902,6 +2389,15 @@ function buildGhost() {
     }
   }
 
+  /* 엠블럼 — 뒤: 트렁크 가니시 위 RR 모노그램 / 앞: 팬테온 그릴 상단 RR 플라크 */
+  const ET = emblemTextures();
+  const rrBackPlate = mesh(new THREE.BoxGeometry(0.212, 0.212, 0.018), chrome);
+  rrBackPlate.position.set(0, 0.742, 2.781); g.add(rrBackPlate);
+  addBadge(g, ET.rr, 0.200, null, { x: 0, y: 0.742, z: 2.793, glow: 0.26 });
+  const rrFrontPlate = mesh(new THREE.BoxGeometry(0.158, 0.158, 0.016), chrome);
+  rrFrontPlate.position.set(0, 1.058, -2.786); g.add(rrFrontPlate);
+  addBadge(g, ET.rr, 0.148, null, { x: 0, y: 1.058, z: -2.797, face: 'front', tilt: 0.08, glow: 0.26 });
+
   carShadow(g, P, 2.65, 6.0);
   addGlow(g, P,
     [[-0.635, 0.85, -2.72, 1.6, 0.8], [0.635, 0.85, -2.72, 1.6, 0.8]],
@@ -2053,6 +2549,17 @@ function buildRoma() {
       wh.rotation.y = s > 0 ? 0 : Math.PI;
       g.add(wh); wheels.push(wh);
     }
+  }
+
+  /* 엠블럼 — 뒤: 스쿠데토 + Ferrari / 앞: 보닛 노즈 스쿠데토 + 앞펜더 소형 실드 */
+  const ET = emblemTextures();
+  addBadge(g, ET.scudetto, 0.198, null, { x: 0, y: 0.638, z: 2.362, glow: 0.30 });
+  addBadge(g, ET.ferrariWord, 0.430, null, { x: 0, y: 0.462, z: 2.344, glow: 0.28 });
+  addBadge(g, ET.scudetto, 0.190, null, { x: 0, y: 0.570, z: -2.188, face: 'front', tilt: 0.70, glow: 0.30 });
+  for (const s of [-1, 1]) {
+    addBadge(g, ET.scudetto, 0.082, null, {
+      x: s * 0.958, y: 0.600, z: -1.735, face: s > 0 ? 'right' : 'left', glow: 0.28,
+    });
   }
 
   carShadow(g, P, 2.6, 5.1);
@@ -3564,6 +4071,66 @@ if (location.search.includes('debug')) {
     grade: selectGrade,
     stage: selectStage,
     car: selectCarUI,
+    /* 검수용: 현재 차량 뒤태를 -z 방향에서 레이캐스트해 표면 z를 읽는다 */
+    probeRear(y = 0.5, x = 0) {
+      const rc = new THREE.Raycaster(new THREE.Vector3(x, y, 8), new THREE.Vector3(0, 0, -1)); rc.camera = camera;
+      const hits = rc.intersectObject(car.group, true)
+        .filter((h) => h.object.isMesh && (h.object.parent.name !== 'emblem'))
+        .slice(0, 4)
+        .map((h) => ({
+          z: +h.point.z.toFixed(3),
+          mat: h.object.material.type + '/' + (h.object.material.color ? h.object.material.color.getHexString() : '-'),
+        }));
+      return hits;
+    },
+    /* 검수용: 현재 차량 엠블럼의 화면 좌표(px)와 월드 폭 */
+    emblemScreen() {
+      const cw = canvas.clientWidth, ch = canvas.clientHeight;
+      const v = new THREE.Vector3();
+      const out = [];
+      car.group.traverse((o) => {
+        if (o.isMesh && o.parent && o.parent.name === 'emblem') {
+          o.getWorldPosition(v);
+          const wp = v.clone();
+          v.project(camera);
+          out.push({
+            px: Math.round((v.x * 0.5 + 0.5) * cw),
+            py: Math.round((0.5 - v.y * 0.5) * ch),
+            w: +o.geometry.parameters.width.toFixed(3),
+            wp: [+wp.x.toFixed(2), +wp.y.toFixed(2), +wp.z.toFixed(2)],
+          });
+        }
+      });
+      return { cw, ch, pts: out };
+    },
+    carGroup() { return car.group; },
+    /* 검수용: 현재 차량의 엠블럼 메시 목록 */
+    emblemInfo() {
+      const out = [];
+      car.group.traverse((o) => {
+        if (o.isMesh && o.parent && o.parent.name === 'emblem') {
+          const p = new THREE.Vector3();
+          o.getWorldPosition(p);
+          out.push({
+            pos: [+p.x.toFixed(3), +p.y.toFixed(3), +p.z.toFixed(3)],
+            w: +o.geometry.parameters.width.toFixed(3),
+            h: +o.geometry.parameters.height.toFixed(3),
+            map: !!(o.material.map),
+            mapSize: o.material.map ? [o.material.map.image.width, o.material.map.image.height] : null,
+            visible: o.visible && o.parent.visible && o.parent.parent.visible,
+            rot: [+o.rotation.x.toFixed(2), +o.rotation.y.toFixed(2)],
+          });
+        }
+      });
+      return out;
+    },
+    /* 검수용: 엠블럼 텍스처 원본(PNG dataURL) */
+    emblems() {
+      const e = emblemTextures();
+      const out = {};
+      Object.keys(e).forEach((k) => { out[k] = e[k].image.toDataURL('image/png'); });
+      return out;
+    },
     view(kind, deg) {
       selectCar(kind);
       G.camLock = true;
