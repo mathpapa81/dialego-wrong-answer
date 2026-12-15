@@ -2778,6 +2778,8 @@ if (location.search.includes('debug')) {
         roadVersion: roadTex.version,
         mem: renderer.info.memory,
         bandReady: ASSETS.band.map((b) => b ? b.version : 0),
+        ver: 'e3', seaY: sea.position.y, groundY: ground.position.y,
+        zoneItems: (ZONES[zoneIndex] ? ZONES[zoneIndex].items : []).map((i) => Math.round(i.obj.position.z)),
         flame: { opacity: boostFlameMat.opacity, parent: boostFlames[0].parent ? boostFlames[0].parent.type : null,
                  same: boostFlames[0].parent === car.group, pos: boostFlames[0].position.toArray(),
                  scale: boostFlames[0].scale.toArray(), vis: boostFlames[0].visible,
