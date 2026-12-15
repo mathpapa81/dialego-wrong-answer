@@ -2466,6 +2466,13 @@ function frame(now) {
 
 document.addEventListener('visibilitychange', () => { last = performance.now(); });
 
+/* 캔버스 컨텍스트를 잃어도(백그라운드·메모리 압박) 복구되게 */
+canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); }, false);
+canvas.addEventListener('webglcontextrestored', () => {
+  last = performance.now();
+  renderer.resetState();
+}, false);
+
 /* ---------------- 사진 에셋 · GLB 로드 ----------------
    모두 저장소 내부 파일이라 런타임 외부 요청은 0건입니다. */
 const pmrem = new THREE.PMREMGenerator(renderer);
