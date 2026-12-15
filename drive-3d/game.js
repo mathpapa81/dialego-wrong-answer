@@ -868,6 +868,9 @@ function buildParkZone() {
   function skyline() {
     // 포스코타워-송도(동북아무역타워) 느낌의 최고층 타워 + 주변 초고층
     placeTower(Z, { x: -30, z: -168, w: 20, d: 20, h: 96, tiers: 3, kind: 0, crownH: 20, podH: 9 });
+    // 길가 가까이 선 타워 — 주행 중에도 창호·멀리언 디테일이 보이게
+    placeTower(Z, { x: -27, z: -118, w: 16, d: 17, h: 74, tiers: 3, kind: 0, crownH: 14, podH: 8 });
+    placeTower(Z, { x: 30, z: -136, w: 17, d: 16, h: 66, tiers: 2, kind: 2, crownH: 12, podH: 8 });
     placeTower(Z, { x: -52, z: -214, w: 17, d: 21, h: 74, tiers: 3, kind: 1, crownH: 12 });
     placeTower(Z, { x: -12, z: -232, w: 18, d: 16, h: 66, tiers: 2, kind: 0, crownH: 10 });
     placeTower(Z, { x: -66, z: -150, w: 15, d: 15, h: 58, tiers: 2, kind: 2, crown: 'none' });
