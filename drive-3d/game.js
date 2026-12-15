@@ -1622,6 +1622,13 @@ function buildBugatti() {
     { z:  1.38, hw: 0.73, y0: 0.90, y1: 0.93, nTop: 2.6 },
   ];
   g.add(mesh(loftGeo(cab, 32), P.glass));
+  // 엔진 커버(차체색) — 캐빈 뒤쪽 유리 위를 덮어 후면이 뻥 뚫려 보이지 않게
+  g.add(mesh(loftGeo([
+    { z: 0.86, hw: 0.775, y0: 1.05, y1: 1.145, nTop: 3.6 },
+    { z: 1.04, hw: 0.768, y0: 1.02, y1: 1.09, nTop: 3.4 },
+    { z: 1.22, hw: 0.755, y0: 0.96, y1: 1.01, nTop: 3.0 },
+    { z: 1.40, hw: 0.735, y0: 0.90, y1: 0.935, nTop: 2.8 },
+  ], 26), blue));
 
   // 센트럴 핀 — 그릴에서 루프를 넘어 리어까지
   const fin = mesh(extrudeProfile([
