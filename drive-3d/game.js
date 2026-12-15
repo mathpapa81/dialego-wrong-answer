@@ -2822,7 +2822,7 @@ if (location.search.includes('debug')) {
         roadVersion: roadTex.version,
         mem: renderer.info.memory,
         bandReady: ASSETS.band.map((b) => b ? b.version : 0),
-        ver: 'e3', seaY: sea.position.y, groundY: ground.position.y,
+        ver: 'e4', roadOffY: +roadTex.offset.y.toFixed(3), lampOffY: +lampPoolTex.offset.y.toFixed(3), seaY: sea.position.y, groundY: ground.position.y,
         ctxLost: renderer.getContext().isContextLost(), info: renderer.info.render,
         road: { vis: road.visible, parent: road.parent && road.parent.type, inScene: road.parent === scene,
                 matVis: roadMat.visible, hasMap: !!roadMat.map, mapImg: roadMat.map && roadMat.map.image ? (roadMat.map.image.width + 'x' + roadMat.map.image.height) : '-',
