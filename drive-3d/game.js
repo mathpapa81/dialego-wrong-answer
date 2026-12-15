@@ -2460,7 +2460,7 @@ function frame(now) {
   fillLight.target.position.set(car.group.position.x, 0.8, 0);
   fillLight.intensity = 0.85 + cur.head * 0.4;
   sky.position.copy(camera.position);
-  renderer.render(scene, camera);
+  if (!G.renderFrozen) renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }
 
@@ -2753,6 +2753,10 @@ if (location.search.includes('debug')) {
     },
     boostHold(v) { G.boostHold = v || 0; G.boost = v || 0; },
     freeze(v) { G.frozen = !!v; },
+    pauseRender(v) {
+      G.renderFrozen = !!v;
+      if (v) { sky.position.copy(camera.position); renderer.render(scene, camera); }
+    },
     setPhase(v, target) { G.phaseVal = v; G.phaseTarget = (target === undefined ? v : target); },
     samplePixels(points) {
       renderer.render(scene, camera);
