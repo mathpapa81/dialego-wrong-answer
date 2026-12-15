@@ -1124,6 +1124,231 @@ const flame = new ParticlePool(160, 0xffb347, 0.2);
 const burst = new ParticlePool(180, 0x5cffb0, 0.4);
 const burstBad = new ParticlePool(140, 0xff6a6a, 0.38);
 
+/* ---------------- 수식 렌더러 (분수 · 극한 기호) ----------------
+   외부 라이브러리·네트워크 없이 문자열만 파싱해서
+     lim(x→2) ...        → lim 아래첨자
+     (x² − 4)/(x − 2)    → 세로 분수꼴
+     5/2, −1/3, √3/2, 9/x, 45/2cm², n(n+1)/2
+   를 문제 카드·보기 버튼·해설(HTML)과 게이트 표지판(Canvas) 양쪽에서 그립니다. */
+const MATH_ATOM = /[0-9A-Za-z²³⁴⁵⁶⁷⁸⁹⁰¹√]/;   // 분수 좌우 피연산자로 쓸 수 있는 글자
+const MATH_SUP = /[²³⁴⁵⁶⁷⁸⁹⁰¹]/;                // 위첨자(이미 유니코드로 들어 있음)
+const MATH_SIGN_BEFORE = /[=([{,→:]/;            // −1/3 의 음수 부호를 분수 앞으로 올릴 때 허용하는 앞 글자
+
+function escHTML(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+/* 여는 괄호의 짝이 되는 닫는 괄호 위치 */
+function matchParen(s, open) {
+  let d = 0;
+  for (let i = open; i < s.length; i++) {
+    if (s[i] === '(') d++;
+    else if (s[i] === ')') { d--; if (d === 0) return i; }
+  }
+  return -1;
+}
+
+/* '/' 앞쪽 문자열에서 분자 시작 위치를 찾고, 뒤쪽에서 분모를 떼어냅니다. */
+function grabFraction(left, s, i) {
+  const L = left.replace(/\s+$/, '');
+  if (!L) return null;
+  const end = L.length;
+  let start = end;
+  if (L[end - 1] === ')') {
+    let d = 0, p = -1;
+    for (let k = end - 1; k >= 0; k--) {
+      if (L[k] === ')') d++;
+      else if (L[k] === '(') { d--; if (d === 0) { p = k; break; } }
+    }
+    if (p < 0) return null;
+    start = p;
+  }
+  while (start > 0 && MATH_ATOM.test(L[start - 1])) start--;   // n(n+1) 처럼 괄호 앞 문자도 분자
+  if (start >= end) return null;
+  const num = L.slice(start);
+  if (/[가-힣]/.test(num)) return null;                        // '1가지' 같은 한글 표현은 분수 아님
+
+  let j = i + 1;
+  while (s[j] === ' ') j++;
+  let den = '', next = j;
+  if (s[j] === '(') {
+    const close = matchParen(s, j);
+    if (close < 0) return null;
+    den = s.slice(j + 1, close);
+    next = close + 1;
+  } else if (/[0-9]/.test(s[j] || '')) {
+    let k = j;
+    while (k < s.length && (/[0-9]/.test(s[k]) || MATH_SUP.test(s[k]))) k++;
+    den = s.slice(j, k); next = k;
+  } else if (/[A-Za-z]/.test(s[j] || '')) {
+    let k = j + 1;
+    while (k < s.length && MATH_SUP.test(s[k])) k++;
+    den = s.slice(j, k); next = k;
+  } else return null;
+  if (!den) return null;
+
+  let sign = '';
+  let sgnStart = start;
+  if (L[start - 1] === '−' || L[start - 1] === '-') {
+    let k = start - 2;
+    while (k >= 0 && L[k] === ' ') k--;
+    if (k < 0 || MATH_SIGN_BEFORE.test(L[k])) { sign = '−'; sgnStart = start - 1; }
+  }
+  return {
+    left: L.slice(0, sgnStart),
+    next,
+    tok: { t: 'frac', sign, num: mathTokens(num), den: mathTokens(den) },
+  };
+}
+
+/* 문자열 → 수식 토큰 배열 */
+function mathTokens(src) {
+  const s = String(src == null ? '' : src);
+  const toks = [];
+  let buf = '';
+  const flush = () => { if (buf) { toks.push({ t: 'txt', s: buf }); buf = ''; } };
+  let i = 0;
+  while (i < s.length) {
+    const c = s[i];
+
+    if (c === 'l' && s.slice(i, i + 3) === 'lim' && !/[A-Za-z]/.test(s[i + 3] || '') && !/[A-Za-z]/.test(s[i - 1] || '')) {
+      let j = i + 3;
+      while (s[j] === ' ') j++;
+      if (s[j] === '(') {
+        const close = matchParen(s, j);
+        if (close > j) {
+          flush();
+          toks.push({ t: 'lim', arg: mathTokens(s.slice(j + 1, close)) });
+          i = close + 1;
+          continue;
+        }
+      }
+    }
+
+    if (c === '^' && s[i + 1] === '(') {
+      const close = matchParen(s, i + 1);
+      if (close > i) {
+        flush();
+        toks.push({ t: 'sup', arg: mathTokens(s.slice(i + 2, close)) });
+        i = close + 1;
+        continue;
+      }
+    }
+
+    if (c === '/') {
+      const fr = grabFraction(buf, s, i);
+      if (fr) {
+        buf = fr.left;
+        flush();
+        toks.push(fr.tok);
+        i = fr.next;
+        continue;
+      }
+    }
+
+    buf += c;
+    i += 1;
+  }
+  flush();
+  return toks;
+}
+
+/* 한 글자 변수(x, n, k)는 이탤릭으로 */
+function mathTextHTML(s) {
+  let out = '';
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (/[a-z]/.test(c) && !/[A-Za-z]/.test(s[i - 1] || '') && !/[A-Za-z]/.test(s[i + 1] || '')) out += '<i>' + c + '</i>';
+    else out += escHTML(c);
+  }
+  return out;
+}
+
+function mathToksHTML(toks) {
+  let out = '';
+  for (const tk of toks) {
+    if (tk.t === 'txt') out += mathTextHTML(tk.s);
+    else if (tk.t === 'frac') {
+      out += '<span class="fr">' + (tk.sign ? '<span class="frs">−</span>' : '') +
+        '<span class="frac"><span class="num">' + mathToksHTML(tk.num) +
+        '</span><span class="den">' + mathToksHTML(tk.den) + '</span></span></span>';
+    } else if (tk.t === 'lim') {
+      out += '<span class="lim"><span class="lim-o">lim</span><span class="lim-a">' + mathToksHTML(tk.arg) + '</span></span>';
+    } else if (tk.t === 'sup') {
+      out += '<sup class="exp">' + mathToksHTML(tk.arg) + '</sup>';
+    }
+  }
+  return out;
+}
+
+function mathHTML(str) { return mathToksHTML(mathTokens(str)); }
+
+/* ----- 게이트 표지판(Canvas)용 레이아웃 ----- */
+function cFont(size, italic) {
+  return `${italic ? 'italic ' : ''}900 ${Math.max(6, Math.round(size))}px ${FONT}`;
+}
+
+function lineLayout(ctx, toks, size) {
+  const parts = [];
+  let x = 0;
+  let up = size * 0.82, down = size * 0.28;
+  for (const tk of toks) {
+    if (tk.t === 'txt') {
+      ctx.font = cFont(size, false);
+      const w = ctx.measureText(tk.s).width;
+      parts.push({ x, w, paint(c, ox, by) { c.font = cFont(size, false); c.fillText(tk.s, ox, by); } });
+      x += w;
+      up = Math.max(up, size * 0.84); down = Math.max(down, size * 0.3);
+    } else if (tk.t === 'sup') {
+      const inner = lineLayout(ctx, tk.arg, size * 0.62);
+      const rise = size * 0.44;
+      parts.push({ x, w: inner.w, paint(c, ox, by) { inner.paint(c, ox, by - rise); } });
+      up = Math.max(up, inner.up + rise); down = Math.max(down, size * 0.3);
+      x += inner.w;
+    } else if (tk.t === 'lim') {
+      const core = lineLayout(ctx, [{ t: 'txt', s: 'lim' }], size * 0.94);
+      const arg = lineLayout(ctx, tk.arg, size * 0.54);
+      const w = Math.max(core.w, arg.w);
+      const gap = size * 0.05;
+      parts.push({
+        x, w,
+        paint(c, ox, by) {
+          core.paint(c, ox + (w - core.w) / 2, by);
+          arg.paint(c, ox + (w - arg.w) / 2, by + core.down + gap + arg.up);
+        },
+      });
+      up = Math.max(up, core.up);
+      down = Math.max(down, core.down + gap + arg.up + arg.down);
+      x += w + size * 0.12;
+    } else if (tk.t === 'frac') {
+      const sub = size * 0.6;
+      const num = lineLayout(ctx, tk.num, sub);
+      const den = lineLayout(ctx, tk.den, sub);
+      const padX = sub * 0.2;
+      const barW = Math.max(num.w, den.w) + padX * 2;
+      const gap = Math.max(2, sub * 0.2);
+      const signW = tk.sign ? sub * 0.7 : 0;
+      const axis = size * 0.3;
+      parts.push({
+        x, w: barW + signW,
+        paint(c, ox, by) {
+          const barY = by - axis;
+          const cx = ox + signW + barW / 2;
+          const th = Math.max(2, sub * 0.14);
+          c.fillRect(ox + signW, barY - th / 2, barW, th);
+          if (tk.sign) c.fillRect(ox + signW * 0.04, barY - Math.max(1, sub * 0.05), signW * 0.5, Math.max(2, sub * 0.1));
+          num.paint(c, cx - num.w / 2, barY - gap - num.down);
+          den.paint(c, cx - den.w / 2, barY + gap + den.up);
+        },
+      });
+      up = Math.max(up, axis + gap + num.up + num.down);
+      down = Math.max(down, gap + den.up + den.down - axis);
+      x += barW + signW + size * 0.06;
+    }
+  }
+  return { w: x, up, down, paint(c, ox, by) { for (const p of parts) p.paint(c, ox + p.x, by); } };
+}
+
 /* ---------------- gates (차선 표지판) ---------------- */
 const gateRoot = new THREE.Group();
 gateRoot.position.z = GATE_Z0;
@@ -1138,15 +1363,19 @@ function drawSign(ctx, text) {
   roundRect(ctx, 7, 7, SIGN_W - 14, 54, 26);
   ctx.fillStyle = 'rgba(65,227,255,0.18)'; ctx.fill();
 
+  // 보기 값도 세로 분수꼴로: 5/2 → 위 5, 가로줄, 아래 2
+  const toks = mathTokens(text);
   let size = 116;
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  do {
-    ctx.font = `900 ${size}px ${FONT}`;
+  let line = lineLayout(ctx, toks, size);
+  while (line.w > SIGN_W - 64 && size > 20) {
     size -= 3;
-  } while (ctx.measureText(text).width > SIGN_W - 60 && size > 22);
+    line = lineLayout(ctx, toks, size);
+  }
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = '#ffffff';
   ctx.shadowColor = 'rgba(65,227,255,0.95)'; ctx.shadowBlur = 22;
-  ctx.fillText(text, SIGN_W / 2, SIGN_H / 2 + 12);
+  const cy = SIGN_H / 2 + 14;
+  line.paint(ctx, (SIGN_W - line.w) / 2, cy + (line.up - line.down) / 2);
   ctx.shadowBlur = 0;
 }
 
@@ -1522,9 +1751,10 @@ function shuffle(a) {
 
 const measureCtx = document.createElement('canvas').getContext('2d');
 function fitLabel(node, text, avail) {
-  node.textContent = text;
+  node.innerHTML = mathHTML(text);
   const W = avail || 100;
-  const widthAt = (s) => { measureCtx.font = `800 ${s}px ${FONT}`; return measureCtx.measureText(text).width; };
+  const plain = String(text);
+  const widthAt = (s) => { measureCtx.font = `800 ${s}px ${FONT}`; return measureCtx.measureText(plain).width; };
   let size = 17;
   while (size > 8 && widthAt(size) > W * 1.95) size -= 1;
   node.style.fontSize = size + 'px';
@@ -1554,7 +1784,7 @@ function showQuestion() {
   }
 
   el.qTopic.textContent = q.topic || '';
-  el.qText.textContent = q.prompt;
+  el.qText.innerHTML = mathHTML(q.prompt);
   el.laneButtons.forEach((b, i) => {
     b.classList.remove('ok', 'bad', 'picked');
     b.disabled = false;
@@ -1619,8 +1849,8 @@ function resolveQuestion() {
       burstBad.spawn(LANES[Math.max(0, G.chosen)] + rand(-0.9, 0.9), rand(0.3, 2.2), gateZ + rand(-0.4, 0.4),
         rand(-4, 4), rand(1, 5), rand(4, 12), rand(0.35, 0.8));
     }
-    el.toastAns.textContent = q.answer;
-    el.toastSol.textContent = q.solution;
+    el.toastAns.innerHTML = mathHTML(q.answer);
+    el.toastSol.innerHTML = mathHTML(q.solution);
     el.toast.classList.add('on');
     G.nextTimer = 2.9;
   }
@@ -1942,6 +2172,13 @@ if (location.search.includes('debug')) {
   window.__drive = {
     start: startRun,
     choose: chooseLane,
+    math: mathHTML,
+    mathTokens,
+    signCanvas(text) {
+      const c = cv(SIGN_W, SIGN_H);
+      drawSign(c.getContext('2d'), String(text));
+      return c.toDataURL('image/png');
+    },
     grade: selectGrade,
     stage: selectStage,
     car: selectCarUI,
