@@ -1600,6 +1600,11 @@ const BEST_KEY = 'dialego_drive_best_v2';
 const CLEAR_KEY = 'dialego_drive_clear_v1';
 const PICK_KEY = 'dialego_drive_pick_v1';
 
+/* 수식 때문에 문제 카드 높이가 바뀔 때마다 해설 토스트 위치를 다시 맞춘다 */
+if (typeof ResizeObserver !== 'undefined') {
+  new ResizeObserver(() => { if (el.card.offsetHeight > 0) syncToastOffset(); }).observe(el.card);
+}
+
 function fmt(n) { return n.toLocaleString('ko-KR'); }
 function readBest() { try { return parseInt(localStorage.getItem(BEST_KEY) || '0', 10) || 0; } catch (e) { return 0; } }
 function writeBest(v) { try { localStorage.setItem(BEST_KEY, String(v)); } catch (e) {} }
