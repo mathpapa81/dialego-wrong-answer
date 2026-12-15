@@ -2293,7 +2293,7 @@ resize();
 
 /* ---------------- world update ---------------- */
 function updateWorld(dt, speed) {
-  roadTex.offset.y -= (speed * dt) / CYCLE;
+  roadTex.offset.y = (roadTex.offset.y - (speed * dt) / CYCLE) % 1;
   for (const s of commonScrollers) {
     s.obj.position.z += speed * dt;
     if (s.obj.position.z > 46) s.obj.position.z -= SPAN;
@@ -2430,7 +2430,7 @@ function frame(now) {
   // 물결 \u00b7 가로등 빛무리 \u00b7 노면 스크롤
   waterPhase += dt;
   WATER_NORMAL.offset.set(waterPhase * 0.006, waterPhase * 0.021);
-  lampPoolTex.offset.y -= (G.speed * dt) / 30;
+  lampPoolTex.offset.y = (lampPoolTex.offset.y - (G.speed * dt) / 30) % 1;
 
   const targetSpeed = G.mode === 'run' ? (G.resolving ? 34 : 22) + G.boost * 26 - G.brake * 9 : 18;
   G.speed = lerp(G.speed, targetSpeed, 1 - Math.exp(-dt * 3));
