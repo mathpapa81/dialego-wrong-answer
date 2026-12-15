@@ -38,15 +38,16 @@
     text-shadow:0 0 12px rgba(65,227,255,.75);}
   #comboTxt.on{opacity:1; transform:translateY(0);}
 
-  /* ---------- 문제 카드 ---------- */
-  #problemCard{position:fixed; left:12px; right:12px; bottom:calc(78px + var(--safe-b)); z-index:20;
-    padding:11px 14px 10px; border-radius:16px; background:linear-gradient(180deg,rgba(9,16,32,.88),rgba(5,10,22,.94));
+  /* ---------- 문제 카드 (가운데 정렬 · 반응형 확대) ---------- */
+  #problemCard{position:fixed; left:0; right:0; margin:0 auto; width:min(720px, calc(100% - 24px));
+    bottom:calc(84px + var(--safe-b)); z-index:20;
+    padding:12px 16px 11px; border-radius:18px; background:linear-gradient(180deg,rgba(9,16,32,.9),rgba(5,10,22,.95));
     border:1px solid var(--line); border-left:3px solid var(--cyan);
-    box-shadow:0 10px 30px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.06);}
-  .pc-top{display:flex; align-items:center; gap:8px; font-size:11px; font-weight:700; color:var(--cyan);
-    letter-spacing:.06em; margin-bottom:3px;}
+    box-shadow:0 14px 38px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.06);}
+  .pc-top{display:flex; align-items:center; gap:8px; font-size:11.5px; font-weight:700; color:var(--cyan);
+    letter-spacing:.06em; margin-bottom:4px;}
   .pc-top .q-no{margin-left:auto; color:var(--dim); font-weight:600; letter-spacing:0;}
-  #qText{font-size:18px; line-height:1.45; font-weight:700; letter-spacing:-.01em;}
+  #qText{font-size:20px; line-height:1.42; font-weight:700; letter-spacing:-.01em;}
 
   /* ---------- 수식(세로 분수·극한 기호) ---------- */
   .frac{display:inline-flex; flex-direction:column; align-items:center; justify-content:center;
@@ -65,23 +66,24 @@
   .laneBtn .lane-val .frac{font-size:.74em; margin:0 .1em;}
   .laneBtn .lane-val .lim{margin:0 .1em 0 .02em;}
   #toast #toastSol{line-height:1.6;}
-  #toast #toastAns{font-size:14.5px;}
+  #toast #toastAns{font-size:15px;}
   .bar{margin-top:9px; height:3px; border-radius:2px; background:rgba(120,190,255,.16); overflow:hidden;}
   .bar i{display:block; height:100%; width:100%; border-radius:2px;
     background:linear-gradient(90deg,var(--cyan),var(--magenta)); transition:width .06s linear;}
   .bar.warn i{background:linear-gradient(90deg,var(--gold),var(--red));}
 
   /* ---------- 차선 버튼 ---------- */
-  #laneBtns{position:fixed; left:10px; right:10px; bottom:calc(8px + var(--safe-b)); z-index:21;
+  #laneBtns{position:fixed; left:0; right:0; margin:0 auto; width:min(720px, calc(100% - 20px));
+    bottom:calc(10px + var(--safe-b)); z-index:21;
     display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;}
-  .laneBtn{position:relative; height:62px; padding:4px 6px; border-radius:14px; cursor:pointer;
+  .laneBtn{position:relative; height:66px; padding:4px 6px; border-radius:14px; cursor:pointer;
     background:linear-gradient(180deg,rgba(18,30,52,.9),rgba(8,14,28,.94));
     border:1px solid rgba(110,200,255,.28); color:var(--ink); font-family:inherit;
     display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px;
     box-shadow:0 6px 18px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.07);
     transition:transform .08s, border-color .15s, background .15s;}
-  .laneBtn .lane-no{font-size:10px; font-weight:800; letter-spacing:.12em; color:var(--cyan); opacity:.9;}
-  .laneBtn .lane-val{display:block; width:100%; font-size:17px; font-weight:800; line-height:1.08;
+  .laneBtn .lane-no{font-size:10.5px; font-weight:800; letter-spacing:.12em; color:var(--cyan); opacity:.9;}
+  .laneBtn .lane-val{display:block; width:100%; font-size:18px; font-weight:800; line-height:1.08;
     letter-spacing:-.01em; text-align:center; overflow-wrap:anywhere; word-break:keep-all;}
   .laneBtn:active{transform:scale(.96);}
   .laneBtn.picked{border-color:var(--cyan); background:linear-gradient(180deg,rgba(30,80,110,.95),rgba(10,30,48,.95));
@@ -91,7 +93,8 @@
   .laneBtn[disabled]{opacity:.85;}
 
   /* ---------- 토스트 / 중앙 메시지 ---------- */
-  #toast{position:fixed; left:16px; right:16px; bottom:calc(172px + var(--safe-b)); z-index:22;
+  #toast{position:fixed; left:0; right:0; margin:0 auto; width:min(720px, calc(100% - 32px));
+    bottom:calc(172px + var(--safe-b)); z-index:22;
     padding:11px 14px; border-radius:14px; background:linear-gradient(180deg,rgba(38,12,20,.94),rgba(20,8,14,.96));
     border:1px solid rgba(255,120,120,.42); border-left:3px solid var(--red); color:#ffe9e9;
     box-shadow:0 12px 34px rgba(0,0,0,.5); transform:translateY(10px); opacity:0;
@@ -175,10 +178,49 @@
   .res-cell b{display:block; font-size:19px; font-weight:900;}
   .res-cell span{font-size:11px; color:var(--dim); font-weight:700;}
   .res-btns{display:flex; gap:8px; margin-top:4px; flex-wrap:wrap; justify-content:center;}
+  /* ---------- 웹/태블릿: 문제 카드·차선 버튼 확대 후 가운데 정렬 ---------- */
+  @media (min-width:600px){
+    #problemCard{width:min(860px, calc(100% - 56px)); bottom:calc(94px + var(--safe-b));
+      padding:13px 24px 12px; border-radius:18px; border-left-width:4px;}
+    .pc-top{position:absolute; top:-11px; left:18px; display:flex; flex-direction:row; align-items:center;
+      gap:9px; margin:0; padding:2px 11px; border-radius:999px; background:#0a1424;
+      border:1px solid var(--line); font-size:11px; line-height:1.35; letter-spacing:.09em;}
+    .pc-top .q-no{margin:0; font-size:11px;}
+    #qText{font-size:clamp(24px, 2.5vw, 33px); line-height:1.32;}
+    .bar{margin-top:10px; height:4px;}
+    #laneBtns{width:min(860px, calc(100% - 56px)); bottom:calc(14px + var(--safe-b)); gap:12px;}
+    .laneBtn{height:74px; border-radius:16px;}
+    .laneBtn .lane-no{font-size:11.5px;}
+    .laneBtn .lane-val{font-size:clamp(21px, 2vw, 27px);}
+    .pill{font-size:13.5px; padding:7px 12px;}
+    .pill .dim{font-size:12px;}
+    #toast{width:min(860px, calc(100% - 56px)); padding:14px 20px;}
+    #toast .t-title{font-size:15.5px;}
+    #toast #toastSol{font-size:17px;}
+    #toast #toastAns{font-size:17px;}
+    #centerMsg{font-size:52px;}
+  }
+  @media (min-width:1100px){
+    #problemCard{width:min(900px, calc(100% - 72px));}
+    #laneBtns{width:min(900px, calc(100% - 72px));}
+    #toast{width:min(900px, calc(100% - 72px));}
+  }
+  @media (min-width:1500px){
+    #problemCard{width:min(1020px, calc(100% - 100px)); bottom:calc(106px + var(--safe-b));}
+    #qText{font-size:36px;}
+    #laneBtns{width:min(1020px, calc(100% - 100px));}
+    #toast{width:min(1020px, calc(100% - 100px));}
+  }
   @media (max-height:700px){
-    .title{font-size:26px;} .sub{font-size:11.5px;} #qText{font-size:17px;} .laneBtn{height:56px;}
-    #problemCard{bottom:calc(70px + var(--safe-b));} .carBtn{padding:5px 8px;}
+    .title{font-size:26px;} .sub{font-size:11.5px;} #qText{font-size:19px;} .laneBtn{height:58px;}
+    #problemCard{bottom:calc(76px + var(--safe-b));} .carBtn{padding:5px 8px;}
     .overlay{gap:7px;} .gradeBtn{padding:7px 0; font-size:13px;}
+  }
+  @media (min-width:600px) and (max-height:700px){
+    #qText{font-size:clamp(20px, 2vw, 26px);}
+    #problemCard{bottom:calc(86px + var(--safe-b)); padding:12px 20px 11px;}
+    .laneBtn{height:62px;}
+    #laneBtns{bottom:calc(12px + var(--safe-b));}
   }
   @media (max-width:352px){
     .grades{grid-template-columns:repeat(4,1fr);}
@@ -263,6 +305,6 @@
   </div>
 </section>
 
-<script type="module" src="./game.js?v=20261215f"></script>
+<script type="module" src="./game.js?v=20261215g"></script>
 </body>
 </html>
