@@ -2555,7 +2555,7 @@ function buildRoma() {
   const ET = emblemTextures();
   addBadge(g, ET.scudetto, 0.198, null, { x: 0, y: 0.638, z: 2.362, glow: 0.30 });
   addBadge(g, ET.ferrariWord, 0.430, null, { x: 0, y: 0.462, z: 2.344, glow: 0.28 });
-  addBadge(g, ET.scudetto, 0.190, null, { x: 0, y: 0.570, z: -2.188, face: 'front', tilt: 0.70, glow: 0.30 });
+  addBadge(g, ET.scudetto, 0.162, null, { x: 0, y: 0.552, z: -2.322, face: 'front', tilt: 0.45, glow: 0.32 });
   for (const s of [-1, 1]) {
     addBadge(g, ET.scudetto, 0.082, null, {
       x: s * 0.958, y: 0.600, z: -1.735, face: s > 0 ? 'right' : 'left', glow: 0.28,
