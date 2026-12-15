@@ -16,7 +16,7 @@ const pick = (arr) => arr[(Math.random() * arr.length) | 0];
 const LANES = [-3.5, 0, 3.5];
 const ROAD_HALF = 7;
 const GATE_Z0 = -150;
-const GATE_Z1 = -2.2;
+const GATE_Z1 = -6.8;
 const CYCLE = 12;
 const SPAN = 260;
 const PER_STAGE = 5;
@@ -764,14 +764,14 @@ const gantryPostMat = new THREE.MeshStandardMaterial({ color: 0x59636f, roughnes
 function addGantry(z) {
   const g = new THREE.Group();
   [-1, 1].forEach((s) => {
-    const post = new THREE.Mesh(new THREE.BoxGeometry(0.22, 6.4, 0.22), gantryPostMat);
-    post.position.set(s * (ROAD_HALF + 0.45), 3.2, 0);
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.22, 8.7, 0.22), gantryPostMat);
+    post.position.set(s * (ROAD_HALF + 0.45), 4.35, 0);
     g.add(post);
   });
   const beam = new THREE.Mesh(new THREE.BoxGeometry(ROAD_HALF * 2 + 1.2, 0.26, 0.26), gantryPostMat);
-  beam.position.y = 6.4; g.add(beam);
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(5.4, 1.9), gantryMat);
-  sign.position.set(0, 5.2, 0.16);
+  beam.position.y = 8.6; g.add(beam);
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(3.1, 1.09), gantryMat);
+  sign.position.set(0, 8.0, 0.16);
   g.add(sign);
   g.position.z = z;
   gantryGroup.add(g);
@@ -958,14 +958,14 @@ function buildBridgeZone() {
   function bridgeSign(text, zz) {
     const g = new THREE.Group();
     [-1, 1].forEach((s) => {
-      const post = new THREE.Mesh(new THREE.BoxGeometry(0.25, 7.0, 0.25), gantryPostMat);
-      post.position.set(s * (ROAD_HALF + 0.6), 3.5, 0);
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.25, 8.7, 0.25), gantryPostMat);
+      post.position.set(s * (ROAD_HALF + 0.6), 4.35, 0);
       g.add(post);
     });
     const beam = new THREE.Mesh(new THREE.BoxGeometry(ROAD_HALF * 2 + 1.6, 0.3, 0.3), gantryPostMat);
-    beam.position.y = 7.0; g.add(beam);
-    const panel = new THREE.Mesh(new THREE.PlaneGeometry(7.6, 2.3), signMat(text, { bg: 'rgba(30,12,26,0.9)', fg: '#fff0e2', edge: '#ffb27a', glow: 'rgba(255,150,90,.7)' }));
-    panel.position.set(0, 5.6, 0.2);
+    beam.position.y = 8.6; g.add(beam);
+    const panel = new THREE.Mesh(new THREE.PlaneGeometry(4.3, 1.34), signMat(text, { bg: 'rgba(30,12,26,0.9)', fg: '#fff0e2', edge: '#ffb27a', glow: 'rgba(255,150,90,.7)' }));
+    panel.position.set(0, 8.0, 0.2);
     g.add(panel);
     g.position.z = zz;
     return Z.add(g, zz);
@@ -2472,19 +2472,19 @@ for (let lane = 0; lane < 3; lane++) {
   tex.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
 
   const panel = new THREE.Mesh(
-    new THREE.PlaneGeometry(3.0, 1.5),
+    new THREE.PlaneGeometry(2.7, 1.35),
     new THREE.MeshBasicMaterial({ map: tex, transparent: true, toneMapped: false, fog: false, side: THREE.DoubleSide })
   );
   panel.position.y = 2.28;
   group.add(panel);
 
   const frameMat = new THREE.MeshBasicMaterial({ color: 0x37e2ff, toneMapped: false, fog: false });
-  [-1.58, 1.58].forEach((x) => {
+  [-1.41, 1.41].forEach((x) => {
     const post = new THREE.Mesh(new THREE.BoxGeometry(0.1, 3.05, 0.1), frameMat);
     post.position.set(x, 1.52, 0);
     group.add(post);
   });
-  const top = new THREE.Mesh(new THREE.BoxGeometry(3.26, 0.11, 0.11), frameMat);
+  const top = new THREE.Mesh(new THREE.BoxGeometry(2.96, 0.11, 0.11), frameMat);
   top.position.y = 3.04;
   group.add(top);
 
@@ -3653,6 +3653,61 @@ if (location.search.includes('debug')) {
         const p = it.obj.position.z;
         if (p > -46 && p < 22) it.obj.position.z -= 70;
       });
+    },
+    /* 검증용: 달리는 중의 카메라 자세로 고정(전환 중 흔들림 제거) */
+    runCam() {
+      camera.position.set(G.carX * 0.72, 5.1, 12.2);
+      camTarget.set(G.carX * 0.42, 1.25, -14);
+      camera.lookAt(camTarget);
+      camera.fov = 62;
+      camera.updateProjectionMatrix();
+    },
+    gantryAt(dist) {
+      gantryGroup.children.forEach((g, i) => {
+        g.position.z = i === 0 ? camera.position.z - dist : -2000;
+      });
+    },
+    /* 검증용: 게이트 패널·상단 간판·차량의 화면 좌표(px) */
+    layout() {
+      camera.updateMatrixWorld();
+      const cw = canvas.clientWidth || window.innerWidth;
+      const ch = canvas.clientHeight || window.innerHeight;
+      const v = new THREE.Vector3();
+      const scr = (x, y, z) => {
+        v.set(x, y, z).project(camera);
+        return [Math.round((v.x * 0.5 + 0.5) * cw), Math.round((0.5 - v.y * 0.5) * ch)];
+      };
+      const rect = (obj, hw, hh) => {
+        const p = obj.getWorldPosition(new THREE.Vector3());
+        const a = scr(p.x - hw, p.y + hh, p.z);
+        const b = scr(p.x + hw, p.y - hh, p.z);
+        return { x0: a[0], y0: a[1], x1: b[0], y1: b[1], wy: +p.y.toFixed(2), wz: +p.z.toFixed(2), dist: +(camera.position.z - p.z).toFixed(1) };
+      };
+      const planeRect = (obj) => {
+        const par = obj.geometry.parameters;
+        return rect(obj, par.width / 2, par.height / 2);
+      };
+      return {
+        vw: cw, vh: ch, fov: +camera.fov.toFixed(1), camY: +camera.position.y.toFixed(2), camZ: +camera.position.z.toFixed(2),
+        gates: gates.map((g) => ({
+          panel: planeRect(g.panel),
+          postOuter: Math.max(...g.group.children.filter((c) => c.geometry && c.geometry.parameters && c.geometry.parameters.depth).map((c) => c.position.x + c.geometry.parameters.width / 2)),
+          postScreen: Math.max(...g.group.children.filter((c) => c.geometry && c.geometry.parameters && c.geometry.parameters.depth).map((c) => {
+            const p = c.getWorldPosition(new THREE.Vector3());
+            return Math.abs(scr(p.x, p.y, p.z)[0] - cw / 2);
+          })),
+        })),
+        gantries: gantryGroup.children.map((g) => {
+          const sign = g.children.find((c) => c.geometry && c.geometry.type === 'PlaneGeometry');
+          return sign ? planeRect(sign) : null;
+        }).filter(Boolean),
+        car: (() => {
+          const b = new THREE.Box3().setFromObject(car.group);
+          const a = scr(b.min.x, b.max.y, b.min.z);
+          const c = scr(b.max.x, b.min.y, b.max.z);
+          return { x0: a[0], y0: a[1], x1: c[0], y1: c[1], top: +b.max.y.toFixed(2) };
+        })(),
+      };
     },
     brakeHold(v) { G.brake = v || 0; },
     dbg() {
