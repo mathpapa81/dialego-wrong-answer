@@ -2746,6 +2746,32 @@ if (location.search.includes('debug')) {
     },
     boostHold(v) { G.boostHold = v || 0; G.boost = v || 0; },
     freeze(v) { G.frozen = !!v; },
+    setPhase(v, target) { G.phaseVal = v; G.phaseTarget = (target === undefined ? v : target); },
+    samplePixels(points) {
+      renderer.render(scene, camera);
+      const gl = renderer.getContext();
+      const out = [];
+      for (const [px, py] of points) {
+        const buf = new Uint8Array(4);
+        gl.readPixels(Math.round(px), Math.round(gl.drawingBufferHeight - py), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, buf);
+        out.push([...buf]);
+      }
+      return out;
+    },
+    pick(nx, ny) {
+      const rc = new THREE.Raycaster();
+      rc.setFromCamera(new THREE.Vector2(nx, ny), camera);
+      return rc.intersectObjects(scene.children, true).slice(0, 5).map((h) => {
+        const o = h.object;
+        return {
+          obj: o.name || o.type, d: +h.distance.toFixed(1),
+          pos: [+o.position.x.toFixed(1), +o.position.y.toFixed(1), +o.position.z.toFixed(1)],
+          mat: o.material && (o.material.type + '/' + (o.material.color ? o.material.color.getHexString() : '-')),
+          hasMap: !!(o.material && o.material.map),
+          parent: o.parent && (o.parent.name || o.parent.type),
+        };
+      });
+    },
     /* 검증용: 게이트를 원하는 거리에 세우고 간판이 화면을 가리지 않게 정지 */
     poseShot(z = -72) {
       G.frozen = true;
@@ -2779,6 +2805,12 @@ if (location.search.includes('debug')) {
         mem: renderer.info.memory,
         bandReady: ASSETS.band.map((b) => b ? b.version : 0),
         ver: 'e3', seaY: sea.position.y, groundY: ground.position.y,
+        ctxLost: renderer.getContext().isContextLost(), info: renderer.info.render,
+        road: { vis: road.visible, parent: road.parent && road.parent.type, inScene: road.parent === scene,
+                matVis: roadMat.visible, hasMap: !!roadMat.map, mapImg: roadMat.map && roadMat.map.image ? (roadMat.map.image.width + 'x' + roadMat.map.image.height) : '-',
+                mapVer: roadMat.map ? roadMat.map.version : -1, emi: +roadMat.emissiveIntensity.toFixed(2),
+                color: roadMat.color.getHexString(), pos: road.position.toArray(), rot: +road.rotation.x.toFixed(2) },
+        envIx, bandOp: bandMeshes.map((m) => +m.material.opacity.toFixed(2)),
         zoneItems: (ZONES[zoneIndex] ? ZONES[zoneIndex].items : []).map((i) => Math.round(i.obj.position.z)),
         flame: { opacity: boostFlameMat.opacity, parent: boostFlames[0].parent ? boostFlames[0].parent.type : null,
                  same: boostFlames[0].parent === car.group, pos: boostFlames[0].position.toArray(),
