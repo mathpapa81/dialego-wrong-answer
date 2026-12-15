@@ -2408,7 +2408,7 @@ let fpsAvg = 0;
 
 function frame(now) {
   const raw = (now - last) / 1000;
-  const dt = Math.min(0.05, raw);
+  const dt = G.frozen ? 0 : Math.min(0.05, raw);
   last = now;
   if (raw > 0) fpsAvg = fpsAvg ? fpsAvg * 0.9 + (1 / raw) * 0.1 : 1 / raw;
 
@@ -2745,6 +2745,7 @@ if (location.search.includes('debug')) {
       setPhaseUI();
     },
     boostHold(v) { G.boostHold = v || 0; G.boost = v || 0; },
+    freeze(v) { G.frozen = !!v; },
     brakeHold(v) { G.brake = v || 0; },
     dbg() {
       const px = (c) => {
@@ -2777,6 +2778,7 @@ if (location.search.includes('debug')) {
         place: el.placeLabel.textContent,
         car: carKind, gateZ: +G.gateZ.toFixed(2), resolving: G.resolving,
         lane: G.targetLane, gateCount: gates.length,
+        gantries: gantryGroup.children.map((g) => Math.round(g.position.z)),
         question: q ? q.prompt : null, answer: q ? q.answer : null,
         fps: +fpsAvg.toFixed(1), drawCalls: renderer.info.render.calls, tris: renderer.info.render.triangles,
         assets: {
