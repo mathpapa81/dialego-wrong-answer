@@ -162,6 +162,13 @@ function loadPhoto(url, cb) {
     cb(t);
   }, undefined, () => { /* 실패해도 기존 연출로 계속 */ });
 }
+/* 파노라마는 카메라와 함께 움직여 밉맵이 거의 필요 없어, 메모리를 아끼려고 끕니다 */
+function trimBandTexture(t) {
+  t.generateMipmaps = false;
+  t.minFilter = THREE.LinearFilter;
+  t.anisotropy = 1;
+  return t;
+}
 
 /* 파노라마 밴드 — 카메라를 감싸는 100° 원통. 사진의 지평선이 화면 지평선과 맞도록
    원통 높이를 25° 시야에 맞춰 잡았습니다. */
@@ -2643,7 +2650,7 @@ function loadAssets() {
   // 1) 파노라마 3종
   ['day', 'sunset', 'night'].forEach((k, i) => {
     loadPhoto(`./assets/sky_${k}.jpg`, (t) => {
-      ASSETS.band[i] = t;
+      ASSETS.band[i] = trimBandTexture(t);
       makeEnv(i, t);
       if (i === 0) updateEnv(0);
     });
