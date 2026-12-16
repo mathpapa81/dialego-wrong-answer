@@ -310,6 +310,7 @@ ground.position.set(0, -0.35, -300);
 scene.add(ground);
 
 const railMat = new THREE.MeshStandardMaterial({ color: 0x9aa3ad, roughness: 0.42, metalness: 0.72 });
+const guardRails = [];
 [-1, 1].forEach((s) => {
   const rail = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.34, 600), railMat);
   rail.position.set(s * (ROAD_HALF + 0.1), 0.62, -260);
@@ -318,6 +319,7 @@ const railMat = new THREE.MeshStandardMaterial({ color: 0x9aa3ad, roughness: 0.4
     new THREE.MeshStandardMaterial({ color: 0x2b3038, roughness: 0.9 }));
   skirt.position.set(s * (ROAD_HALF + 0.18), 0.1, -260);
   scene.add(skirt);
+  guardRails.push(rail, skirt);
 });
 
 const poolMat = new THREE.MeshBasicMaterial({
@@ -2923,11 +2925,11 @@ function buildAventador() {
 }
 
 const CARS = {
-  roadster: { label: '테슬라 로드스터', tag: 'TESLA ROADSTER', chip: '#eef2f8', build: buildRoadster },
-  bugatti: { label: '부가티', tag: 'BUGATTI', chip: '#1b3f9a', build: buildBugatti },
-  ghost: { label: '롤스로이스 고스트', tag: 'RR GHOST', chip: '#c9ced8', build: buildGhost },
-  roma: { label: '페라리 로마', tag: 'FERRARI ROMA', chip: '#c8102e', build: buildRoma },
-  aventador: { label: '람보르기니 아벤타도르', tag: 'LAMBORGHINI AVENTADOR', chip: '#eb8b12', build: buildAventador, cost: 80 },
+  roadster: { label: '테슬라 로드스터', short: '로드스터', tag: 'TESLA ROADSTER', chip: '#eef2f8', build: buildRoadster },
+  bugatti: { label: '부가티', short: '부가티', tag: 'BUGATTI', chip: '#1b3f9a', build: buildBugatti },
+  ghost: { label: '롤스로이스 고스트', short: '고스트', tag: 'RR GHOST', chip: '#c9ced8', build: buildGhost },
+  roma: { label: '페라리 로마', short: '로마', tag: 'FERRARI ROMA', chip: '#c8102e', build: buildRoma },
+  aventador: { label: '람보르기니 아벤타도르', short: '아벤타도르', tag: 'LAMBORGHINI AVENTADOR', chip: '#eb8b12', build: buildAventador, cost: 80 },
 };
 const carModels = {};
 Object.keys(CARS).forEach((k) => {
@@ -2983,6 +2985,242 @@ function selectCar(kind) {
   });
 }
 selectCar(carKind);
+
+/* ============================================================
+   ⭐ 360° 쇼룸 로비 — 송도 노을 파노라마 + 회전 무대
+   · 로비에서는 주행 월드를 숨기고, 노을 하늘·바다 앞 쇼룸 무대 위에서
+     선택 차량을 자동으로 천천히 360° 회전(드래그·터치로 직접 회전)
+   · 레이스 준비 → 주행을 시작하면 기존 주행 월드로 복귀
+   ============================================================ */
+const SHOW = {
+  group: new THREE.Group(),
+  angle: Math.PI - 0.62, vel: 0.34, hold: 0, drag: null, t: 0,
+  dist: 8, camY: 3.0, fov: 34, lookY: 0.66,
+};
+SHOW.group.visible = false;
+scene.add(SHOW.group);
+
+function drawShowPad(c) {
+  const S = c.width, g = c.getContext('2d');
+  g.clearRect(0, 0, S, S);
+  const cx = S / 2;
+  let grd = g.createRadialGradient(cx, cx, 0, cx, cx, cx);
+  grd.addColorStop(0, 'rgba(26,48,84,0.96)');
+  grd.addColorStop(0.28, 'rgba(13,26,50,0.94)');
+  grd.addColorStop(0.44, 'rgba(8,15,30,0.92)');
+  grd.addColorStop(0.5, 'rgba(5,10,20,0)');
+  g.fillStyle = grd; g.fillRect(0, 0, S, S);
+  // 차 아래 옅은 시안빛 웅덩이
+  grd = g.createRadialGradient(cx, cx, 0, cx, cx, cx * 0.34);
+  grd.addColorStop(0, 'rgba(65,227,255,0.22)');
+  grd.addColorStop(0.55, 'rgba(65,227,255,0.07)');
+  grd.addColorStop(1, 'rgba(65,227,255,0)');
+  g.fillStyle = grd; g.beginPath(); g.arc(cx, cx, cx * 0.34, 0, Math.PI * 2); g.fill();
+  // 무대 링 + 눈금
+  const R = cx * 0.46;
+  g.save();
+  g.shadowColor = '#41e3ff'; g.shadowBlur = 30;
+  g.strokeStyle = '#8df1ff'; g.lineWidth = 5;
+  g.beginPath(); g.arc(cx, cx, R, 0, Math.PI * 2); g.stroke();
+  g.shadowBlur = 8; g.strokeStyle = 'rgba(220,250,255,.9)'; g.lineWidth = 2;
+  g.beginPath(); g.arc(cx, cx, R - 16, 0, Math.PI * 2); g.stroke();
+  g.shadowBlur = 0; g.strokeStyle = 'rgba(120,220,255,.55)'; g.lineWidth = 2;
+  for (let i = 0; i < 72; i++) {
+    const a = i / 72 * Math.PI * 2, r0 = R + 14, r1 = R + (i % 6 === 0 ? 34 : 24);
+    g.beginPath();
+    g.moveTo(cx + Math.cos(a) * r0, cx + Math.sin(a) * r0);
+    g.lineTo(cx + Math.cos(a) * r1, cx + Math.sin(a) * r1);
+    g.stroke();
+  }
+  g.restore();
+}
+const showPadCanvas = cv(1024, 1024);
+drawShowPad(showPadCanvas);
+const showPadTex = new THREE.CanvasTexture(showPadCanvas);
+showPadTex.colorSpace = THREE.SRGBColorSpace;
+showPadTex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+const showPadMat = new THREE.MeshBasicMaterial({ map: showPadTex, transparent: true, depthWrite: false, toneMapped: false, fog: false });
+const showPad = new THREE.Mesh(new THREE.PlaneGeometry(16, 16), showPadMat);
+showPad.rotation.x = -Math.PI / 2;
+showPad.position.y = 0.02;
+showPad.renderOrder = 1;
+SHOW.group.add(showPad);
+
+/* 쇼룸 바닥 — 빛 반사에 하얗게 뜨지 않도록 절차 텍스처로 그린 어두운 무대 (자체 발광 없음)
+   가장자리는 바다로 부드럽게 사라진다 */
+function drawShowFloor(c) {
+  const S = c.width, g = c.getContext('2d');
+  g.clearRect(0, 0, S, S);
+  const cx = S / 2;
+  let grd = g.createRadialGradient(cx, cx, 0, cx, cx, cx);
+  grd.addColorStop(0, 'rgba(24,44,80,0.98)');
+  grd.addColorStop(0.22, 'rgba(14,28,54,0.97)');
+  grd.addColorStop(0.55, 'rgba(9,17,34,0.94)');
+  grd.addColorStop(0.84, 'rgba(6,11,24,0.62)');
+  grd.addColorStop(1, 'rgba(4,8,18,0)');
+  g.fillStyle = grd; g.fillRect(0, 0, S, S);
+  // 노을 지평선이 바닥 앞쪽에 옅게 번지는 빛
+  grd = g.createLinearGradient(0, 0, 0, cx * 0.9);
+  grd.addColorStop(0, 'rgba(255,150,70,0.30)');
+  grd.addColorStop(0.35, 'rgba(255,140,60,0.10)');
+  grd.addColorStop(1, 'rgba(255,140,60,0)');
+  g.fillStyle = grd; g.beginPath(); g.arc(cx, cx, cx * 0.86, 0, Math.PI * 2); g.fill();
+}
+const showFloorCanvas = cv(512, 512);
+drawShowFloor(showFloorCanvas);
+const showFloorTex = new THREE.CanvasTexture(showFloorCanvas);
+showFloorTex.colorSpace = THREE.SRGBColorSpace;
+showFloorTex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+const showFloorMat = new THREE.MeshBasicMaterial({
+  map: showFloorTex, transparent: true, depthWrite: false, toneMapped: false, fog: false,
+});
+const showFloor = new THREE.Mesh(new THREE.CircleGeometry(48, 72), showFloorMat);
+showFloor.rotation.x = -Math.PI / 2;
+showFloor.renderOrder = 0;
+SHOW.group.add(showFloor);
+
+/* 쇼룸 전용 조명 — 그룹이 숨겨지면 자동으로 꺼진다 */
+const showSpot = new THREE.SpotLight(0xfff1dd, 12, 0, 0.62, 0.9, 1.5);
+showSpot.position.set(0, 15, 8.5);
+showSpot.target.position.set(0, 0.55, 0);
+SHOW.group.add(showSpot, showSpot.target);
+const showKey = new THREE.DirectionalLight(0xfff0d8, 0.05);
+showKey.position.set(3, 6.5, 7.5);
+SHOW.group.add(showKey, showKey.target);
+const showRim = new THREE.DirectionalLight(0x6fd8ff, 0.42);
+showRim.position.set(-7.5, 4.5, -8.5);
+SHOW.group.add(showRim, showRim.target);
+
+/* 쇼룸 무대 구도 — 화면 크기 · 상하단 UI 높이에 맞춰 거리·시선을 계산 */
+function layoutShowroom() {
+  const w = window.innerWidth, h = Math.max(1, window.innerHeight);
+  const aspect = w / h;
+  const topEl = $('lobbyTop'), botEl = $('lobbyBottom');
+  const topH = topEl ? topEl.offsetHeight : 70;
+  const botH = botEl ? botEl.offsetHeight : 180;
+  const vfov = aspect < 0.8 ? 30 : aspect < 1.25 ? 32 : 34;
+  const fv = vfov * Math.PI / 180;
+  const freeFrac = clamp((h - topH - botH) / h, 0.35, 1);
+  const dW = 2.55 / (Math.tan(fv / 2) * aspect);
+  const dH = 1.45 / (Math.tan(fv / 2) * freeFrac);
+  const dist = Math.max(7.4, dW, dH);
+  const fracCar = clamp((topH + (h - botH)) / 2 / h, 0.4, 0.62);  // 자유 영역 중심(화면 비)
+  const fracH = Math.max(0.16, fracCar - 0.15);                    // 노을 파노라마 지평선이 올 화면 비
+  // 원근(탄젠트)까지 맞춘 카메라 높이·시선 — 지평선 위 노을 하늘이 충분히 보이게
+  const t2 = 2 * Math.tan(fv / 2);
+  const aH = Math.atan((0.5 - fracH) * t2);
+  const aC = Math.atan((0.5 - fracCar) * t2);
+  const delta = aC - aH;
+  let camY = 1.6;
+  for (let i = 0; i < 5; i++) camY = 0.7 - dist * Math.tan(delta + Math.atan((10 - camY) / 420));
+  const elevH = Math.atan((10 - camY) / 420);
+  const pitch = aH - elevH;
+  SHOW.fov = vfov;
+  SHOW.dist = dist;
+  SHOW.camY = camY;
+  SHOW.lookY = camY - dist * Math.tan(pitch);
+  SHOW.ready = true;
+}
+
+/* 주행 월드(도로·건물·가로등…) 켜기/끄기 — 로비에서는 숨긴다 */
+function setWorldVisible(v) {
+  const zi = zoneIndex;
+  [road, pool, lampGroup, gantryGroup].concat(lampPools, guardRails).forEach((o) => { if (o) o.visible = v; });
+  ZONES.forEach((z, k) => z.setVisible(v && k === zi));
+  lake.visible = v && zi === 0;
+  sea.visible = v && zi === 1;
+  ground.visible = v && zi !== 1;
+  commonScrollers.forEach((s) => { s.obj.visible = v; });
+  PROP_SETS.forEach((st) => { st.mesh.visible = v; });
+  if (!v && gateRoot) gateRoot.visible = false;
+}
+
+function enterLobby() {
+  G.mode = 'title';
+  G.gateT = 0; G.resolving = false; G.chosen = -1;
+  el.title.classList.remove('hide');
+  setZone(1);                 // 노을 바다 구간을 로비의 하늘·조명 상태로
+  setWeather(1);
+  G.phaseTarget = 1; G.phaseVal = 1;
+  G.speed = 0;
+  setWorldVisible(false);     // 주행 월드 숨김
+  SHOW.group.visible = true;
+  car.group.position.set(0, 0, 0);
+  car.group.rotation.set(0, SHOW.angle, 0);
+  layoutShowroom();
+}
+
+function leaveShowroom() {
+  SHOW.group.visible = false;
+  SHOW.drag = null;
+  setWorldVisible(true);
+}
+
+/* 쇼룸 카메라 — 무대 위 차량이 자동으로 천천히 360° 회전 */
+function showroomCamera(dt) {
+  SHOW.t += dt;
+  if (!SHOW.drag) {
+    if (SHOW.hold > 0) {
+      SHOW.hold = Math.max(0, SHOW.hold - dt);
+      SHOW.angle += SHOW.vel * dt;
+      SHOW.vel *= Math.exp(-dt * 1.7);
+    } else {
+      SHOW.vel += (0.34 - SHOW.vel) * (1 - Math.exp(-dt * 1.4));
+      SHOW.angle += SHOW.vel * dt;
+    }
+  }
+  car.group.rotation.set(0, SHOW.angle, 0);
+  const sway = Math.sin(SHOW.t * 0.35) * 0.1;
+  // 노을 빛에 쇼룸 차체가 하얗게 날아가지 않게 로비에서만 노출·직사광을 낮춘다 (파노라마는 영향 없음)
+  if (G.mode === 'title') {
+    renderer.toneMappingExposure = cur.exposure * 0.82;
+    sunLight.intensity = cur.dirI * 0.22;
+    hemi.intensity = cur.hemiI * 0.7;
+  }
+  const k = 1 - Math.exp(-dt * 4);
+  camera.position.x = lerp(camera.position.x, sway, k);
+  camera.position.y = lerp(camera.position.y, SHOW.camY, k);
+  camera.position.z = lerp(camera.position.z, SHOW.dist, k);
+  camTarget.set(0, SHOW.lookY, 0);
+  camera.lookAt(camTarget);
+  if (Math.abs(camera.fov - SHOW.fov) > 0.1) {
+    camera.fov = lerp(camera.fov, SHOW.fov, k);
+    camera.updateProjectionMatrix();
+  }
+  car.group.position.x = 0;
+  car.group.position.z = 0;
+}
+
+/* 차량 선택 칩 썸네일 — 현재 쇼룸 장면에서 차 1대씩 작게 렌더해 캡처 */
+const THUMB = { roadster: null, bugatti: null, ghost: null, roma: null, aventador: null };
+const thumbQueue = Object.keys(CARS).slice();
+const thumbCam = new THREE.PerspectiveCamera(26, 1.6, 0.1, 400);
+const thumbCanvas = cv(320, 200);
+function captureThumb(kind) {
+  const m = carModels[kind];
+  if (!m) return false;
+  const prevPos = m.group.position.clone();
+  const prevRot = m.group.rotation.clone();
+  Object.keys(carModels).forEach((k) => { carModels[k].group.visible = (k === kind); });
+  m.group.position.set(0, 0, 0);
+  m.group.rotation.set(0, Math.PI - 0.62, 0);
+  m.group.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(m.group);
+  const size = box.getSize(new THREE.Vector3());
+  const halfW = Math.max(size.x * 0.5, size.z * 0.5 * 0.75);
+  const d = Math.max(5.4, halfW / Math.tan((26 * Math.PI / 180) / 2) / 1.6 * 0.95 + size.y * 0.3);
+  thumbCam.position.set(0, box.min.y + size.y * 0.62 + d * 0.1, d);
+  thumbCam.lookAt(0, box.min.y + size.y * 0.4, 0);
+  thumbCam.updateProjectionMatrix();
+  sky.position.copy(thumbCam.position);
+  renderer.render(scene, thumbCam);
+  thumbCanvas.getContext('2d').drawImage(canvas, 0, 0, canvas.width, canvas.height, 0, 0, 320, 200);
+  THUMB[kind] = thumbCanvas.toDataURL('image/png');
+  Object.keys(carModels).forEach((k) => { carModels[k].group.visible = (k === carKind); });
+  m.group.position.copy(prevPos);
+  m.group.rotation.copy(prevRot);
+  return true;
+}
 
 /* ---------------- particles ---------------- */
 class ParticlePool {
@@ -3746,10 +3984,13 @@ function buildCarGrid() {
   Object.entries(CARS).forEach(([k, c]) => {
     const b = document.createElement('button');
     const locked = isLocked(k);
-    b.className = 'carBtn' + (k === carKind ? ' sel' : '') + (locked ? ' locked' : '');
+    b.className = 'carChip' + (k === carKind ? ' sel' : '') + (locked ? ' locked' : '');
     b.dataset.car = k;
-    b.innerHTML = `<span class="chip" style="background:${c.chip}"></span>
-      <span class="carTxt"><span class="nm">${c.label}</span><br><span class="sub2">${c.tag}</span></span>
+    const style = THUMB[k]
+      ? `background-image:url(${THUMB[k]})`
+      : `background:linear-gradient(180deg, ${c.chip}, rgba(8,14,26,.9))`;
+    b.innerHTML = `<span class="thumb" style="${style}"></span>
+      <span class="nm">${c.short || c.label}</span>
       ${locked ? `<span class="lock">🔒 ${c.cost} C</span>` : ''}`;
     b.addEventListener('click', () => selectCarUI(k));
     grid.appendChild(b);
@@ -3763,25 +4004,42 @@ function refreshSelectionUI() {
   document.querySelectorAll('.stageBtn').forEach((b) => {
     b.classList.toggle('sel', Number(b.dataset.stage) === G.stageNo);
   });
-  document.querySelectorAll('.carBtn').forEach((b) => {
+  document.querySelectorAll('.carChip').forEach((b) => {
     b.classList.toggle('sel', b.dataset.car === carKind);
   });
   const grade = GRADES.find((g) => g.id === G.gradeId);
   const stage = grade && G.stageNo ? grade.stages[G.stageNo - 1] : null;
   $('gradeHint').textContent = grade ? `${grade.label} · ${grade.desc}` : '학년을 고르세요';
   $('stageHint').textContent = stage ? `${stage.no}. ${stage.title}` : (grade ? '스테이지를 고르세요' : '학년을 먼저 고르세요');
-  $('carHint').textContent = isLocked(carKind) ? `🔒 ${CARS[carKind].cost} C · 해금 필요` : CARS[carKind].tag;
-  const btn = $('startBtn');
-  if (isLocked(carKind) && CARS[carKind].cost) {
+  $('carHint').textContent = CARS[carKind].tag;
+  // 로비 하단 주 버튼 — 잠긴 차량이면 해금, 아니면 레이스 준비
+  const cta = $('lobbyCta');
+  const locked = isLocked(carKind);
+  if (locked && CARS[carKind].cost) {
     const cost = CARS[carKind].cost;
-    btn.disabled = false;
-    btn.textContent = WAL.coins >= cost ? `🔓 ${cost} C · 아벤타도르 해금` : `🔒 아벤타도르 · ${WAL.coins} / ${cost} C`;
-  } else if (grade && stage) {
+    cta.classList.add('unlock');
+    cta.textContent = WAL.coins >= cost ? `🔓 ${cost} C · 아벤타도르 해금` : `🔒 아벤타도르 · ${WAL.coins} / ${cost} C`;
+  } else {
+    cta.classList.remove('unlock');
+    cta.textContent = '레이스 준비';
+  }
+  // 레이스 준비 모달의 시작 버튼 + 선택 차량 표시
+  const btn = $('startBtn');
+  if (grade && stage) {
     btn.disabled = false;
     btn.textContent = `${grade.label} · STAGE ${stage.no} 시작`;
   } else {
     btn.disabled = true;
-    btn.textContent = '학년과 스테이지를 고르세요';
+    btn.textContent = grade ? '스테이지를 고르세요' : '학년과 스테이지를 고르세요';
+  }
+  const rcName = $('raceCarName');
+  if (rcName) rcName.textContent = CARS[carKind].label;
+  const rcTag = $('raceCarTag');
+  if (rcTag) rcTag.textContent = locked ? `🔒 ${CARS[carKind].cost} C · 해금 필요` : CARS[carKind].tag;
+  const rcThumb = $('raceCarThumb');
+  if (rcThumb) {
+    if (THUMB[carKind]) { rcThumb.style.backgroundImage = `url(${THUMB[carKind]})`; rcThumb.style.backgroundColor = 'transparent'; }
+    else { rcThumb.style.backgroundImage = ''; rcThumb.style.backgroundColor = CARS[carKind].chip; }
   }
   const best = readBest();
   el.best.textContent = best > 0 ? `최고 점수 ${fmt(best)}점` : '';
@@ -3862,7 +4120,7 @@ function lv(k) { return WAL.parts[k] || 0; }
 
 function updateCoinUI() {
   const txt = `${fmt(WAL.coins)} C`;
-  ['coinTop', 'coinHud', 'coinGarage', 'coinFm'].forEach((id) => {
+  ['coinTop', 'coinHud', 'coinGarage', 'coinFm', 'coinRace'].forEach((id) => {
     const n = $(id);
     if (n) n.textContent = txt;
   });
@@ -4056,6 +4314,22 @@ function onStartClick() {
     }
     return;
   }
+  openRacePrep();
+}
+
+/* 레이스 준비 모달 — 학년 · 스테이지 선택 후 출발 */
+function openRacePrep() {
+  Sfx.init(); Sfx.resume(); Sfx.tap();
+  buildStageGrid();
+  refreshSelectionUI();
+  updateCoinUI();
+  $('raceModal').classList.remove('hide');
+}
+function closeRacePrep() { $('raceModal').classList.add('hide'); }
+function onRaceStartClick() {
+  if (!G.gradeId || !G.stageNo || !G.bank) return;
+  Sfx.init(); Sfx.resume(); Sfx.tap();
+  closeRacePrep();
   startRun();
 }
 
@@ -4206,10 +4480,12 @@ function startRun() {
     phaseVal: 0, phaseTarget: 0, boost: 0, shake: 0, brake: 0, runTime: 0,
     boostPulse: 0,
   });
-  car.group.position.x = 0;
-  car.group.rotation.y = 0;
+  car.group.position.set(0, 0, 0);
+  car.group.rotation.set(0, 0, 0);
   zoneIndex = -1;
   setZone(0);
+  leaveShowroom();          // 쇼룸 → 주행 월드로 복귀
+  closeRacePrep();
   setWeather(0);
   radio.play();
   updateFMUI();
@@ -4360,6 +4636,35 @@ canvas.addEventListener('pointerup', (e) => {
     Sfx.tap();
   }
 });
+/* 쇼룸 로비 — 드래그·터치로 차량을 직접 360° 회전 */
+let showDragId = null;
+canvas.addEventListener('pointerdown', (e) => {
+  if (G.mode !== 'title' || !SHOW.group.visible) return;
+  SHOW.drag = { lx: e.clientX, lt: performance.now() };
+  SHOW.vel = 0; SHOW.hold = 0;
+  showDragId = e.pointerId;
+  try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+}, { passive: true });
+window.addEventListener('pointermove', (e) => {
+  if (!SHOW.drag || e.pointerId !== showDragId) return;
+  const now = performance.now();
+  const dx = e.clientX - SHOW.drag.lx;
+  SHOW.drag.lx = e.clientX;
+  const dtm = Math.max(4, now - SHOW.drag.lt) / 1000;
+  SHOW.drag.lt = now;
+  SHOW.angle += dx * 0.012;
+  SHOW.vel = clamp(lerp(SHOW.vel, (dx * 0.012) / dtm, 0.55), -7, 7);
+}, { passive: true });
+function endShowDrag(e) {
+  if (!SHOW.drag) return;
+  if (e && e.pointerId !== showDragId) return;
+  SHOW.drag = null;
+  SHOW.hold = 2.0;
+  try { if (e) canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+}
+window.addEventListener('pointerup', endShowDrag, { passive: true });
+window.addEventListener('pointercancel', endShowDrag, { passive: true });
+
 window.addEventListener('keydown', (e) => {
   if (G.mode !== 'run' || G.resolving) return;
   if (e.key === 'ArrowLeft' || e.key === 'a') {
@@ -4373,7 +4678,10 @@ window.addEventListener('keydown', (e) => {
   if (e.key === '1' || e.key === '2' || e.key === '3') chooseLane(parseInt(e.key, 10) - 1);
 });
 
-$('startBtn').addEventListener('click', onStartClick);
+$('startBtn').addEventListener('click', onRaceStartClick);
+$('lobbyCta').addEventListener('click', onStartClick);
+$('raceClose').addEventListener('click', () => { Sfx.tap(); closeRacePrep(); });
+$('raceModal').addEventListener('click', (e) => { if (e.target === $('raceModal')) closeRacePrep(); });
 $('retryBtn').addEventListener('click', startRun);
 $('nextBtn').addEventListener('click', () => {
   if (G.stageNo < 10) {
@@ -4383,10 +4691,7 @@ $('nextBtn').addEventListener('click', () => {
 });
 $('homeBtn').addEventListener('click', () => {
   el.result.classList.add('hide');
-  el.title.classList.remove('hide');
-  G.mode = 'title';
-  gateRoot.visible = false;
-  car.group.position.x = 0;
+  enterLobby();                 // 노을 360° 쇼룸 로비로 복귀
   buildStageGrid();
   buildCarGrid();
   refreshSelectionUI();
@@ -4423,6 +4728,7 @@ function resize() {
   camera.updateProjectionMatrix();
   const r = el.card ? el.card.getBoundingClientRect() : null;
   if (r && r.height > 0) el.toast.style.bottom = `${Math.round(h - r.top + 10)}px`;
+  if (G && G.mode === 'title') layoutShowroom();
 }
 window.addEventListener('resize', resize);
 window.addEventListener('orientationchange', () => setTimeout(resize, 120));
@@ -4525,28 +4831,6 @@ function updateGateState(dt) {
   if (G.gateT >= 1) { G.gateZ = GATE_Z1; resolveQuestion(); }
 }
 
-/* 쇼룸(타이틀) 카메라 */
-function showroomCamera(dt) {
-  G.showT += dt;
-  const a = G.showT * 0.22;
-  const r = 11.4;
-  const tx = Math.sin(a) * r * 0.6;
-  const tz = Math.cos(a) * r;
-  camera.position.x = lerp(camera.position.x, tx, 1 - Math.exp(-dt * 3));
-  camera.position.y = lerp(camera.position.y, 2.9, 1 - Math.exp(-dt * 3));
-  camera.position.z = lerp(camera.position.z, tz, 1 - Math.exp(-dt * 3));
-  camTarget.set(0, 0.7, 0);
-  camera.lookAt(camTarget);
-  if (Math.abs(camera.fov - 40) > 0.1) {
-    camera.fov = lerp(camera.fov, 40, 1 - Math.exp(-dt * 3));
-    camera.updateProjectionMatrix();
-  }
-  car.group.position.x = 0;
-  car.group.position.z = 0;
-  car.group.rotation.z = 0;
-  car.group.rotation.y = Math.sin(G.showT * 0.35) * 0.35;
-}
-
 /* ---------------- main loop ---------------- */
 let last = performance.now();
 let fpsAvg = 0;
@@ -4574,7 +4858,7 @@ function frame(now) {
   lampPoolTex.offset.y = (lampPoolTex.offset.y - (G.speed * dt) / 30) % 1;
 
   const speedMul = 1 + 0.03 * lv('engine');
-  const targetSpeed = (G.mode === 'run' ? (G.resolving ? 34 : 22) + G.boost * 26 - G.brake * 9 : 18) * speedMul;
+  const targetSpeed = (G.mode === 'run' ? (G.resolving ? 34 : 22) + G.boost * 26 - G.brake * 9 : G.mode === 'title' ? 0 : 18) * speedMul;
   G.speed = lerp(G.speed, targetSpeed, 1 - Math.exp(-dt * 3));
   G.boost = Math.max(0, G.boost - dt * (1.6 - 0.13 * Math.min(5, lv('turbo'))));
   if (G.boostPulse > 0) {
@@ -4586,8 +4870,8 @@ function frame(now) {
   if (el.boostFx) el.boostFx.classList.toggle('on', G.boostPulse > 0.05);
 
   updateGateState(dt);
-  updateWorld(dt, G.speed);
-  if (G.mode === 'run') {
+  if (G.mode !== 'title') updateWorld(dt, G.speed);
+  if (G.mode === 'run' || G.mode === 'over') {
     updateCar(dt, G.speed);
   } else {
     G.wheelSpin += (G.speed * dt) / 0.4;
@@ -4610,9 +4894,16 @@ function frame(now) {
     el.timeBarWrap.classList.toggle('warn', left < 0.34);
   }
 
+  // 쇼룸 차량 칩 썸네일 — 로비 첫 진입 후 5프레임에 걸쳐 한 대씩 렌더·캡처 (화면에는 안 보임)
+  if (SHOW.group.visible && !G.renderFrozen && thumbQueue.length && ASSETS.band[1]) {
+    captureThumb(thumbQueue.shift());
+    buildCarGrid();
+    refreshSelectionUI();
+  }
+
   fillLight.position.set(camera.position.x - 2, camera.position.y + 6, camera.position.z + 6);
   fillLight.target.position.set(car.group.position.x, 0.8, 0);
-  fillLight.intensity = 0.62 + cur.head * 0.55;
+  fillLight.intensity = (0.62 + cur.head * 0.55) * (G.mode === 'title' ? 0.6 : 1);
   sky.position.copy(camera.position);
   if (!G.renderFrozen) renderer.render(scene, camera);
   requestAnimationFrame(frame);
@@ -4625,6 +4916,29 @@ canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); }, fals
 canvas.addEventListener('webglcontextrestored', () => {
   last = performance.now();
   renderer.resetState();
+  // 백그라운드·GPU 초기화 뒤 복구 — 텍스처·재질·환경반사를 다시 올린다
+  const rlog = { ran: true, tex: 0, mats: 0, err: null };
+  try {
+    const seenT = new Set(), seenM = new Set();
+    scene.traverse((o) => {
+      const mats = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
+      mats.forEach((m) => {
+        if (seenM.has(m)) return; seenM.add(m); rlog.mats++;
+        Object.keys(m).forEach((k) => {
+          const v = m[k];
+          if (v && v.isTexture && !seenT.has(v)) { seenT.add(v); rlog.tex++; v.needsUpdate = true; }
+        });
+        m.needsUpdate = true;
+      });
+    });
+    // 캔버스 텍스처 원본이 비었을 수 있어 쇼룸 무대 텍스처는 다시 그린다
+    drawShowPad(showPadCanvas); showPadTex.needsUpdate = true;
+    drawShowFloor(showFloorCanvas); showFloorTex.needsUpdate = true;
+    ASSETS.band.forEach((t, i) => { if (t) makeEnv(i, t); });
+    envIx = -1;
+    updateEnv(G.phaseVal);
+  } catch (e) { rlog.err = String(e); }
+  window.__restoreLog = rlog;
 }, false);
 
 /* ---------------- 사진 에셋 · GLB 로드 ----------------
@@ -4805,7 +5119,7 @@ function loadAssets() {
     loadPhoto(`./assets/sky_${k}.jpg`, (t) => {
       ASSETS.band[i] = trimBandTexture(t);
       makeEnv(i, t);
-      if (i === 0) updateEnv(0);
+      updateEnv(G.phaseVal);
     });
   });
   // 2) 노면·건물 실사 텍스처
@@ -4876,8 +5190,9 @@ if (saved && GRADES.some((g) => g.id === saved.gradeId)) {
 refreshSelectionUI();
 updateCoinUI();
 updateFMUI();
-applyPhase(0);
+applyPhase(1);
 setPhaseUI();
+enterLobby();
 requestAnimationFrame(frame);
 loadAssets();
 
@@ -5018,6 +5333,55 @@ if (location.search.includes('debug')) {
     garageAnswer,
     garageRight() { return GQ.q ? GQ.order.indexOf(GQ.q.choices.indexOf(GQ.q.answer)) : -1; },
     startClick: onStartClick,
+    openRace: openRacePrep,
+    closeRace: closeRacePrep,
+    startRace: onRaceStartClick,
+    lobby: enterLobby,
+    showState() {
+      return {
+        mode: G.mode, angle: +SHOW.angle.toFixed(3), vel: +SHOW.vel.toFixed(3), dist: +SHOW.dist.toFixed(2),
+        camY: +SHOW.camY.toFixed(2), fov: +SHOW.fov.toFixed(1), lookY: +SHOW.lookY.toFixed(2),
+        visible: SHOW.group.visible, cam: camera.position.toArray().map((v) => +v.toFixed(2)),
+        thumbs: Object.keys(THUMB).filter((k) => THUMB[k]), roadVisible: road.visible, zone: zoneIndex,
+      };
+    },
+    showAngle(a) { SHOW.angle = a; SHOW.vel = 0; SHOW.hold = 99999; return SHOW.angle; },
+    showMembers() {
+      const d = { grp: SHOW.group.visible, floor: showFloor.visible, pad: showPad.visible, floorRo: showFloor.renderOrder, padRo: showPad.renderOrder, exp: +renderer.toneMappingExposure.toFixed(2), fog: [scene.fog.near, scene.fog.far], kids: SHOW.group.children.map((c) => c.type + ':' + (c.visible ? 1 : 0)) };
+      try { const i = renderer.info.render; d.calls = i.calls; d.tris = i.triangles; d.ctxLost = renderer.getContext().isContextLost(); } catch (e) {}
+      return d;
+    },
+    proj(x, y, z) {
+      camera.updateMatrixWorld();
+      const v = new THREE.Vector3(x, y, z).project(camera);
+      return [Math.round((v.x * 0.5 + 0.5) * window.innerWidth), Math.round((0.5 - v.y * 0.5) * window.innerHeight)];
+    },
+    showBand() {
+      const m = bandMeshes[0];
+      m.updateMatrixWorld(true);
+      const p = new THREE.Vector3(); m.getWorldPosition(p);
+      return { op: +m.material.opacity.toFixed(2), pos: p.toArray().map((v) => +v.toFixed(1)), map: m.material.map ? [m.material.map.image.width, m.material.map.image.height] : null, visible: m.visible, camPos: camera.position.toArray().map((v) => +v.toFixed(2)), fov: +camera.fov.toFixed(1) };
+    },
+    showAuto() { SHOW.hold = 0; return true; },
+    cta() {
+      return {
+        text: $('lobbyCta').textContent, unlock: $('lobbyCta').classList.contains('unlock'),
+        raceOpen: !$('raceModal').classList.contains('hide'),
+        startText: $('startBtn').textContent, startDisabled: $('startBtn').disabled,
+      };
+    },
+    lobbyRects() {
+      const ids = ['lobbyTop', 'lobbyBottom', 'lobbyCta', 'carGrid', 'carHint', 'raceModal', 'startBtn'];
+      const out = {};
+      ids.forEach((id) => {
+        const n = $(id);
+        if (n && !n.classList.contains('hide')) {
+          const r = n.getBoundingClientRect();
+          out[id] = [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)];
+        }
+      });
+      return out;
+    },
     fmState() { return { mode: radio.mode, track: radio.track, playing: radio.playing, vol: +radio.vol.toFixed(3) }; },
     fmSelect(i) { radio.select(i); buildFMTracks(); updateFMUI(); return radio.track; },
     fmMode(m) { radio.setMode(m); buildFMTracks(); updateFMUI(); return radio.mode; },

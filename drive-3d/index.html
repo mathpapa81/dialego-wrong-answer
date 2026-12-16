@@ -216,6 +216,76 @@
   #hudFm{pointer-events:auto; width:32px; height:32px; border-radius:999px; background:var(--glass);
     border:1px solid var(--line); color:var(--ink); font-size:14px; line-height:1; display:grid; place-items:center;}
 
+  /* ---------- 360° 쇼룸 로비 ---------- */
+  #title.lobby{position:fixed; inset:0; z-index:30; display:flex; flex-direction:column; align-items:stretch;
+    padding:calc(10px + env(safe-area-inset-top,0px)) 12px calc(12px + var(--safe-b));
+    text-align:left; pointer-events:none;}
+  #title.lobby > *{pointer-events:auto;}
+  .lobby-top{display:flex; flex-wrap:wrap; align-items:center; gap:6px 7px;}
+  .lobby-brand{flex:1 1 auto; min-width:0; font-size:10.5px; font-weight:900; letter-spacing:.17em; color:#fff;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-shadow:0 1px 12px rgba(0,0,0,.75);}
+  .lobby-brand span{color:var(--cyan);}
+  .lobby-coin{margin-left:auto; padding:5px 10px; font-size:12px;}
+  .lobby-tools{display:flex; width:100%; justify-content:flex-end; gap:6px;}
+  .lobbyBtn{padding:6px 11px; border-radius:999px; border:1px solid rgba(170,225,255,.34);
+    background:rgba(6,12,24,.5); color:#eaf6ff; font-family:inherit; font-size:11.5px; font-weight:800;
+    letter-spacing:-.01em; -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); cursor:pointer;}
+  .lobbyBtn:active{transform:scale(.96);}
+  .lobby-mid{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:flex-start;
+    padding-top:8px; pointer-events:none !important;}
+  .lobby-cartag{font-size:11.5px; font-weight:800; letter-spacing:.3em; text-align:center; color:rgba(255,255,255,.88);
+    text-shadow:0 2px 14px rgba(0,0,0,.8), 0 0 22px rgba(255,170,90,.35);}
+  .lobby-bottom{display:flex; flex-direction:column; gap:7px; align-items:stretch; width:100%;}
+  .lobby-bottom .lobbyCta{margin-top:2px;}
+  .lobby-bottom .lobby-hint{padding:1px 0;}
+  .carRail{display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:6px; width:100%; max-width:660px; margin:0 auto;}
+  .carChip{position:relative; display:flex; flex-direction:column; align-items:center; gap:3px; padding:4px 4px 5px;
+    border-radius:12px; border:1px solid rgba(150,215,255,.24); background:rgba(7,13,26,.58); color:var(--ink);
+    font-family:inherit; cursor:pointer; overflow:hidden; -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px);
+    transition:transform .1s, border-color .15s, box-shadow .15s;}
+  .carChip:active{transform:scale(.96);}
+  .carChip .thumb{display:block; width:100%; aspect-ratio:16/10; border-radius:7px; background-size:cover; background-position:center 58%;
+    background-color:rgba(255,255,255,.07); box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);}
+  .carChip .nm{max-width:100%; font-size:10px; font-weight:800; letter-spacing:-.02em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .carChip .lock{position:absolute; top:2px; right:2px; padding:1.5px 5px; border-radius:6px; background:rgba(4,8,16,.82);
+    color:var(--gold); font-size:9px; font-weight:900; border:1px solid rgba(255,209,102,.4);}
+  .carChip.locked .thumb{filter:grayscale(.6) brightness(.66);}
+  .carChip.sel{border-color:var(--cyan); background:rgba(15,34,58,.72);
+    box-shadow:0 0 0 2px rgba(65,227,255,.4), 0 8px 22px rgba(0,0,0,.45);}
+  .carChip.sel .nm{color:#d8fbff;}
+  .lobby-hint{font-size:10px; font-weight:700; letter-spacing:.01em; text-align:center; color:rgba(233,244,255,.66);
+    text-shadow:0 1px 8px rgba(0,0,0,.8);}
+  .lobbyCta{width:100%; max-width:420px; margin:0 auto; display:block;}
+  .lobbyCta.unlock{background:linear-gradient(180deg,#ffe89a,#ffd166 55%,#f0b23a); color:#241a02;
+    box-shadow:0 10px 30px rgba(255,180,60,.36), inset 0 1px 0 rgba(255,255,255,.6);}
+  #title.lobby .best{text-align:center; margin:0; text-shadow:0 1px 8px rgba(0,0,0,.8);}
+  @media (min-width:640px){
+    #title.lobby{padding:calc(14px + env(safe-area-inset-top,0px)) 22px calc(16px + var(--safe-b));}
+    .lobby-brand{font-size:15px; letter-spacing:.22em;}
+    .lobby-tools{width:auto; margin-left:4px;}
+    .lobbyBtn{font-size:12.5px; padding:7px 14px;}
+    .lobby-cartag{font-size:13px; padding-top:12px;}
+    .carRail{max-width:760px; gap:10px;}
+    .carChip{padding:6px 6px 7px; border-radius:14px;}
+    .carChip .nm{font-size:12px;}
+    .lobbyCta{max-width:460px; font-size:18px; padding:15px 24px;}
+    .lobby-hint{font-size:11px;}
+  }
+  @media (max-height:700px){
+    .lobby-mid{padding-top:2px;}
+    .lobbyCta{padding:11px 18px;}
+  }
+
+  /* ---------- 레이스 준비 모달 ---------- */
+  .raceSheet .picker{margin-top:9px; max-width:none;}
+  .raceCar{display:flex; align-items:center; gap:9px; padding:7px 9px; border-radius:12px;
+    border:1px solid var(--line); background:rgba(255,255,255,.04); margin-bottom:2px;}
+  .raceCar .rcThumb{width:66px; height:42px; flex:0 0 auto; border-radius:8px; background-size:cover; background-position:center 58%;}
+  .raceCar b{display:block; font-size:13px; font-weight:900; letter-spacing:-.01em;}
+  .raceCar .rcTag{display:block; font-size:10px; font-weight:700; color:var(--dim); letter-spacing:.06em; margin-top:1px;}
+  .raceSheet #startBtn{width:100%; margin-top:12px;}
+  .raceSheet .howto{text-align:center; margin-top:7px;}
+
   /* ---------- 오버레이 (타이틀/결과) ---------- */
   .overlay{position:fixed; inset:0; z-index:30; display:flex; flex-direction:column; align-items:center;
     justify-content:center; gap:9px; padding:16px 14px calc(16px + var(--safe-b)); text-align:center;
@@ -343,7 +413,6 @@
     <button id="mute" aria-label="소리 켜기/끄기">🔊</button>
   </div>
   <div id="comboWrap"><span id="comboTxt">COMBO 0</span><span class="coinPill">🪙 <span id="coinHud">0 C</span></span></div>
-  <div id="comboWrap"><span id="comboTxt">COMBO 0</span></div>
 </header>
 
 <div id="problemCard" class="hide">
@@ -365,35 +434,51 @@
 
 <div id="centerMsg"></div>
 
-<section id="title" class="overlay">
-  <div class="logo">DIALEGO MATH LAB</div>
-  <h1 class="title">3D DRIVE</h1>
-  <p class="sub">초1부터 고3까지 · 12학년 × 10스테이지<br>정답 차선으로 질주하는 워밍업</p>
+<section id="title" class="lobby">
+  <header class="lobby-top" id="lobbyTop">
+    <div class="lobby-brand">DIALEGO MATH LAB <span>· 3D DRIVE</span></div>
+    <div class="coinBox lobby-coin">🪙 <span id="coinTop">0 C</span></div>
+    <div class="lobby-tools">
+      <button class="lobbyBtn" id="openGarage">🛠 정비소</button>
+      <button class="lobbyBtn" id="openFm">♫ Songdo FM</button>
+    </div>
+  </header>
 
-  <div class="topbar">
-    <div class="coinBox">🪙 <span id="coinTop">0 C</span></div>
-    <button class="topBtn" id="openGarage"><span class="em">🛠</span>정비소</button>
-    <button class="topBtn" id="openFm"><span class="em">♫</span>Songdo FM</button>
+  <div class="lobby-mid">
+    <div class="lobby-cartag" id="carHint">TESLA ROADSTER</div>
   </div>
 
-  <div class="picker">
-    <div class="p-label">학년 <span class="hint" id="gradeHint">학년을 고르세요</span></div>
-    <div class="grades" id="gradeGrid"></div>
-  </div>
+  <footer class="lobby-bottom" id="lobbyBottom">
+    <div class="carRail" id="carGrid"></div>
+    <div class="lobby-hint">↔ 드래그해서 차를 360° 돌려 보세요</div>
+    <button id="lobbyCta" class="btn lobbyCta">레이스 준비</button>
+    <div class="best" id="bestTxt"></div>
+  </footer>
+</section>
 
-  <div class="picker">
-    <div class="p-label">스테이지 <span class="hint" id="stageHint">학년을 먼저 고르세요</span></div>
-    <div class="stages" id="stageGrid"></div>
+<!-- 레이스 준비: 학년 · 스테이지 선택 -->
+<section id="raceModal" class="modal hide" aria-label="레이스 준비">
+  <div class="sheet raceSheet">
+    <div class="sheet-head">
+      <h2>🏁 레이스 준비</h2>
+      <div class="coinBox">🪙 <span id="coinRace">0 C</span></div>
+      <button id="raceClose" class="xBtn" aria-label="닫기">✕</button>
+    </div>
+    <div class="raceCar">
+      <span class="rcThumb" id="raceCarThumb"></span>
+      <div><b id="raceCarName">테슬라 로드스터</b><span class="rcTag" id="raceCarTag">TESLA ROADSTER</span></div>
+    </div>
+    <div class="picker">
+      <div class="p-label">학년 <span class="hint" id="gradeHint">학년을 고르세요</span></div>
+      <div class="grades" id="gradeGrid"></div>
+    </div>
+    <div class="picker">
+      <div class="p-label">스테이지 <span class="hint" id="stageHint">학년을 먼저 고르세요</span></div>
+      <div class="stages" id="stageGrid"></div>
+    </div>
+    <button id="startBtn" class="btn" disabled>학년과 스테이지를 고르세요</button>
+    <p class="howto">좌·우 터치 또는 아래 차선 버튼으로 차선 이동 · 스테이지마다 5문항</p>
   </div>
-
-  <div class="picker">
-    <div class="p-label">차량 <span class="hint" id="carHint">TESLA ROADSTER</span></div>
-    <div class="cars" id="carGrid"></div>
-  </div>
-
-  <button id="startBtn" class="btn" disabled>학년과 스테이지를 고르세요</button>
-  <p class="howto">좌·우 터치 또는 아래 차선 버튼으로 차선 이동 · 스테이지마다 5문항</p>
-  <div class="best" id="bestTxt"></div>
 </section>
 
 <section id="result" class="overlay hide">
@@ -457,6 +542,6 @@
   </div>
 </section>
 
-<script type="module" src="./game.js?v=20261216c"></script>
+<script type="module" src="./game.js?v=20261216d"></script>
 </body>
 </html>
