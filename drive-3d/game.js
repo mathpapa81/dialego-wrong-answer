@@ -6,6 +6,7 @@ import * as THREE from './three.module.min.js';
 import { GLTFLoader } from './gltfloader.js';
 import { GRADES, BANKS } from './questions.js?v=20261215c';
 import { Radio, FM_TRACKS, drawCert } from './extras.js?v=20261216a';
+import { CarAssets, CAR_SPECS } from './cars3d.js?v=20261217a';
 
 /* ---------------- helpers ---------------- */
 const $ = (id) => document.getElementById(id);
@@ -33,6 +34,7 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.03;
 
+const pmrem = new THREE.PMREMGenerator(renderer);
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0xd3e8f8, 55, 285);
 
@@ -179,6 +181,8 @@ function trimBandTexture(t) {
 const BAND_R = 420;
 const BAND_ARC = (100 * Math.PI) / 180;
 const BAND_H = 2 * BAND_R * Math.tan((25 * Math.PI) / 180);
+/* 사진마다 수면(지평선) 위치가 달라, 파노라마를 y=0 에 맞춰 올린다 */
+const BAND_HORIZON = { day: 0.45, sunset: 0.25, night: 0.46 };
 function makeBandMesh() {
   const geo = new THREE.CylinderGeometry(BAND_R, BAND_R, BAND_H, 48, 1, true, Math.PI - BAND_ARC / 2, BAND_ARC);
   const mat = new THREE.MeshBasicMaterial({
@@ -188,15 +192,16 @@ function makeBandMesh() {
   const m = new THREE.Mesh(geo, mat);
   m.renderOrder = -20;
   m.frustumCulled = false;
-  m.position.y = 10;   // 사진 지평선을 살짝 올려 호수·바다 띠가 보이게
+  m.position.y = 10;   // 사진 지평선이 3D 지평선(y=0)에 오도록 setBandTex 에서 다시 맞춘다
   sky.add(m);
   return m;
 }
 const bandMeshes = [makeBandMesh(), makeBandMesh()];
-function setBandTex(mesh, t) {
+function setBandTex(mesh, t, frac) {
   if (mesh.material.map === t) return;
   mesh.material.map = t;
   mesh.material.needsUpdate = true;
+  if (frac != null) mesh.position.y = BAND_H / 2 - frac * BAND_H;
 }
 function updateSkyBand(f) {
   const ready = ASSETS.band.some(Boolean);
@@ -207,10 +212,10 @@ function updateSkyBand(f) {
   const a = ASSETS.band[i0] || ASSETS.band[i1];
   const b = ASSETS.band[i1];
   if (!a) { bandMeshes[0].material.opacity = 0; bandMeshes[1].material.opacity = 0; return; }
-  setBandTex(bandMeshes[0], a);
+  setBandTex(bandMeshes[0], a, a.userData && a.userData.horizon);
   bandMeshes[0].material.opacity = ASSETS.fade;
   if (b && b !== a && t > 0.001) {
-    setBandTex(bandMeshes[1], b);
+    setBandTex(bandMeshes[1], b, b.userData && b.userData.horizon);
     bandMeshes[1].material.opacity = ASSETS.fade * t;
   } else {
     bandMeshes[1].material.opacity = 0;
@@ -2925,22 +2930,63 @@ function buildAventador() {
 }
 
 const CARS = {
-  roadster: { label: '테슬라 로드스터', short: '로드스터', tag: 'TESLA ROADSTER', chip: '#eef2f8', build: buildRoadster },
-  bugatti: { label: '부가티', short: '부가티', tag: 'BUGATTI', chip: '#1b3f9a', build: buildBugatti },
-  ghost: { label: '롤스로이스 고스트', short: '고스트', tag: 'RR GHOST', chip: '#c9ced8', build: buildGhost },
-  roma: { label: '페라리 로마', short: '로마', tag: 'FERRARI ROMA', chip: '#c8102e', build: buildRoma },
-  aventador: { label: '람보르기니 아벤타도르', short: '아벤타도르', tag: 'LAMBORGHINI AVENTADOR', chip: '#eb8b12', build: buildAventador, cost: 80 },
+  roadster: { label: '테슬라 로드스터', short: '로드스터', tag: 'TESLA ROADSTER', chip: '#eef2f8', brand: 'TESLA', name: 'ROADSTER' },
+  bugatti: { label: '부가티 시론', short: '부가티', tag: 'BUGATTI CHIRON', chip: '#1b3f9a', brand: 'BUGATTI', name: 'CHIRON' },
+  ghost: { label: '롤스로이스 고스트', short: '고스트', tag: 'RR GHOST', chip: '#c9ced8', brand: 'ROLLS-ROYCE', name: 'GHOST' },
+  roma: { label: '페라리 로마', short: '로마', tag: 'FERRARI ROMA', chip: '#c8102e', brand: 'FERRARI', name: 'ROMA' },
+  aventador: { label: '람보르기니 아벤타도르', short: '아벤타도르', tag: 'LAMBORGHINI AVENTADOR', chip: '#eb8b12', brand: 'LAMBORGHINI', name: 'AVENTADOR', cost: 80 },
 };
+
+/* 차량은 CC0 GLB(로컬 번들)로 만든다 — 재질·반사는 cars3d.js 에서 우리 톤으로 재구성 */
 const carModels = {};
+const carAssets = new CarAssets(texLoader);
 Object.keys(CARS).forEach((k) => {
-  const m = CARS[k].build();
-  m.group.visible = false;
-  scene.add(m.group);
-  carModels[k] = m;
+  const grp = new THREE.Group();
+  grp.visible = false;
+  scene.add(grp);
+  const P = sharedCarParts();
+  carModels[k] = {
+    group: grp, wheels: [], body: null, ready: false,
+    nozzle: CAR_SPECS[k].nozzle, len: CAR_SPECS[k].len,
+    headGlowMat: P.headGlowMat, tailGlowMat: P.tailGlowMat,
+    headMat: P.headMat, tailMat: P.tailMat, underMat: P.underMat, shadowMat: P.shadowMat,
+  };
 });
 let carKind = 'roadster';
 let car = carModels[carKind];
 car.group.visible = true;
+
+/* GLB 준비 — 첫 차가 오면 무대 로딩 문구를 걷고, 나머지는 뒤에서 채운다 */
+const CARS_READY = { done: 0, total: Object.keys(CARS).length };
+const rlog = {};
+function loadCarModel(kind) {
+  const ph = carModels[kind];
+  return carAssets.build(kind, {
+    shadowMat: ph.shadowMat, underMat: ph.underMat,
+    headGlowMat: ph.headGlowMat, tailGlowMat: ph.tailGlowMat,
+    headMat: ph.headMat, tailMat: ph.tailMat,
+  }).then((m) => {
+    ph.group.add(m.group);
+    ph.wheels = m.wheels;
+    ph.body = m.body;
+    ph.paintMats = m.paintMats;
+    ph.ready = true;
+    carAssets.carMats.forEach((mm) => { if (!CAR_MATS.includes(mm)) CAR_MATS.push(mm); });
+    const env = (G && G.mode === 'title') ? STUDIO_ENV : (envIx >= 0 ? ASSETS.env[envIx] : null);
+    if (env) m.paintMats.forEach((mm) => { mm.envMap = env; mm.needsUpdate = true; });
+    applyPaint(kind);
+    CARS_READY.done += 1;
+    if (CARS_READY.done === 1) {
+      const el2 = $('stageLoad');
+      if (el2) el2.classList.add('off');
+    }
+    return m;
+  }).catch((e) => { rlog.carErr = String(e); return null; });
+}
+loadCarModel('roadster');
+['ghost', 'roma', 'bugatti', 'aventador'].forEach((k, i) => {
+  setTimeout(() => loadCarModel(k), 350 * (i + 1));
+});
 
 /* 배기 부스트 불꽃 — 차량 뒤 두 곳에서 타는 스프라이트 */
 const FLAME_TEX = (() => {
@@ -2987,138 +3033,251 @@ function selectCar(kind) {
 selectCar(carKind);
 
 /* ============================================================
-   ⭐ 360° 쇼룸 로비 — 송도 노을 파노라마 + 회전 무대
-   · 로비에서는 주행 월드를 숨기고, 노을 하늘·바다 앞 쇼룸 무대 위에서
-     선택 차량을 자동으로 천천히 360° 회전(드래그·터치로 직접 회전)
-   · 레이스 준비 → 주행을 시작하면 기존 주행 월드로 복귀
+   ⭐ 360° 쇼룸 로비 — 송도 센트럴파크 파노라마 + 네온 턴테이블
+   · 로비에서는 주행 월드를 숨기고 스카이라인 앞 무대 위에서 차량을 회전
+   · 스튜디오 3점 조명 + 파노라마 환경반사 + 젖은 아스팔트 바닥
    ============================================================ */
 const SHOW = {
   group: new THREE.Group(),
-  angle: Math.PI - 0.62, vel: 0.34, hold: 0, drag: null, t: 0,
-  dist: 8, camY: 3.0, fov: 34, lookY: 0.66,
+  angle: Math.PI - 0.58, vel: 0.30, hold: 0, drag: null, t: 0,
+  dist: 9.6, camY: 2.6, fov: 32, lookY: 0.72,
+  ring: null, floor: null, haze: null, key: null, fillL: null, rimL: null, bounce: null,
 };
 SHOW.group.visible = false;
 scene.add(SHOW.group);
 
-function drawShowPad(c) {
+/* ---- 쇼룸 전용 스튜디오 환경반사 ----
+   노을 파노라마를 그대로 반사시키면 차체가 하얗게 날아가므로,
+   소프트박스 3개 + 따뜻한 지평선 띠로 만든 스튜디오 환경을 따로 굽는다 */
+const STUDIO_ENV = (() => {
+  const W = 1024, H = 512, c = cv(W, H), g = c.getContext('2d');
+  const base = g.createLinearGradient(0, 0, 0, H);
+  base.addColorStop(0, '#0d1420');
+  base.addColorStop(0.46, '#16233a');
+  base.addColorStop(0.52, '#3a2a2e');
+  base.addColorStop(0.60, '#120d12');
+  base.addColorStop(1, '#05070b');
+  g.fillStyle = base;
+  g.fillRect(0, 0, W, H);
+  // 따뜻한 지평선 띠 (노을 반사)
+  const hz = g.createLinearGradient(0, H * 0.44, 0, H * 0.60);
+  hz.addColorStop(0, 'rgba(255,150,80,0)');
+  hz.addColorStop(0.5, 'rgba(255,168,96,0.55)');
+  hz.addColorStop(1, 'rgba(255,120,60,0)');
+  g.fillStyle = hz;
+  g.fillRect(0, H * 0.44, W, H * 0.16);
+  // 소프트박스 3개 — 차체에 길게 남는 하이라이트
+  const boxes = [
+    [W * 0.30, H * 0.20, W * 0.30, H * 0.10, 1.0],
+    [W * 0.72, H * 0.26, W * 0.16, H * 0.28, 0.9],
+    [W * 0.52, H * 0.10, W * 0.44, H * 0.05, 0.7],
+  ];
+  boxes.forEach(([x, y, w, h, a]) => {
+    const grd = g.createRadialGradient(x, y, 1, x, y, Math.max(w, h) * 0.62);
+    grd.addColorStop(0, `rgba(255,255,255,${a})`);
+    grd.addColorStop(0.45, `rgba(226,242,255,${a * 0.55})`);
+    grd.addColorStop(1, 'rgba(200,230,255,0)');
+    g.fillStyle = grd;
+    g.fillRect(x - w / 2, y - h / 2, w, h);
+  });
+  // 바닥 쪽 시안 반사 (무대 링 빛)
+  const cy = g.createLinearGradient(0, H * 0.80, 0, H);
+  cy.addColorStop(0, 'rgba(56,214,255,0)');
+  cy.addColorStop(1, 'rgba(56,214,255,0.22)');
+  g.fillStyle = cy;
+  g.fillRect(0, H * 0.80, W, H * 0.20);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.mapping = THREE.EquirectangularReflectionMapping;
+  const rt = pmrem.fromEquirectangular(tex);
+  tex.dispose();
+  return rt.texture;
+})();
+
+/* ---- 무대 바닥: 젖은 듯 반사되는 다크 스톤 ---- */
+const showFloorMat = new THREE.MeshStandardMaterial({
+  color: 0x0d131c, roughness: 0.55, metalness: 0.10, envMapIntensity: 0.07,
+});
+const showFloor = new THREE.Mesh(new THREE.CircleGeometry(52, 96), showFloorMat);
+showFloor.rotation.x = -Math.PI / 2;
+showFloor.position.y = -0.002;
+showFloor.renderOrder = 0;
+SHOW.group.add(showFloor);
+
+/* 바닥이 사방으로 사라지도록 — 원경 그라데이션 판 (파노라마 물빛과 이어짐) */
+const showHazeTex = (() => {
+  const S = 512, c = cv(S, S), g = c.getContext('2d');
+  const grd = g.createRadialGradient(S / 2, S / 2, S * 0.10, S / 2, S / 2, S * 0.5);
+  grd.addColorStop(0, 'rgba(6,10,18,0)');
+  grd.addColorStop(0.55, 'rgba(6,10,18,0.55)');
+  grd.addColorStop(0.78, 'rgba(8,14,24,0.86)');
+  grd.addColorStop(1, 'rgba(2,5,10,1)');
+  g.fillStyle = grd;
+  g.fillRect(0, 0, S, S);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+})();
+const showHaze = new THREE.Mesh(new THREE.CircleGeometry(52, 72), new THREE.MeshBasicMaterial({
+  map: showHazeTex, transparent: true, depthWrite: false, toneMapped: false, fog: false,
+}));
+showHaze.rotation.x = -Math.PI / 2;
+showHaze.position.y = 0.004;
+showHaze.renderOrder = 3;
+SHOW.group.add(showHaze);
+SHOW.haze = showHaze;
+
+/* ---- 로비 배경: 송도 센트럴파크 노을 스카이라인 (전용 고해상도 판) ----
+   · 원통 파노라마 대신 평면 한 장으로 크게 걸어 건물이 잘리지 않게 한다
+   · 위쪽은 하늘 그라데이션으로, 아래쪽은 무대 바닥으로 부드럽게 사라진다  */
+const showSkyFadeTex = (() => {
+  const W = 8, H = 512, c = cv(W, H), g = c.getContext('2d');
+  const grd = g.createLinearGradient(0, 0, 0, H);
+  grd.addColorStop(0.00, '#000000');
+  grd.addColorStop(0.05, '#6e6e6e');
+  grd.addColorStop(0.11, '#ffffff');
+  grd.addColorStop(0.93, '#ffffff');
+  grd.addColorStop(1.00, '#8a8a8a');
+  g.fillStyle = grd;
+  g.fillRect(0, 0, W, H);
+  const t = new THREE.CanvasTexture(c);
+  return t;
+})();
+const SHOW_SKY_W = 560, SHOW_SKY_H = 352, SHOW_SKY_Z = -486;
+const showSkyMat = new THREE.MeshBasicMaterial({
+  color: 0xffffff, transparent: true, opacity: 0, alphaMap: showSkyFadeTex,
+  depthWrite: false, toneMapped: false, fog: false,
+});
+const showSky = new THREE.Mesh(new THREE.PlaneGeometry(SHOW_SKY_W, SHOW_SKY_H), showSkyMat);
+showSky.position.set(0, SHOW_SKY_H / 2 - 0.262 * SHOW_SKY_H, SHOW_SKY_Z);
+showSky.renderOrder = -22;
+showSky.name = 'showSky';
+SHOW.group.add(showSky);
+SHOW.sky = showSky;
+texLoader.load('./assets/sky_sunset.jpg', (t) => {
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  t.generateMipmaps = true;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  showSkyMat.map = t;
+  showSkyMat.opacity = 1;
+  showSkyMat.needsUpdate = true;
+}, undefined, () => {});
+
+/* ---- 네온 턴테이블 링 (시안) — 캔버스로 정밀하게 ---- */
+function drawShowRing(c) {
   const S = c.width, g = c.getContext('2d');
+  const cx = S / 2, R = S * 0.36;
   g.clearRect(0, 0, S, S);
-  const cx = S / 2;
-  let grd = g.createRadialGradient(cx, cx, 0, cx, cx, cx);
-  grd.addColorStop(0, 'rgba(26,48,84,0.96)');
-  grd.addColorStop(0.28, 'rgba(13,26,50,0.94)');
-  grd.addColorStop(0.44, 'rgba(8,15,30,0.92)');
-  grd.addColorStop(0.5, 'rgba(5,10,20,0)');
-  g.fillStyle = grd; g.fillRect(0, 0, S, S);
-  // 차 아래 옅은 시안빛 웅덩이
-  grd = g.createRadialGradient(cx, cx, 0, cx, cx, cx * 0.34);
-  grd.addColorStop(0, 'rgba(65,227,255,0.22)');
-  grd.addColorStop(0.55, 'rgba(65,227,255,0.07)');
+  // 바닥에 깔리는 옅은 시안 웅덩이
+  let grd = g.createRadialGradient(cx, cx, R * 0.2, cx, cx, R * 1.28);
+  grd.addColorStop(0, 'rgba(65,227,255,0.10)');
+  grd.addColorStop(0.62, 'rgba(65,227,255,0.05)');
   grd.addColorStop(1, 'rgba(65,227,255,0)');
-  g.fillStyle = grd; g.beginPath(); g.arc(cx, cx, cx * 0.34, 0, Math.PI * 2); g.fill();
-  // 무대 링 + 눈금
-  const R = cx * 0.46;
+  g.fillStyle = grd;
+  g.beginPath(); g.arc(cx, cx, R * 1.28, 0, Math.PI * 2); g.fill();
+
+  // 메인 링 — 안쪽은 밝게, 바깥으로 번지는 글로우
   g.save();
-  g.shadowColor = '#41e3ff'; g.shadowBlur = 30;
-  g.strokeStyle = '#8df1ff'; g.lineWidth = 5;
+  g.shadowColor = 'rgba(120,240,255,0.95)';
+  g.shadowBlur = 26;
+  g.strokeStyle = 'rgba(196,250,255,0.95)';
+  g.lineWidth = S * 0.0055;
   g.beginPath(); g.arc(cx, cx, R, 0, Math.PI * 2); g.stroke();
-  g.shadowBlur = 8; g.strokeStyle = 'rgba(220,250,255,.9)'; g.lineWidth = 2;
-  g.beginPath(); g.arc(cx, cx, R - 16, 0, Math.PI * 2); g.stroke();
-  g.shadowBlur = 0; g.strokeStyle = 'rgba(120,220,255,.55)'; g.lineWidth = 2;
+  g.shadowBlur = 10;
+  g.strokeStyle = 'rgba(65,227,255,0.75)';
+  g.lineWidth = S * 0.012;
+  g.beginPath(); g.arc(cx, cx, R * 0.985, 0, Math.PI * 2); g.stroke();
+  g.restore();
+
+  // 안쪽 얇은 더블 링
+  g.strokeStyle = 'rgba(180,245,255,0.36)';
+  g.lineWidth = S * 0.0022;
+  g.beginPath(); g.arc(cx, cx, R * 0.948, 0, Math.PI * 2); g.stroke();
+  g.strokeStyle = 'rgba(180,245,255,0.20)';
+  g.beginPath(); g.arc(cx, cx, R * 0.905, 0, Math.PI * 2); g.stroke();
+
+  // 눈금 — 72칸, 6칸마다 길게
+  g.strokeStyle = 'rgba(150,238,255,0.55)';
   for (let i = 0; i < 72; i++) {
-    const a = i / 72 * Math.PI * 2, r0 = R + 14, r1 = R + (i % 6 === 0 ? 34 : 24);
+    const a = (i / 72) * Math.PI * 2;
+    const r0 = R * 1.015, r1 = R * (i % 6 === 0 ? 1.085 : 1.05);
+    g.lineWidth = i % 6 === 0 ? S * 0.0045 : S * 0.0026;
     g.beginPath();
     g.moveTo(cx + Math.cos(a) * r0, cx + Math.sin(a) * r0);
     g.lineTo(cx + Math.cos(a) * r1, cx + Math.sin(a) * r1);
     g.stroke();
   }
-  g.restore();
+  // 6칸마다 점
+  g.fillStyle = 'rgba(190,250,255,0.85)';
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    g.beginPath();
+    g.arc(cx + Math.cos(a) * R * 1.105, cx + Math.sin(a) * R * 1.105, S * 0.0042, 0, Math.PI * 2);
+    g.fill();
+  }
 }
-const showPadCanvas = cv(1024, 1024);
-drawShowPad(showPadCanvas);
-const showPadTex = new THREE.CanvasTexture(showPadCanvas);
-showPadTex.colorSpace = THREE.SRGBColorSpace;
-showPadTex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-const showPadMat = new THREE.MeshBasicMaterial({ map: showPadTex, transparent: true, depthWrite: false, toneMapped: false, fog: false });
-const showPad = new THREE.Mesh(new THREE.PlaneGeometry(16, 16), showPadMat);
-showPad.rotation.x = -Math.PI / 2;
-showPad.position.y = 0.02;
-showPad.renderOrder = 1;
-SHOW.group.add(showPad);
-
-/* 쇼룸 바닥 — 빛 반사에 하얗게 뜨지 않도록 절차 텍스처로 그린 어두운 무대 (자체 발광 없음)
-   가장자리는 바다로 부드럽게 사라진다 */
-function drawShowFloor(c) {
-  const S = c.width, g = c.getContext('2d');
-  g.clearRect(0, 0, S, S);
-  const cx = S / 2;
-  let grd = g.createRadialGradient(cx, cx, 0, cx, cx, cx);
-  grd.addColorStop(0, 'rgba(24,44,80,0.98)');
-  grd.addColorStop(0.22, 'rgba(14,28,54,0.97)');
-  grd.addColorStop(0.55, 'rgba(9,17,34,0.94)');
-  grd.addColorStop(0.84, 'rgba(6,11,24,0.62)');
-  grd.addColorStop(1, 'rgba(4,8,18,0)');
-  g.fillStyle = grd; g.fillRect(0, 0, S, S);
-  // 노을 지평선이 바닥 앞쪽에 옅게 번지는 빛
-  grd = g.createLinearGradient(0, 0, 0, cx * 0.9);
-  grd.addColorStop(0, 'rgba(255,150,70,0.30)');
-  grd.addColorStop(0.35, 'rgba(255,140,60,0.10)');
-  grd.addColorStop(1, 'rgba(255,140,60,0)');
-  g.fillStyle = grd; g.beginPath(); g.arc(cx, cx, cx * 0.86, 0, Math.PI * 2); g.fill();
-}
-const showFloorCanvas = cv(512, 512);
-drawShowFloor(showFloorCanvas);
-const showFloorTex = new THREE.CanvasTexture(showFloorCanvas);
-showFloorTex.colorSpace = THREE.SRGBColorSpace;
-showFloorTex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-const showFloorMat = new THREE.MeshBasicMaterial({
-  map: showFloorTex, transparent: true, depthWrite: false, toneMapped: false, fog: false,
+const showRingCanvas = cv(2048, 2048);
+drawShowRing(showRingCanvas);
+const showRingTex = new THREE.CanvasTexture(showRingCanvas);
+showRingTex.colorSpace = THREE.SRGBColorSpace;
+showRingTex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+const showRingMat = new THREE.MeshBasicMaterial({
+  map: showRingTex, transparent: true, depthWrite: false, toneMapped: false, fog: false,
 });
-const showFloor = new THREE.Mesh(new THREE.CircleGeometry(48, 72), showFloorMat);
-showFloor.rotation.x = -Math.PI / 2;
-showFloor.renderOrder = 0;
-SHOW.group.add(showFloor);
+const showRing = new THREE.Mesh(new THREE.PlaneGeometry(12.6, 12.6), showRingMat);
+showRing.rotation.x = -Math.PI / 2;
+showRing.position.y = 0.006;
+showRing.renderOrder = 2;
+SHOW.group.add(showRing);
+SHOW.ring = showRing;
 
-/* 쇼룸 전용 조명 — 그룹이 숨겨지면 자동으로 꺼진다 */
-const showSpot = new THREE.SpotLight(0xfff1dd, 12, 0, 0.62, 0.9, 1.5);
-showSpot.position.set(0, 15, 8.5);
-showSpot.target.position.set(0, 0.55, 0);
-SHOW.group.add(showSpot, showSpot.target);
-const showKey = new THREE.DirectionalLight(0xfff0d8, 0.05);
-showKey.position.set(3, 6.5, 7.5);
+/* 디버그/복구용 이름 유지 */
+const showPad = showRing;
+const showFloorCanvas = showRingCanvas;
+const showFloorTex = showRingTex;
+
+/* ---- 스튜디오 조명 (3점 + 시안 바운스) ---- */
+const showKey = new THREE.SpotLight(0xfff2e2, 190, 0, 0.5, 0.95, 1.4);
+showKey.position.set(-5.2, 9.6, 7.4);
+showKey.target.position.set(0, 0.6, 0);
 SHOW.group.add(showKey, showKey.target);
-const showRim = new THREE.DirectionalLight(0x6fd8ff, 0.42);
-showRim.position.set(-7.5, 4.5, -8.5);
+const showFill = new THREE.DirectionalLight(0xbfe0ff, 0.85);
+showFill.position.set(7.6, 4.6, 5.2);
+SHOW.group.add(showFill, showFill.target);
+const showRim = new THREE.DirectionalLight(0x73e2ff, 1.7);
+showRim.position.set(-3.6, 3.4, -8.6);
 SHOW.group.add(showRim, showRim.target);
+const showBounce = new THREE.SpotLight(0x2ad8ff, 14, 0, 0.8, 0.6, 1.6);
+showBounce.position.set(0, 0.4, 2.2);
+showBounce.target.position.set(0, 2.2, -1.2);
+SHOW.group.add(showBounce, showBounce.target);
+SHOW.key = showKey;
+SHOW.fillL = showFill;
+SHOW.rimL = showRim;
+SHOW.bounce = showBounce;
 
-/* 쇼룸 무대 구도 — 화면 크기 · 상하단 UI 높이에 맞춰 거리·시선을 계산 */
+/* 쇼룸 무대 구도 — 낮은 카메라로 차를 크게, 지평선은 차 위로
+   · 폭 제약: 차 길이(회전 여유 포함) 5.3m 가 화면 폭의 92%에 오도록
+   · 높이 제약: 상·하단 UI 를 뺀 자유 영역에 차(2.5m)가 들어오도록 */
 function layoutShowroom() {
   const w = window.innerWidth, h = Math.max(1, window.innerHeight);
   const aspect = w / h;
   const topEl = $('lobbyTop'), botEl = $('lobbyBottom');
   const topH = topEl ? topEl.offsetHeight : 70;
-  const botH = botEl ? botEl.offsetHeight : 180;
-  const vfov = aspect < 0.8 ? 30 : aspect < 1.25 ? 32 : 34;
+  const botH = botEl ? botEl.offsetHeight : 190;
+  const vfov = aspect < 0.8 ? 38 : aspect < 1.25 ? 36 : 34;
   const fv = vfov * Math.PI / 180;
-  const freeFrac = clamp((h - topH - botH) / h, 0.35, 1);
-  const dW = 2.55 / (Math.tan(fv / 2) * aspect);
-  const dH = 1.45 / (Math.tan(fv / 2) * freeFrac);
-  const dist = Math.max(7.4, dW, dH);
-  const fracCar = clamp((topH + (h - botH)) / 2 / h, 0.4, 0.62);  // 자유 영역 중심(화면 비)
-  const fracH = Math.max(0.16, fracCar - 0.15);                    // 노을 파노라마 지평선이 올 화면 비
-  // 원근(탄젠트)까지 맞춘 카메라 높이·시선 — 지평선 위 노을 하늘이 충분히 보이게
-  const t2 = 2 * Math.tan(fv / 2);
-  const aH = Math.atan((0.5 - fracH) * t2);
-  const aC = Math.atan((0.5 - fracCar) * t2);
-  const delta = aC - aH;
-  let camY = 1.6;
-  for (let i = 0; i < 5; i++) camY = 0.7 - dist * Math.tan(delta + Math.atan((10 - camY) / 420));
-  const elevH = Math.atan((10 - camY) / 420);
-  const pitch = aH - elevH;
+  const fvH = 2 * Math.atan(Math.tan(fv / 2) * aspect);
+  const freeFrac = clamp((h - topH - botH) / h, 0.30, 1);
+  const dW = 5.3 / (2 * Math.tan(fvH / 2) * 0.45);
+  const dH = 2.55 / (2 * Math.tan(fv / 2) * freeFrac * 0.78);
+  const dist = clamp(Math.max(dW, dH), 5.5, 14);
   SHOW.fov = vfov;
   SHOW.dist = dist;
-  SHOW.camY = camY;
-  SHOW.lookY = camY - dist * Math.tan(pitch);
+  SHOW.camY = 1.58 + dist * 0.02;
+  SHOW.lookY = SHOW.camY - dist * Math.tan(4.0 * Math.PI / 180);
   SHOW.ready = true;
 }
 
@@ -3150,6 +3309,11 @@ function enterLobby() {
   G.speed = 0;
   setWorldVisible(false);     // 주행 월드 숨김
   SHOW.group.visible = true;
+  showFloorMat.envMap = STUDIO_ENV;
+  carAssets.setEnv(STUDIO_ENV);
+  CAR_MATS.forEach((m) => { m.envMap = STUDIO_ENV; m.needsUpdate = true; });
+  bandMeshes.forEach((b) => { b.visible = false; });   // 로비는 전용 스카이라인 판을 쓴다
+  sunSprite.visible = false;
   car.group.position.set(0, 0, 0);
   car.group.rotation.set(0, SHOW.angle, 0);
   layoutShowroom();
@@ -3158,7 +3322,16 @@ function enterLobby() {
 function leaveShowroom() {
   SHOW.group.visible = false;
   SHOW.drag = null;
+  bandMeshes.forEach((b) => { b.visible = true; });
+  sunSprite.visible = true;
+  if (ASSETS.env[envIx]) {
+    carAssets.setEnv(ASSETS.env[envIx]);
+    CAR_MATS.forEach((m) => { m.envMap = ASSETS.env[envIx]; m.needsUpdate = true; });
+  }
   setWorldVisible(true);
+  renderer.toneMappingExposure = cur.exposure;
+  sunLight.intensity = cur.dirI;
+  hemi.intensity = cur.hemiI;
 }
 
 /* 쇼룸 카메라 — 무대 위 차량이 자동으로 천천히 360° 회전 */
@@ -3175,12 +3348,21 @@ function showroomCamera(dt) {
     }
   }
   car.group.rotation.set(0, SHOW.angle, 0);
-  const sway = Math.sin(SHOW.t * 0.35) * 0.1;
-  // 노을 빛에 쇼룸 차체가 하얗게 날아가지 않게 로비에서만 노출·직사광을 낮춘다 (파노라마는 영향 없음)
+  const sway = Math.sin(SHOW.t * 0.35) * 0.08;
+  // 노을 빛에 차체가 하얗게 날아가지 않게 로비에서만 노출·직사광을 낮춘다
   if (G.mode === 'title') {
-    renderer.toneMappingExposure = cur.exposure * 0.82;
-    sunLight.intensity = cur.dirI * 0.22;
-    hemi.intensity = cur.hemiI * 0.7;
+    renderer.toneMappingExposure = cur.exposure * 0.66;
+    sunLight.intensity = cur.dirI * 0.16;
+    hemi.intensity = cur.hemiI * 0.42;
+    ambientBias();
+    // 로비 하늘 — 사진 상단(짙은 보라)과 이어지도록 그라데이션을 맞춘다
+    skyMat.uniforms.uTop.value.setHex(0x2b1b44);
+    skyMat.uniforms.uBot.value.setHex(0xff8c48);
+    skyMat.uniforms.uGlow.value.setHex(0xffc283);
+    skyMat.uniforms.uGlowAmt.value = 0.40;
+    scene.fog.color.setHex(0x2a1626);
+    headLight.intensity = 0;          // 로비에서는 헤드라이트 빛웅덩이를 끈다
+    if (el.speedlines) el.speedlines.classList.remove('on');
   }
   const k = 1 - Math.exp(-dt * 4);
   camera.position.x = lerp(camera.position.x, sway, k);
@@ -3192,8 +3374,17 @@ function showroomCamera(dt) {
     camera.fov = lerp(camera.fov, SHOW.fov, k);
     camera.updateProjectionMatrix();
   }
+  // 바닥·링은 카메라를 따라가지 않고 제자리 (무대 회전은 차만)
   car.group.position.x = 0;
   car.group.position.z = 0;
+}
+
+/* 로비 전용 조명 미세 조정 — 노을 파노라마와 스튜디오 광을 섞는다 */
+function ambientBias() {
+  showKey.intensity = 175 + Math.sin(SHOW.t * 0.7) * 5;
+  showFill.intensity = 0.85;
+  showRim.intensity = 1.7;
+  showBounce.intensity = 12;
 }
 
 /* 차량 선택 칩 썸네일 — 현재 쇼룸 장면에서 차 1대씩 작게 렌더해 캡처 */
@@ -3203,7 +3394,7 @@ const thumbCam = new THREE.PerspectiveCamera(26, 1.6, 0.1, 400);
 const thumbCanvas = cv(320, 200);
 function captureThumb(kind) {
   const m = carModels[kind];
-  if (!m) return false;
+  if (!m || !m.ready || !m.wheels.length) return false;
   const prevPos = m.group.position.clone();
   const prevRot = m.group.rotation.clone();
   Object.keys(carModels).forEach((k) => { carModels[k].group.visible = (k === kind); });
@@ -4016,7 +4207,14 @@ function refreshSelectionUI() {
   const stage = grade && G.stageNo ? grade.stages[G.stageNo - 1] : null;
   $('gradeHint').textContent = grade ? `${grade.label} · ${grade.desc}` : '학년을 고르세요';
   $('stageHint').textContent = stage ? `${stage.no}. ${stage.title}` : (grade ? '스테이지를 고르세요' : '학년을 먼저 고르세요');
-  $('carHint').textContent = CARS[carKind].tag;
+  {
+    const c = CARS[carKind];
+    const cLocked = isLocked(carKind) && !!c.cost;
+    const bEl = $('carBrand'), mEl = $('carModel'), hEl = $('carHint');
+    if (bEl) bEl.textContent = c.brand || '';
+    if (mEl) mEl.textContent = cLocked ? 'LOCKED' : (c.name || c.short || '');
+    if (hEl) hEl.textContent = cLocked ? `🔒 ${c.cost} C 해금하면 열립니다` : c.tag;
+  }
   // 로비 하단 주 버튼 — 잠긴 차량이면 해금, 아니면 레이스 준비
   const cta = $('lobbyCta');
   const locked = isLocked(carKind);
@@ -4901,9 +5099,11 @@ function frame(now) {
 
   // 쇼룸 차량 칩 썸네일 — 로비 첫 진입 후 5프레임에 걸쳐 한 대씩 렌더·캡처 (화면에는 안 보임)
   if (SHOW.group.visible && !G.renderFrozen && thumbQueue.length && ASSETS.band[1]) {
-    captureThumb(thumbQueue.shift());
-    buildCarGrid();
-    refreshSelectionUI();
+    if (captureThumb(thumbQueue[0])) {
+      thumbQueue.shift();
+      buildCarGrid();
+      refreshSelectionUI();
+    }
   }
 
   fillLight.position.set(camera.position.x - 2, camera.position.y + 6, camera.position.z + 6);
@@ -4937,8 +5137,7 @@ canvas.addEventListener('webglcontextrestored', () => {
       });
     });
     // 캔버스 텍스처 원본이 비었을 수 있어 쇼룸 무대 텍스처는 다시 그린다
-    drawShowPad(showPadCanvas); showPadTex.needsUpdate = true;
-    drawShowFloor(showFloorCanvas); showFloorTex.needsUpdate = true;
+    drawShowRing(showRingCanvas); showRingTex.needsUpdate = true;
     ASSETS.band.forEach((t, i) => { if (t) makeEnv(i, t); });
     envIx = -1;
     updateEnv(G.phaseVal);
@@ -4948,7 +5147,6 @@ canvas.addEventListener('webglcontextrestored', () => {
 
 /* ---------------- 사진 에셋 · GLB 로드 ----------------
    모두 저장소 내부 파일이라 런타임 외부 요청은 0건입니다. */
-const pmrem = new THREE.PMREMGenerator(renderer);
 let envIx = -1;
 function makeEnv(i, t) {
   try {
@@ -4973,6 +5171,7 @@ function updateEnv(f) {
     if (m.envMapIntensity == null || m.envMapIntensity > 0) { m.envMap = e; m.needsUpdate = true; }
   });
   neonFacadeMat.envMap = e; neonFacadeMat.envMapIntensity = 0.4; neonFacadeMat.needsUpdate = true;
+  if (typeof carAssets !== 'undefined' && carAssets) carAssets.setEnv(e);
 }
 
 /* 잎은 조금 더 진한 초록으로 (저폴리 기본색이 노란빛이라 톤을 맞춘다) */
@@ -5122,6 +5321,7 @@ function loadAssets() {
   // 1) 파노라마 3종
   ['day', 'sunset', 'night'].forEach((k, i) => {
     loadPhoto(`./assets/sky_${k}.jpg`, (t) => {
+      t.userData = { horizon: BAND_HORIZON[k] == null ? 0.47 : BAND_HORIZON[k] };
       ASSETS.band[i] = trimBandTexture(t);
       makeEnv(i, t);
       updateEnv(G.phaseVal);
@@ -5249,6 +5449,9 @@ if (location.search.includes('debug')) {
       return { cw, ch, pts: out };
     },
     carGroup() { return car.group; },
+    scene() { return scene; },
+    hide(name, v) { const o = scene.getObjectByName(name); if (o) o.visible = v; return !!o; },
+    texSrc(name) { const o = scene.getObjectByName(name); return o && o.material && o.material.map && o.material.map.image ? [o.material.map.image.width, o.material.map.image.src] : null; },
     /* 검수용: 현재 차량의 엠블럼 메시 목록 */
     emblemInfo() {
       const out = [];
