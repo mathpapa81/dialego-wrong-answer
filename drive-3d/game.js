@@ -25,7 +25,10 @@ const PER_STAGE = 5;
 /* ---------------- renderer / scene ---------------- */
 const canvas = $('gl');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+/* 해상도 상한 — 기본 2.0(최대 2배). ?q=low 는 1.0 으로 낮춰 저사양 태블릿·PC에서도 부드럽게 */
+const Q_PARAM = (new URLSearchParams(location.search).get('q') || '').toLowerCase();
+const PIX_MAX = Q_PARAM === 'low' ? 1.0 : Q_PARAM === 'mid' ? 1.4 : 2.0;
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, PIX_MAX));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.03;
