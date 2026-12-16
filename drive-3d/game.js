@@ -6,7 +6,7 @@ import * as THREE from './three.module.min.js';
 import { GLTFLoader } from './gltfloader.js';
 import { GRADES, BANKS } from './questions.js?v=20261215c';
 import { Radio, FM_TRACKS, drawCert } from './extras.js?v=20261216a';
-import { CarAssets, CAR_SPECS } from './cars3d.js?v=20261217a';
+import { CarAssets, CAR_SPECS } from './cars3d.js?v=20261217b';
 
 /* ---------------- helpers ---------------- */
 const $ = (id) => document.getElementById(id);
@@ -39,8 +39,8 @@ const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0xd3e8f8, 55, 285);
 
 const camera = new THREE.PerspectiveCamera(62, 1, 0.1, 1200);
-camera.position.set(0, 5.1, 12.2);
-const camTarget = new THREE.Vector3(0, 1.15, -12);
+camera.position.set(0, 4.55, 10.9);
+const camTarget = new THREE.Vector3(0, 1.12, -12);
 camera.lookAt(camTarget);
 
 const hemi = new THREE.HemisphereLight(0xdcefff, 0x6b6a52, 1.05);
@@ -3226,7 +3226,7 @@ showRingTex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
 const showRingMat = new THREE.MeshBasicMaterial({
   map: showRingTex, transparent: true, depthWrite: false, toneMapped: false, fog: false,
 });
-const showRing = new THREE.Mesh(new THREE.PlaneGeometry(12.6, 12.6), showRingMat);
+const showRing = new THREE.Mesh(new THREE.PlaneGeometry(10.2, 10.2), showRingMat);
 showRing.rotation.x = -Math.PI / 2;
 showRing.position.y = 0.006;
 showRing.renderOrder = 2;
@@ -3243,20 +3243,11 @@ const showKey = new THREE.SpotLight(0xfff2e2, 190, 0, 0.5, 0.95, 1.4);
 showKey.position.set(-5.2, 9.6, 7.4);
 showKey.target.position.set(0, 0.6, 0);
 SHOW.group.add(showKey, showKey.target);
-const showFill = new THREE.DirectionalLight(0xbfe0ff, 0.85);
-showFill.position.set(7.6, 4.6, 5.2);
-SHOW.group.add(showFill, showFill.target);
 const showRim = new THREE.DirectionalLight(0x73e2ff, 1.7);
 showRim.position.set(-3.6, 3.4, -8.6);
 SHOW.group.add(showRim, showRim.target);
-const showBounce = new THREE.SpotLight(0x2ad8ff, 14, 0, 0.8, 0.6, 1.6);
-showBounce.position.set(0, 0.4, 2.2);
-showBounce.target.position.set(0, 2.2, -1.2);
-SHOW.group.add(showBounce, showBounce.target);
 SHOW.key = showKey;
-SHOW.fillL = showFill;
 SHOW.rimL = showRim;
-SHOW.bounce = showBounce;
 
 /* 쇼룸 무대 구도 — 낮은 카메라로 차를 크게, 지평선은 차 위로
    · 폭 제약: 차 길이(회전 여유 포함) 5.3m 가 화면 폭의 92%에 오도록
@@ -3382,9 +3373,7 @@ function showroomCamera(dt) {
 /* 로비 전용 조명 미세 조정 — 노을 파노라마와 스튜디오 광을 섞는다 */
 function ambientBias() {
   showKey.intensity = 175 + Math.sin(SHOW.t * 0.7) * 5;
-  showFill.intensity = 0.85;
   showRim.intensity = 1.7;
-  showBounce.intensity = 12;
 }
 
 /* 차량 선택 칩 썸네일 — 현재 쇼룸 장면에서 차 1대씩 작게 렌더해 캡처 */

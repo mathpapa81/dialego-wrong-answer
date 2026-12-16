@@ -201,6 +201,23 @@ const SPECS = {
   },
 };
 
+/* 차 밑을 밝히는 소프트 풀 — 어두운 무대에서 차가 떠 보이지 않게 */
+const POOL_TEX = (() => {
+  const S = 128, c = document.createElement('canvas');
+  c.width = c.height = S;
+  const g = c.getContext('2d');
+  const grd = g.createRadialGradient(S / 2, S / 2, 2, S / 2, S / 2, S / 2);
+  grd.addColorStop(0, 'rgba(255,255,255,0.95)');
+  grd.addColorStop(0.35, 'rgba(210,248,255,0.55)');
+  grd.addColorStop(0.72, 'rgba(150,230,255,0.16)');
+  grd.addColorStop(1, 'rgba(120,220,255,0)');
+  g.fillStyle = grd;
+  g.fillRect(0, 0, S, S);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+})();
+
 const SHADOW_TEX = (() => {
   const c = document.createElement('canvas');
   c.width = 128; c.height = 256;
@@ -290,6 +307,15 @@ export class CarAssets {
     under.rotation.x = -Math.PI / 2;
     under.position.y = 0.02;
     group.add(under);
+    // 차 밑 소프트 풀 (가산 혼합) — 무대 바닥과 접지감을 만든다
+    const pool = new THREE.Mesh(new THREE.PlaneGeometry(3.5, cfg.len * 1.35), new THREE.MeshBasicMaterial({
+      map: POOL_TEX, color: 0x9fe8ff, transparent: true, opacity: 0.30,
+      depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false,
+    }));
+    pool.rotation.x = -Math.PI / 2;
+    pool.position.y = 0.016;
+    pool.renderOrder = 2;
+    group.add(pool);
 
     // 헤드·테일 글로우
     const half = cfg.len / 2;
