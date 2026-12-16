@@ -6,7 +6,7 @@ import * as THREE from './three.module.min.js';
 import { GLTFLoader } from './gltfloader.js';
 import { GRADES, BANKS } from './questions.js?v=20261215c';
 import { Radio, FM_TRACKS, drawCert } from './extras.js?v=20261216a';
-import { CarAssets, CAR_SPECS } from './cars3d.js?v=20261217b';
+import { CarAssets, CAR_SPECS } from './cars3d.js?v=20261217a';
 
 /* ---------------- helpers ---------------- */
 const $ = (id) => document.getElementById(id);

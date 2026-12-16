@@ -300,12 +300,14 @@ export class CarAssets {
     // 접지 그림자 + 언더글로우
     const sh = new THREE.Mesh(new THREE.PlaneGeometry(2.1 * (cfg.widen || 1), cfg.len * 1.06), parts.shadowMat);
     sh.rotation.x = -Math.PI / 2;
-    sh.position.y = 0.012;
-    sh.renderOrder = 1;
+    sh.position.y = 0.06;
+    sh.renderOrder = 4;
+    parts.shadowMat.polygonOffset = true;
+    parts.shadowMat.polygonOffsetFactor = -2;
     group.add(sh);
     const under = new THREE.Mesh(new THREE.PlaneGeometry(1.7, cfg.len * 0.72), parts.underMat);
     under.rotation.x = -Math.PI / 2;
-    under.position.y = 0.02;
+    under.position.y = 0.045;
     group.add(under);
     // 차 밑 소프트 풀 (가산 혼합) — 무대 바닥과 접지감을 만든다
     const pool = new THREE.Mesh(new THREE.PlaneGeometry(3.5, cfg.len * 1.35), new THREE.MeshBasicMaterial({
@@ -313,8 +315,8 @@ export class CarAssets {
       depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false,
     }));
     pool.rotation.x = -Math.PI / 2;
-    pool.position.y = 0.016;
-    pool.renderOrder = 2;
+    pool.position.y = 0.05;
+    pool.renderOrder = 3;
     group.add(pool);
 
     // 헤드·테일 글로우
