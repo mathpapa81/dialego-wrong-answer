@@ -2050,7 +2050,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     exams: [], examId: '', exam: null, tab: 'grid',
     showAllExams: false, pinnedExams: [],          /* v42 — 전체 시험 보기 · 내 목록(핀) */
     records: [], selected: {}, submitting: false, perfect: false, perfectAt: '', confirmPerfect: false,
-    questions: [], answers: {}, essay: {}, activeQ: null, gradeResult: null,
+    examQuestions: [], answers: {}, essay: {}, activeQ: null, gradeResult: null,
     omrDraft: null,                                        /* v37 — 임시저장 답안을 불러왔다는 표시 */
     answers2: {}, grade2: null, activeQ2: null, g2Submitting: false,
     answers3: {}, grade3: null, activeQ3: null, g3Submitting: false, stage3: false,
@@ -3550,7 +3550,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
   /** 지금 화면에서 실제로 입력된 답안 수(N) / 채점 대상 문항 수(M) */
   function omrDraftFilled() {
     var n = 0, m = 0;
-    (S.questions || []).forEach(function (it) {
+    (S.examQuestions || []).forEach(function (it) {
       if (!it.hasKey) return;
       m++;
       if (it.type === '서술형') return;                 // 스스로 채점하는 문항은 입력 수에서 뺀다
@@ -3653,13 +3653,13 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     saveOmrDraftSoon();                                 // v37 — 임시저장(dialego_omr_draft_…)도 함께 갱신
   }
   function qMeta(q) {
-    var qs = S.questions || [];
+    var qs = S.examQuestions || [];
     for (var i = 0; i < qs.length; i++) if (qs[i].q === q) return qs[i];
     return { q: q, type: '', hasKey: false };
   }
   function gradableCount() {
     var n = 0;
-    (S.questions || []).forEach(function (m) { if (m.hasKey) n++; });
+    (S.examQuestions || []).forEach(function (m) { if (m.hasKey) n++; });
     return n;
   }
   function answeredCount() {
@@ -7635,7 +7635,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
       student: S.student, exams: S.exams || [],
       examId: S.examId || '', exam: S.exam || null,
       records: S.records || [], perfect: !!S.perfect, perfectAt: S.perfectAt || '',
-      questions: S.questions || [], reveal: !!S.reveal,
+      questions: S.questions || [], examQuestions: S.examQuestions || [], reveal: !!S.reveal,
       revealAns: S.revealAns || {}, revealNote: S.revealNote || {},
       hw: (S.hw || {}).list || null, hwTeam: (S.hw || {}).team || '',
       ci: { recent: ci.recent || [], streak: ci.streak || 0, best: ci.best || 0,
@@ -7668,7 +7668,9 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     if (S.examId && !myExamList().filter(function (e) { return e.id === S.examId; }).length) S.showAllExams = true;
     S.records = snap.records || [];
     S.perfect = !!snap.perfect; S.perfectAt = snap.perfectAt || '';
-    S.questions = snap.questions || [];
+    S.questions = (snap.questions || []).filter(function (q) { return q && q.id; });
+    // 구버전 저장본은 채점 문항과 학생 질문이 섞일 수 있어 채점 문항을 새로 받는다.
+    S.examQuestions = Array.isArray(snap.examQuestions) ? snap.examQuestions : [];
     S.reveal = !!snap.reveal; S.revealAns = snap.revealAns || {}; S.revealNote = snap.revealNote || {};
     if (snap.hw) { S.hw.list = snap.hw; S.hw.team = snap.hwTeam || ''; S.hw.err = ''; S.hw.loading = false; }
     var ci = snap.ci || {};
@@ -7686,7 +7688,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
     if (S.tab === 'auto' && !(S.exam && S.exam.mode === '자동채점')) S.tab = 'grid';
     /* v44 — ?exam=T024 QR: 저장본의 다른 시험이 잡혀 있어도 QR 시험으로 바꾼다. */
     var _qr = applyPendingExam();
-    if (_qr) { S.exam = null; S.records = []; S.perfect = false; S.perfectAt = ''; S.questions = []; }
+    if (_qr) { S.exam = null; S.records = []; S.perfect = false; S.perfectAt = ''; S.examQuestions = []; }
     /* v37 — 앱을 껐다 켠 직후에도 임시 답안이 바로 보이게 (서버 응답을 기다리지 않음) */
     if (S.exam && S.exam.mode === '자동채점') {
       var savedAuto0 = lsGet(autoKey((S.student || {}).id)) || {};
@@ -7724,7 +7726,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
 
   var examRequest = 0;
   function loadExam(nonBlocking) {
-    var request = ++examRequest, token = S.token, id = S.examId, questionsVersion = myQuestionsVersion;
+    var request = ++examRequest, token = S.token, id = S.examId;
     if (!id) { S.examOpening = false; S.examOpenError = false; busy(false); return Promise.resolve(); }
     if (!nonBlocking) busy(true);
     function current() { return request === examRequest && token === S.token && id === S.examId; }
@@ -7748,7 +7750,8 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
       S.perfectAt = res.perfectAt || '';
       S.selected = {};
       S.confirmPerfect = false;
-      if (questionsVersion === myQuestionsVersion) S.questions = res.questions || [];
+      // 시험 문항 정보는 질문함 목록과 별개로 유지한다.
+      S.examQuestions = res.questions || [];
       S.reveal = !!res.reveal;
       S.revealAns = res.answers || {};
       S.revealNote = res.notes || {};
@@ -8156,14 +8159,12 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
   }
 
   /* ─────────────────────── 질문 (학생 · 원장님) ─────────────────────── */
-  var myQuestionsVersion = 0;
   function loadMyQuestions(retry) {
     var token = S.token;
     if (!token) return Promise.resolve();
     return call('apiMyQuestions', [token]).then(function (res) {
       if (S.token !== token) return;
       if (!res || !res.ok) throw new Error('bad');
-      ++myQuestionsVersion;
       S.questions = res.questions || [];
       if (S.screen !== 'main') return;
       // 질문 화면을 보고 있으면 목록만 바꾸고, 입력 중인 내용은 그대로 둔다.
@@ -10311,7 +10312,7 @@ if(t&&/^(navy|toss|pink|dark)$/.test(t))document.documentElement.setAttribute('d
       S.selected = {}; S.tab = 'grid'; S.last4 = ''; S.name = ''; S.loginMsg = ''; S.candidates = null;
       S.pwOpen = false; S.pwMsg = '';
       S.xpOpen = false;
-      S.questions = []; S.answers = {}; S.essay = {}; S.activeQ = null; S.gradeResult = null; S.key = null;
+      S.questions = []; S.examQuestions = []; S.answers = {}; S.essay = {}; S.activeQ = null; S.gradeResult = null; S.key = null;
       S.qFiles = {}; S.qFilesBusy = {}; S.qFilesErr = {}; S.qAttachFor = ''; S.qAttaching = '';
       S.qPhotos = []; S.qPhotoBusy = false; S.qPhotoSending = false;
       S.ci = { part: '교재 풀이', minutes: 30, memo: '', photo: '', kb: 0, dim: '', busy: false,
