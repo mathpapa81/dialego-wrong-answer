@@ -3138,6 +3138,11 @@ function setWorldVisible(v) {
 function enterLobby() {
   G.mode = 'title';
   G.gateT = 0; G.resolving = false; G.chosen = -1;
+  el.hud.classList.add('hide'); el.card.classList.add('hide'); el.btns.classList.add('hide');
+  el.toast.classList.remove('on'); el.centerMsg.className = '';
+  el.speedlines.classList.remove('on');
+  if (el.boostFx) el.boostFx.classList.remove('on');
+  el.result.classList.add('hide');
   el.title.classList.remove('hide');
   setZone(1);                 // 노을 바다 구간을 로비의 하늘·조명 상태로
   setWeather(1);
