@@ -4208,8 +4208,8 @@ function refreshSelectionUI() {
     const cLocked = isLocked(carKind) && !!c.cost;
     const bEl = $('carBrand'), mEl = $('carModel'), hEl = $('carHint');
     if (bEl) bEl.textContent = c.brand || '';
-    if (mEl) mEl.textContent = cLocked ? 'LOCKED' : (c.name || c.short || '');
-    if (hEl) hEl.textContent = cLocked ? `🔒 ${c.cost} C 해금하면 열립니다` : c.tag;
+    if (mEl) mEl.textContent = c.name || c.short || '';
+    if (hEl) hEl.textContent = cLocked ? `🔒 ${c.cost} C · 해금하면 열립니다` : c.tag;
   }
   // 로비 하단 주 버튼 — 잠긴 차량이면 해금, 아니면 레이스 준비
   const cta = $('lobbyCta');
