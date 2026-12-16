@@ -5042,6 +5042,12 @@ if (location.search.includes('debug')) {
       G.renderFrozen = !!v;
       if (v) { sky.position.copy(camera.position); renderer.render(scene, camera); }
     },
+    /* 검수용: 렌더를 멈춘 상태에서 현재 장면을 한 장만 그린다 */
+    renderOnce() {
+      sky.position.copy(camera.position);
+      renderer.render(scene, camera);
+      return true;
+    },
     setPhase(v, target) { G.phaseVal = v; G.phaseTarget = (target === undefined ? v : target); },
     samplePixels(points) {
       renderer.render(scene, camera);
