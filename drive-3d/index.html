@@ -32,7 +32,9 @@
   .pill.score{margin-left:auto; border-color:rgba(255,209,102,.4); color:var(--gold);}
   #mute{pointer-events:auto; width:32px; height:32px; border-radius:999px; background:var(--glass);
     border:1px solid var(--line); color:var(--ink); font-size:14px; line-height:1; display:grid; place-items:center;}
-  #comboWrap{height:18px;}
+  #comboWrap{height:18px; display:flex; align-items:center; gap:8px;}
+  .coinPill{margin-left:auto; font-size:11.5px; font-weight:900; color:#ffe6a8;
+    text-shadow:0 1px 6px rgba(0,0,0,.6); letter-spacing:.02em;}
   #comboTxt{display:inline-block; font-size:12px; font-weight:800; letter-spacing:.09em; color:var(--cyan);
     opacity:0; transform:translateY(-4px); transition:opacity .18s, transform .18s;
     text-shadow:0 0 12px rgba(65,227,255,.75);}
@@ -119,6 +121,100 @@
     -webkit-mask-image:radial-gradient(circle at 50% 58%, transparent 26%, #000 62%);
     mask-image:radial-gradient(circle at 50% 58%, transparent 26%, #000 62%);}
   #speedlines.on{opacity:.55;}
+  /* 5콤보 터보 연출 — 황금 비네트 + 속도광 */
+  #boostFx{position:fixed; inset:0; z-index:16; pointer-events:none; opacity:0; transition:opacity .2s;
+    background:
+      radial-gradient(ellipse at 50% 60%, rgba(255,209,102,0) 44%, rgba(255,176,70,.16) 78%, rgba(255,126,34,.30) 100%),
+      repeating-conic-gradient(from 0deg at 50% 60%, rgba(255,238,190,.11) 0deg 0.5deg, rgba(255,238,190,0) 0.5deg 4deg);
+    -webkit-mask-image:radial-gradient(ellipse at 50% 60%, transparent 40%, #000 82%);
+    mask-image:radial-gradient(ellipse at 50% 60%, transparent 40%, #000 82%);}
+  #boostFx.on{opacity:1;}
+
+  /* ---------- 지갑 · 상단 바 ---------- */
+  .topbar{display:flex; gap:6px; width:100%; max-width:372px; align-items:stretch;}
+  .coinBox{display:flex; align-items:center; gap:5px; padding:8px 11px; border-radius:12px;
+    background:rgba(255,209,102,.12); border:1px solid rgba(255,209,102,.42); color:#ffe6a8;
+    font-size:13px; font-weight:900; letter-spacing:.01em; white-space:nowrap;}
+  .topBtn{flex:1; padding:8px 6px; border-radius:12px; border:1px solid var(--line);
+    background:rgba(255,255,255,.05); color:var(--ink); font-family:inherit; font-size:12.5px;
+    font-weight:800; cursor:pointer; letter-spacing:-.01em;}
+  .topBtn:active{transform:scale(.97);}
+  .topBtn .em{font-size:14px; margin-right:3px;}
+
+  /* ---------- 모달 공통 ---------- */
+  .modal{position:fixed; inset:0; z-index:45; display:flex; align-items:center; justify-content:center;
+    padding:10px; background:rgba(3,6,14,.74); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px);}
+  .sheet{width:min(560px, 100%); max-height:92vh; overflow-y:auto; -webkit-overflow-scrolling:touch;
+    border-radius:20px; padding:14px; background:linear-gradient(180deg, rgba(11,21,37,.98), rgba(5,9,17,.99));
+    border:1px solid var(--line); box-shadow:0 24px 60px rgba(0,0,0,.62), inset 0 1px 0 rgba(255,255,255,.06);}
+  .sheet-head{display:flex; align-items:center; gap:8px; margin-bottom:10px;}
+  .sheet-head h2{margin:0; font-size:16px; font-weight:900; letter-spacing:-.02em;}
+  .sheet-head .coinBox{margin-left:auto; padding:5px 9px; font-size:12px;}
+  .xBtn{width:30px; height:30px; border-radius:999px; border:1px solid var(--line);
+    background:rgba(255,255,255,.06); color:var(--ink); font-size:15px; line-height:1; display:grid; place-items:center;}
+  .sheet-note{font-size:11.5px; color:var(--dim); font-weight:700; line-height:1.5; margin:0 0 8px;}
+
+  /* ---------- 정비소 ---------- */
+  .partGrid{display:grid; grid-template-columns:1fr 1fr; gap:7px;}
+  .partCard{display:flex; flex-direction:column; gap:4px; padding:9px 10px; border-radius:13px; text-align:left;
+    border:1px solid var(--line); background:rgba(255,255,255,.045); color:var(--ink); font-family:inherit; cursor:pointer;}
+  .partCard .pTop{display:flex; align-items:center; gap:5px;}
+  .partCard .pIcon{font-size:13px;}
+  .partCard .pName{font-size:12.5px; font-weight:900; letter-spacing:-.01em;}
+  .partCard .pLv{margin-left:auto; font-size:11.5px; font-weight:900; color:var(--gold);}
+  .partCard .pDesc{font-size:10px; font-weight:700; color:var(--dim); line-height:1.25;}
+  .partCard .pBar{height:3px; border-radius:2px; background:rgba(120,190,255,.16); overflow:hidden;}
+  .partCard .pBar i{display:block; height:100%; background:linear-gradient(90deg,var(--cyan),var(--gold));}
+  .partCard.sel{border-color:var(--gold); background:linear-gradient(180deg, rgba(90,72,20,.55), rgba(30,22,6,.75));
+    box-shadow:0 0 0 2px rgba(255,209,102,.22);}
+  .gRow{display:flex; flex-wrap:wrap; gap:4px; margin:9px 0 6px;}
+  .gChip{padding:5px 9px; border-radius:9px; border:1px solid var(--line); background:rgba(255,255,255,.05);
+    color:var(--ink); font-family:inherit; font-size:11.5px; font-weight:800; cursor:pointer;}
+  .gChip.sel{border-color:var(--cyan); background:linear-gradient(180deg, rgba(30,80,110,.95), rgba(10,30,48,.95));}
+  .gqHead{display:flex; align-items:center; gap:6px; font-size:11px; font-weight:800; letter-spacing:.08em;
+    color:var(--cyan); margin:8px 0 4px;}
+  .gqHead .sel2{margin-left:auto; color:var(--gold); letter-spacing:0;}
+  #gqText{font-size:17px; font-weight:800; line-height:1.4; padding:10px 12px; border-radius:12px;
+    background:rgba(255,255,255,.05); border:1px solid var(--line); border-left:3px solid var(--cyan);}
+  #gqBtns{display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin-top:7px;}
+  .gChoice{min-height:52px; padding:6px; border-radius:11px; border:1px solid rgba(110,200,255,.28);
+    background:linear-gradient(180deg, rgba(18,30,52,.9), rgba(8,14,28,.94)); color:var(--ink);
+    font-family:inherit; font-size:15px; font-weight:800; cursor:pointer; display:grid; place-items:center;}
+  .gChoice .v{width:100%; text-align:center;}
+  .gChoice.ok{border-color:var(--green); background:linear-gradient(180deg, rgba(12,70,50,.95), rgba(8,32,26,.95));}
+  .gChoice.bad{border-color:var(--red); background:linear-gradient(180deg, rgba(80,16,26,.95), rgba(36,8,14,.95));}
+  .gqRes{margin-top:8px; padding:9px 11px; border-radius:11px; font-size:12.5px; font-weight:700; line-height:1.45;}
+  .gqRes.ok{background:rgba(63,251,154,.10); border:1px solid rgba(63,251,154,.42); color:#d7ffee;}
+  .gqRes.bad{background:rgba(255,93,93,.10); border:1px solid rgba(255,93,93,.42); color:#ffe4e4;}
+  .gqRes i{font-style:italic; font-weight:800;}
+  .coinTag{color:var(--gold); font-weight:900;}
+  .paintRow{display:flex; gap:6px; margin:6px 0 2px;}
+  .swatch{width:26px; height:26px; border-radius:8px; border:2px solid rgba(255,255,255,.22); cursor:pointer;}
+  .swatch.sel{border-color:var(--cyan); box-shadow:0 0 0 2px rgba(65,227,255,.35);}
+  #gqNext{margin-top:8px; width:100%; padding:11px; border-radius:12px; border:1px solid var(--line);
+    background:rgba(255,255,255,.07); color:var(--ink); font-family:inherit; font-size:13.5px; font-weight:900;}
+
+  /* ---------- Songdo FM ---------- */
+  .fmTop{display:grid; grid-template-columns:1fr 1fr; gap:7px; margin-bottom:8px;}
+  .fmMode{padding:12px 8px; border-radius:12px; border:1px solid var(--line); background:rgba(255,255,255,.05);
+    color:var(--ink); font-family:inherit; font-size:13px; font-weight:900; cursor:pointer;}
+  .fmMode.sel{border-color:var(--lime, #b8ff3d); background:linear-gradient(180deg, rgba(70,110,0,.55), rgba(28,44,0,.8));
+    color:#eaffb8; box-shadow:0 0 0 2px rgba(184,255,61,.18);}
+  #fmTracks{display:grid; grid-template-columns:1fr 1fr; gap:6px;}
+  .fmTrack{display:flex; align-items:center; gap:7px; padding:11px 10px; border-radius:11px; border:1px solid var(--line);
+    background:rgba(255,255,255,.05); color:var(--ink); font-family:inherit; font-size:12px; font-weight:800; cursor:pointer;}
+  .fmTrack .no{color:var(--cyan); font-weight:900; font-size:11px;}
+  .fmTrack.sel{border-color:var(--cyan); background:linear-gradient(180deg, rgba(24,62,88,.95), rgba(8,24,38,.95));
+    box-shadow:0 0 0 2px rgba(65,227,255,.22);}
+  #fmNow{margin-top:9px; font-size:11.5px; font-weight:800; color:var(--gold); text-align:center;}
+
+  /* ---------- 완주 인증샷 ---------- */
+  #certCanvas{width:min(158px, 41vw); height:auto; border-radius:12px; border:1px solid var(--line);
+    box-shadow:0 10px 28px rgba(0,0,0,.5); background:#05080f;}
+  .resCoins{font-size:11.5px; font-weight:800; color:var(--gold); min-height:13px;}
+  #mute.playing, #hudFm.playing{border-color:rgba(65,227,255,.55); color:#bff4ff;}
+  #hudFm{pointer-events:auto; width:32px; height:32px; border-radius:999px; background:var(--glass);
+    border:1px solid var(--line); color:var(--ink); font-size:14px; line-height:1; display:grid; place-items:center;}
 
   /* ---------- 오버레이 (타이틀/결과) ---------- */
   .overlay{position:fixed; inset:0; z-index:30; display:flex; flex-direction:column; align-items:center;
@@ -156,6 +252,10 @@
     background:rgba(255,255,255,.045); color:var(--ink); font-family:inherit; text-align:left; cursor:pointer;}
   .carBtn .chip{flex:0 0 auto; width:22px; height:22px; border-radius:7px; box-shadow:inset 0 1px 0 rgba(255,255,255,.35);}
   .carBtn .nm{font-size:11.5px; font-weight:800; line-height:1.15; letter-spacing:-.02em;}
+  .carBtn .carTxt{min-width:0;}
+  .carBtn .lock{margin-left:auto; font-size:10px; font-weight:900; color:var(--gold); white-space:nowrap;}
+  .carBtn.locked{opacity:.86;}
+  .carBtn.locked.sel{opacity:1;}
   .carBtn .sub2{font-size:9.5px; font-weight:700; color:var(--dim); letter-spacing:.02em;}
   .carBtn.sel{border-color:var(--cyan); background:linear-gradient(180deg,rgba(24,62,88,.95),rgba(8,24,38,.95));
     box-shadow:0 0 0 2px rgba(65,227,255,.22);}
@@ -231,6 +331,7 @@
 <body>
 <canvas id="gl" aria-label="3D 수학 드라이브"></canvas>
 <div id="speedlines"></div>
+<div id="boostFx"></div>
 <div id="flash"></div>
 
 <header id="hud" class="hide">
@@ -238,8 +339,10 @@
     <div class="pill place"><span id="placeLabel">📍 센트럴파크</span></div>
     <div class="pill"><span id="phaseIcon">☀️</span><span id="qNum">1</span><span class="dim">/ 5</span></div>
     <div class="pill score"><span id="score">0</span><span class="dim">점</span></div>
+    <button id="hudFm" aria-label="Songdo FM">♫</button>
     <button id="mute" aria-label="소리 켜기/끄기">🔊</button>
   </div>
+  <div id="comboWrap"><span id="comboTxt">COMBO 0</span><span class="coinPill">🪙 <span id="coinHud">0 C</span></span></div>
   <div id="comboWrap"><span id="comboTxt">COMBO 0</span></div>
 </header>
 
@@ -266,6 +369,12 @@
   <div class="logo">DIALEGO MATH LAB</div>
   <h1 class="title">3D DRIVE</h1>
   <p class="sub">초1부터 고3까지 · 12학년 × 10스테이지<br>정답 차선으로 질주하는 워밍업</p>
+
+  <div class="topbar">
+    <div class="coinBox">🪙 <span id="coinTop">0 C</span></div>
+    <button class="topBtn" id="openGarage"><span class="em">🛠</span>정비소</button>
+    <button class="topBtn" id="openFm"><span class="em">♫</span>Songdo FM</button>
+  </div>
 
   <div class="picker">
     <div class="p-label">학년 <span class="hint" id="gradeHint">학년을 고르세요</span></div>
@@ -296,6 +405,12 @@
     <div class="res-cell"><b id="resCombo">0</b><span>최고 콤보</span></div>
     <div class="res-cell"><b id="resTime">0초</b><span>주행 시간</span></div>
   </div>
+  <div class="resCoins" id="resCoins"></div>
+  <canvas id="certCanvas" width="1080" height="1350" aria-label="완주 인증샷 카드"></canvas>
+  <div class="res-btns">
+    <button id="certSave" class="btn ghost">📸 인증샷 저장</button>
+    <button id="certShare" class="btn ghost">공유하기</button>
+  </div>
   <div class="res-btns">
     <button id="retryBtn" class="btn">다시 달리기</button>
   </div>
@@ -305,6 +420,43 @@
   </div>
 </section>
 
-<script type="module" src="./game.js?v=20261215i"></script>
+<!-- 송도 정비소 -->
+<section id="garageModal" class="modal hide" aria-label="송도 정비소">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h2>송도 정비소</h2>
+      <div class="coinBox">🪙 <span id="coinGarage">0 C</span></div>
+      <button id="garageClose" class="xBtn" aria-label="닫기">✕</button>
+    </div>
+    <p class="sheet-note">부품을 골라 올려 봐. <b>정답마다 부품 1개와 10 C</b> 획득 · 단계마다 바로 적용돼.</p>
+    <div class="partGrid" id="partGrid"></div>
+    <div class="paintRow hide" id="paintRow"></div>
+    <div class="gRow" id="gradeRow"></div>
+    <div class="gqHead"><span>정비 퀴즈</span><span class="sel2" id="gqPartName">⚙️ 엔진</span></div>
+    <div id="gqText">문제</div>
+    <div id="gqBtns"></div>
+    <div class="gqRes hide" id="gqResult"></div>
+    <button id="gqNext" class="hide">다음 문제</button>
+  </div>
+</section>
+
+<!-- Songdo FM -->
+<section id="fmModal" class="modal hide" aria-label="Songdo FM">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h2>SONGDO FM</h2>
+      <div class="coinBox">🪙 <span id="coinFm">0 C</span></div>
+      <button id="fmClose" class="xBtn" aria-label="닫기">✕</button>
+    </div>
+    <div class="fmTop">
+      <button id="fmAuto" class="fmMode sel">자동 · 구간 따라 바뀜</button>
+      <button id="fmOff" class="fmMode">음악 끄기</button>
+    </div>
+    <div id="fmTracks"></div>
+    <div id="fmNow"></div>
+  </div>
+</section>
+
+<script type="module" src="./game.js?v=20261216a"></script>
 </body>
 </html>

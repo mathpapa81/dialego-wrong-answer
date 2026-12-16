@@ -5,6 +5,7 @@
 import * as THREE from './three.module.min.js';
 import { GLTFLoader } from './gltfloader.js';
 import { GRADES, BANKS } from './questions.js?v=20261215c';
+import { Radio, FM_TRACKS, drawCert } from './extras.js?v=20261216a';
 
 /* ---------------- helpers ---------------- */
 const $ = (id) => document.getElementById(id);
@@ -1726,6 +1727,105 @@ function texRRPlaque(W = 620, H = 620) {
   return embTex(trimCanvas(c, 3));
 }
 
+/* ---------------- 람보르기니 : 황금 방패 + 황소 ---------------- */
+function lamboShieldPath(g, W, H) {
+  const X = (v) => v * W, Y = (v) => v * H;
+  g.beginPath();
+  g.moveTo(X(0.055), Y(0.070));
+  g.lineTo(X(0.945), Y(0.070));
+  g.quadraticCurveTo(X(0.950), Y(0.420), X(0.895), Y(0.545));
+  g.quadraticCurveTo(X(0.790), Y(0.830), X(0.500), Y(0.975));
+  g.quadraticCurveTo(X(0.210), Y(0.830), X(0.105), Y(0.545));
+  g.quadraticCurveTo(X(0.050), Y(0.420), X(0.055), Y(0.070));
+  g.closePath();
+}
+function bullSilhouette(g, W, H, fill) {
+  const X = (v) => v * W, Y = (v) => v * H;
+  g.save();
+  g.fillStyle = fill;
+  g.strokeStyle = fill;
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  // 몸통 · 엉덩이 · 가슴
+  const body = (cx, cy, rx, ry, rot) => {
+    g.beginPath(); g.ellipse(X(cx), Y(cy), X(rx), Y(ry), rot, 0, Math.PI * 2); g.fill();
+  };
+  body(0.520, 0.520, 0.215, 0.135, -0.16);
+  body(0.665, 0.545, 0.120, 0.130, -0.05);
+  body(0.395, 0.535, 0.105, 0.125, 0.10);
+  // 목 + 머리 + 주둥이
+  g.beginPath();
+  g.moveTo(X(0.360), Y(0.470));
+  g.quadraticCurveTo(X(0.300), Y(0.400), X(0.268), Y(0.430));
+  g.quadraticCurveTo(X(0.232), Y(0.455), X(0.245), Y(0.512));
+  g.quadraticCurveTo(X(0.262), Y(0.585), X(0.330), Y(0.600));
+  g.quadraticCurveTo(X(0.400), Y(0.600), X(0.410), Y(0.520));
+  g.closePath(); g.fill();
+  // 뿔 — 양옆으로 벌어진 초승달
+  g.lineWidth = X(0.030);
+  g.beginPath();
+  g.moveTo(X(0.262), Y(0.432));
+  g.quadraticCurveTo(X(0.196), Y(0.372), X(0.148), Y(0.300));
+  g.stroke();
+  g.beginPath();
+  g.moveTo(X(0.268), Y(0.462));
+  g.quadraticCurveTo(X(0.300), Y(0.360), X(0.372), Y(0.318));
+  g.stroke();
+  // 다리 4개
+  const leg = (x0, x1, y1) => {
+    g.beginPath();
+    g.moveTo(X(x0 - 0.026), Y(0.590));
+    g.lineTo(X(x0 + 0.026), Y(0.590));
+    g.lineTo(X(x1 + 0.018), Y(y1));
+    g.lineTo(X(x1 - 0.018), Y(y1));
+    g.closePath(); g.fill();
+  };
+  leg(0.395, 0.372, 0.812);
+  leg(0.455, 0.470, 0.800);
+  leg(0.620, 0.600, 0.828);
+  leg(0.678, 0.700, 0.812);
+  // 꼬리
+  g.lineWidth = X(0.022);
+  g.beginPath();
+  g.moveTo(X(0.762), Y(0.480));
+  g.quadraticCurveTo(X(0.840), Y(0.470), X(0.836), Y(0.372));
+  g.stroke();
+  g.restore();
+}
+function texLamboShield(W = 600, H = 760) {
+  const c = cv(W, H), g = c.getContext('2d');
+  // 황금 테두리
+  lamboShieldPath(g, W, H);
+  const gold = g.createLinearGradient(0, 0, W, H);
+  gold.addColorStop(0, '#fff2c0'); gold.addColorStop(0.20, '#f3cf6a');
+  gold.addColorStop(0.48, '#c99a25'); gold.addColorStop(0.70, '#f6dd8e');
+  gold.addColorStop(0.88, '#b8861c'); gold.addColorStop(1, '#ffe9a8');
+  g.fillStyle = gold; g.fill();
+  // 검은 필드
+  g.save();
+  g.translate(W / 2, H * 0.50); g.scale(0.845, 0.855); g.translate(-W / 2, -H * 0.50);
+  lamboShieldPath(g, W, H);
+  const field = g.createLinearGradient(0, 0, 0, H);
+  field.addColorStop(0, '#151a22'); field.addColorStop(0.5, '#05070b'); field.addColorStop(1, '#12161d');
+  g.fillStyle = field; g.fill();
+  g.restore();
+  // 내부 얇은 금선
+  g.save();
+  g.translate(W / 2, H * 0.50); g.scale(0.905, 0.910); g.translate(-W / 2, -H * 0.50);
+  lamboShieldPath(g, W, H);
+  g.lineWidth = W * 0.010; g.strokeStyle = 'rgba(255,232,160,0.85)'; g.stroke();
+  g.restore();
+  // 황소
+  bullSilhouette(g, W, H, gold);
+  return embTex(trimCanvas(c, 4));
+}
+function texLamboWord(W = 1200, H = 190) {
+  const c = cv(W, H), g = c.getContext('2d');
+  trackLetters(g, 'LAMBORGHINI', W / 2, H * 0.56, H * 0.60, H * 0.085, {
+    weight: 700, rim: H * 0.085, rimColor: '#0b0d12',
+  });
+  return embTex(trimCanvas(c, 4));
+}
+
 /* ---------------- 페라리 : 도약하는 말 실루엣(스쿠데토) ---------------- */
 /* 관절 스트로크(둥근 캡) + 타원으로 조립 — 작은 크기에서도 말 실루엣이 읽히게 */
 function horseDraw(g, W, H) {
@@ -1887,6 +1987,8 @@ function emblemTextures() {
       rr: texRRPlaque(),
       scudetto: texScudetto(),
       ferrariWord: texFerrariWord(),
+      lambo: texLamboShield(),
+      lamboWord: texLamboWord(),
     };
   }
   return EMB_TEXTURES;
@@ -2045,7 +2147,7 @@ function buildRoadster() {
   addGlow(g, P,
     [[-0.60, 0.62, -2.24, 2.0, 0.7], [0.60, 0.62, -2.24, 2.0, 0.7]],
     [[0, 0.665, 2.46, 2.6, 0.5]]);
-  return carResult(g, P, wheels, { nozzle: [-0.4, 0.4, 0.45, 2.42], len: 4.6 });
+  return carResult(g, P, wheels, { nozzle: [-0.4, 0.4, 0.45, 2.42], len: 4.6, body: paint });
 }
 
 /* ============================================================
@@ -2232,7 +2334,7 @@ function buildBugatti() {
   addGlow(g, P,
     [[-0.57, 0.62, -2.24, 1.4, 0.7], [0.57, 0.62, -2.24, 1.4, 0.7]],
     [[0, 0.755, 2.36, 2.9, 0.5]]);
-  return carResult(g, P, wheels, { nozzle: [-0.2, 0.2, 0.30, 2.34], len: 4.6 });
+  return carResult(g, P, wheels, { nozzle: [-0.2, 0.2, 0.30, 2.34], len: 4.6, body: blue });
 }
 
 /* ============================================================
@@ -2402,7 +2504,7 @@ function buildGhost() {
   addGlow(g, P,
     [[-0.635, 0.85, -2.72, 1.6, 0.8], [0.635, 0.85, -2.72, 1.6, 0.8]],
     [[0, 0.90, 2.74, 1.9, 0.72]]);
-  return carResult(g, P, wheels, { nozzle: [-0.62, 0.62, 0.33, 2.70], len: 5.6 });
+  return carResult(g, P, wheels, { nozzle: [-0.62, 0.62, 0.33, 2.70], len: 5.6, body: bodyPaint });
 }
 
 /* ============================================================
@@ -2566,7 +2668,255 @@ function buildRoma() {
   addGlow(g, P,
     [[-0.585, 0.615, -2.27, 1.9, 0.65], [0.585, 0.615, -2.27, 1.9, 0.65]],
     [[-0.43, 0.745, 2.37, 1.3, 0.42], [0.43, 0.745, 2.37, 1.3, 0.42]]);
-  return carResult(g, P, wheels, { nozzle: [-0.30, 0.30, 0.30, 2.34], len: 4.6 });
+  return carResult(g, P, wheels, { nozzle: [-0.30, 0.30, 0.30, 2.34], len: 4.6, body: red });
+}
+
+/* ============================================================
+   5) 람보르기니 아벤타도르 — 4.78m · 각진 쐐기 · 스키소도어
+      · Y자 LED 주·후 램프 · 헥사고날 배기 · 카본 디퓨저·리어윙
+      · 엠블럼: 앞·뒤 황금 방패(황소) + 뒤 LAMBORGHINI 레터링
+   ============================================================ */
+function buildAventador() {
+  const P = sharedCarParts();
+  const g = new THREE.Group();
+  const paint = carPaint(0xeb8b12, { metal: 0.28, rough: 0.21, env: 1.95, cc: 0.8, ccRough: 0.05 });
+  const carbon = carDark(0x14171c, { metal: 0.52, rough: 0.31 });
+  const chrome = carChrome(0xe9eff6, 0.09);
+  const AXF = -1.36, AXR = 1.34, WR = 0.375, WW = 0.345;
+  const HW = 1.02;
+  const ARCH = WR + 0.032;
+
+  /* 차체 — 낮게 깔린 쐐기. 앞끝은 얇은 칼날처럼 좁고, 뒤로 갈수록 넓고 낮게 */
+  const st = [
+    { z: -2.46, hw: 0.30, y0: 0.285, y1: 0.395, nTop: 2.2, nBot: 3.2 },
+    { z: -2.38, hw: 0.58, y0: 0.215, y1: 0.455, nTop: 2.6 },
+    { z: -2.28, hw: 0.78, y0: 0.180, y1: 0.520, nTop: 3.2 },
+    { z: -2.16, hw: 0.895, y0: 0.155, y1: 0.588, nTop: 4.2 },
+    { z: -2.02, hw: 0.960, y0: 0.140, y1: 0.645, nTop: 4.8 },
+    { z: -1.88, hw: 1.000, y0: 0.132, y1: 0.688, nTop: 5.2 },
+    { z: -1.70, hw: 1.018, y0: 0.128, y1: 0.718, nTop: 5.4 },
+    { z: -1.36, hw: 1.026, y0: 0.128, y1: 0.740, nTop: 5.4 },
+    { z: -1.08, hw: 1.004, y0: 0.130, y1: 0.742, nTop: 5.2 },
+    { z: -0.78, hw: 0.980, y0: 0.132, y1: 0.752, nTop: 5.0 },
+    { z: -0.44, hw: 0.970, y0: 0.138, y1: 0.782, nTop: 4.8 },
+    { z: -0.06, hw: 0.982, y0: 0.140, y1: 0.818, nTop: 4.6 },
+    { z:  0.40, hw: 0.998, y0: 0.145, y1: 0.846, nTop: 4.6 },
+    { z:  0.84, hw: 1.014, y0: 0.150, y1: 0.852, nTop: 4.6 },
+    { z:  1.18, hw: 1.022, y0: 0.155, y1: 0.850, nTop: 4.4 },
+    { z:  1.34, hw: 1.022, y0: 0.158, y1: 0.848, nTop: 4.2 },
+    { z:  1.72, hw: 1.010, y0: 0.178, y1: 0.842, nTop: 3.8 },
+    { z:  2.04, hw: 0.996, y0: 0.216, y1: 0.834, nTop: 3.4 },
+    { z:  2.26, hw: 0.968, y0: 0.262, y1: 0.820, nTop: 3.0 },
+    { z:  2.40, hw: 0.930, y0: 0.310, y1: 0.796, nTop: 2.8 },
+  ];
+  const body = loftGeo(st, 36, { arches: [{ z: AXF, y: WR, r: ARCH }, { z: AXR, y: WR, r: ARCH }] });
+  g.add(mesh(body, paint));
+  archTrim(g, { z: AXF, y: WR, r: ARCH, hw: HW }, paint);
+  archTrim(g, { z: AXR, y: WR, r: ARCH, hw: HW }, paint);
+
+  /* 전면 범퍼 — 넓고 평평한 판 + 양 끝 에어 인테이크 (뭉툭한 코를 각지게 가린다) */
+  const bumper = mesh(extrudeProfile([
+    [-2.44, 0.44], [-2.30, 0.30], [-2.06, 0.24], [-2.00, 0.40],
+  ], 1.78), paint);
+  g.add(bumper);
+  for (const s of [-1, 1]) {
+    const duct = mesh(new THREE.BoxGeometry(0.34, 0.17, 0.10), P.dark);
+    duct.position.set(s * 0.665, 0.310, -2.330);
+    duct.rotation.y = -s * 0.10; g.add(duct);
+    const fins = [];
+    for (let i = 0; i < 3; i++) {
+      const b = new THREE.BoxGeometry(0.30, 0.016, 0.02);
+      b.translate(s * 0.665, 0.255 + i * 0.048, -2.376);
+      b.rotateZ(s * 0.22);
+      fins.push({ g: b });
+    }
+    g.add(mesh(mergeGeos(fins), carbon));
+  }
+  /* 중앙 육각 그릴 */
+  const hexGrill = new THREE.CylinderGeometry(0.20, 0.20, 0.05, 6, 1);
+  hexGrill.rotateX(Math.PI / 2);
+  hexGrill.scale(1.0, 0.62, 1);
+  hexGrill.translate(0, 0.315, -2.375);
+  g.add(mesh(hexGrill, P.dark));
+  const bumperLip = mesh(extrudeProfile([
+    [-2.46, 0.235], [-2.40, 0.170], [-1.98, 0.150], [-1.92, 0.215],
+  ], 1.80), carbon);
+  g.add(bumperLip);
+
+  /* 헤드램프 — 각진 하우징 + Y자 DRL */
+  for (const s of [-1, 1]) {
+    const housing = mesh(new THREE.BoxGeometry(0.46, 0.135, 0.10), P.dark);
+    housing.position.set(s * 0.715, 0.560, -2.235);
+    housing.rotation.y = s * 0.28; housing.rotation.z = s * 0.06;
+    g.add(housing);
+    const armA = mesh(new THREE.BoxGeometry(0.245, 0.032, 0.020), P.headMat);
+    armA.position.set(s * 0.640, 0.588, -2.312);
+    armA.rotation.z = s * 0.42; armA.rotation.y = s * 0.28; g.add(armA);
+    const armB = mesh(new THREE.BoxGeometry(0.245, 0.032, 0.020), P.headMat);
+    armB.position.set(s * 0.795, 0.578, -2.296);
+    armB.rotation.z = -s * 0.34; armB.rotation.y = s * 0.28; g.add(armB);
+    const stem = mesh(new THREE.BoxGeometry(0.030, 0.095, 0.018), P.headMat);
+    stem.position.set(s * 0.718, 0.516, -2.308); g.add(stem);
+    /* 보닛 크리즈(차체색 각) */
+    const crease = mesh(new THREE.BoxGeometry(0.030, 0.022, 0.92), paint);
+    crease.position.set(s * 0.435, 0.700, -1.90);
+    crease.rotation.x = 0.10; crease.rotation.z = s * 0.05; g.add(crease);
+  }
+  const noseCrest = mesh(new THREE.BoxGeometry(0.055, 0.020, 0.72), paint);
+  noseCrest.position.set(0, 0.612, -2.14); noseCrest.rotation.x = 0.22; g.add(noseCrest);
+
+  /* 캐빈 — 낮은 지붕, 앞유리는 강하게 누운 각 */
+  const cab = [
+    { z: -0.72, hw: 0.800, y0: 0.735, y1: 0.775, nTop: 3.4 },
+    { z: -0.50, hw: 0.790, y0: 0.738, y1: 0.858, nTop: 3.4 },
+    { z: -0.22, hw: 0.776, y0: 0.760, y1: 0.972, nTop: 3.6 },
+    { z:  0.10, hw: 0.760, y0: 0.782, y1: 1.048, nTop: 3.8 },
+    { z:  0.42, hw: 0.750, y0: 0.802, y1: 1.086, nTop: 3.8 },
+    { z:  0.72, hw: 0.744, y0: 0.822, y1: 1.058, nTop: 3.5 },
+    { z:  0.96, hw: 0.738, y0: 0.842, y1: 0.980, nTop: 3.1 },
+    { z:  1.14, hw: 0.730, y0: 0.852, y1: 0.920, nTop: 2.8 },
+  ];
+  g.add(mesh(loftGeo(cab, 32), P.glass));
+  g.add(mesh(loftGeo([
+    { z: -0.30, hw: 0.772, y0: 0.936, y1: 0.996, nTop: 3.6 },
+    { z:  0.10, hw: 0.766, y0: 1.004, y1: 1.062, nTop: 3.8 },
+    { z:  0.46, hw: 0.758, y0: 1.044, y1: 1.098, nTop: 3.7 },
+    { z:  0.74, hw: 0.750, y0: 1.016, y1: 1.068, nTop: 3.4 },
+    { z:  0.96, hw: 0.742, y0: 0.968, y1: 1.006, nTop: 3.1 },
+  ], 26), paint));
+
+  /* 엔진 커버 · 루버 */
+  g.add(mesh(loftGeo([
+    { z: 0.94, hw: 0.744, y0: 0.898, y1: 0.972, nTop: 3.3 },
+    { z: 1.14, hw: 0.740, y0: 0.880, y1: 0.940, nTop: 3.1 },
+    { z: 1.38, hw: 0.732, y0: 0.852, y1: 0.898, nTop: 2.9 },
+  ], 24), paint));
+  const louvers = [];
+  for (let i = 0; i < 7; i++) {
+    const b = new THREE.BoxGeometry(0.90, 0.018, 0.036);
+    b.translate(0, 0.952 - i * 0.010, 1.02 + i * 0.045);
+    b.rotateX(0.10);
+    louvers.push({ g: b });
+  }
+  g.add(mesh(mergeGeos(louvers), carbon));
+
+  /* 사이드 — 스키소도어 컷 라인 · 대형 인테이크 + 블레이드 · 사이드 실 */
+  const skirt = mesh(new THREE.BoxGeometry(2.02, 0.115, 1.60), carbon);
+  skirt.position.set(0, 0.178, 0.02); g.add(skirt);
+  for (const s of [-1, 1]) {
+    const duct = mesh(new THREE.BoxGeometry(0.062, 0.245, 0.60), carbon);
+    duct.position.set(s * 0.984, 0.560, 0.50);
+    duct.rotation.y = -s * 0.04; g.add(duct);
+    const blade = mesh(extrudeProfile([
+      [0.16, 0.760], [0.70, 0.878], [0.76, 0.800], [0.22, 0.690],
+    ], 0.060), paint);
+    blade.position.set(s * 0.966, 0, 0); g.add(blade);
+    const seam = mesh(new THREE.BoxGeometry(0.014, 0.36, 0.020), carbon);
+    seam.position.set(s * 0.968, 0.600, -0.52);
+    seam.rotation.x = 0.16; g.add(seam);
+    const seam2 = mesh(new THREE.BoxGeometry(0.014, 0.22, 0.018), carbon);
+    seam2.position.set(s * 0.950, 0.690, 0.02);
+    seam2.rotation.z = s * 0.20; g.add(seam2);
+    /* 미러 */
+    const stalk = mesh(new THREE.BoxGeometry(0.095, 0.026, 0.042), carbon);
+    stalk.position.set(s * 0.990, 0.828, -0.62); g.add(stalk);
+    const pod = mesh(new THREE.BoxGeometry(0.058, 0.042, 0.105), paint);
+    pod.position.set(s * 1.026, 0.836, -0.655); pod.rotation.y = -s * 0.10; g.add(pod);
+    /* 리어 펜더 통풍구 */
+    const vent = mesh(new THREE.BoxGeometry(0.05, 0.09, 0.26), carbon);
+    vent.position.set(s * 0.998, 0.700, 1.30); g.add(vent);
+  }
+
+  for (const s of [-1, 1]) {
+    const belt = mesh(new THREE.BoxGeometry(0.016, 0.030, 2.10), paint);
+    belt.position.set(s * 0.986, 0.742, 0.10);
+    g.add(belt);
+  }
+
+  /* 후면 — 평평한 리어 페시아 + Y자 테일램프 · 육각 메쉬 · 센트럴 헥사 배기 */
+  const rearPlate = mesh(new THREE.BoxGeometry(1.72, 0.42, 0.16), paint);
+  rearPlate.position.set(0, 0.575, 2.420); g.add(rearPlate);
+  for (const s of [-1, 1]) {
+    const housing = mesh(new THREE.BoxGeometry(0.355, 0.115, 0.06), P.tailMat);
+    housing.position.set(s * 0.585, 0.672, 2.508); g.add(housing);
+    const a1 = mesh(new THREE.BoxGeometry(0.215, 0.036, 0.018), P.tailMat);
+    a1.position.set(s * 0.532, 0.694, 2.526); a1.rotation.z = -s * 0.38; g.add(a1);
+    const a2 = mesh(new THREE.BoxGeometry(0.215, 0.036, 0.018), P.tailMat);
+    a2.position.set(s * 0.638, 0.694, 2.526); a2.rotation.z = s * 0.30; g.add(a2);
+    const stm = mesh(new THREE.BoxGeometry(0.028, 0.078, 0.016), P.tailMat);
+    stm.position.set(s * 0.586, 0.632, 2.526); g.add(stm);
+  }
+  /* 중앙 메쉬 패널 */
+  const meshPanel = mesh(new THREE.BoxGeometry(0.94, 0.235, 0.045), P.dark);
+  meshPanel.position.set(0, 0.700, 2.506); g.add(meshPanel);
+  const honey = [];
+  for (let i = 0; i < 7; i++) {
+    const b = new THREE.BoxGeometry(0.016, 0.215, 0.012);
+    b.translate(-0.40 + i * 0.133, 0.700, 2.534);
+    b.rotateZ(0.36);
+    honey.push({ g: b });
+  }
+  for (let i = 0; i < 3; i++) {
+    const b = new THREE.BoxGeometry(0.90, 0.014, 0.012);
+    b.translate(0, 0.618 + i * 0.060, 2.534);
+    honey.push({ g: b });
+  }
+  g.add(mesh(mergeGeos(honey), carbon));
+  /* 센트럴 헥사 배기 */
+  const hex = new THREE.CylinderGeometry(0.088, 0.088, 0.07, 6, 1, true);
+  hex.rotateX(Math.PI / 2);
+  hex.translate(0, 0.452, 2.518);
+  g.add(mesh(hex, chrome));
+  const hexIn = mesh(new THREE.CylinderGeometry(0.070, 0.070, 0.04, 6, 1), P.dark);
+  hexIn.rotation.x = Math.PI / 2;
+  hexIn.position.set(0, 0.452, 2.504); g.add(hexIn);
+
+  const dif = mesh(extrudeProfile([
+    [2.08, 0.360], [2.30, 0.315], [2.38, 0.145], [2.10, 0.115], [2.02, 0.235],
+  ], 1.70), carbon);
+  g.add(dif);
+  const fins = [];
+  for (const x of [-0.56, -0.20, 0.20, 0.56]) {
+    const f = new THREE.BoxGeometry(0.032, 0.215, 0.34);
+    f.translate(x, 0.235, 2.20);
+    fins.push({ g: f });
+  }
+  g.add(mesh(mergeGeos(fins), carbon));
+
+  /* 고정 리어윙 */
+  const wing = mesh(extrudeProfile([
+    [2.14, 0.952], [2.26, 1.002], [2.44, 0.980], [2.44, 0.956], [2.26, 0.968], [2.16, 0.934],
+  ], 1.80), carbon);
+  g.add(wing);
+  for (const s of [-1, 1]) {
+    const up = mesh(new THREE.BoxGeometry(0.038, 0.150, 0.085), carbon);
+    up.position.set(s * 0.760, 0.918, 2.26); g.add(up);
+  }
+
+  const wheels = [];
+  for (const z of [AXF, AXR]) {
+    for (const s of [-1, 1]) {
+      const wh = buildWheel(P, {
+        r: WR, w: WW, spokes: 5, twin: true, spokeW: 0.060,
+        rimMat: carDark(0x3c434e, { metal: 0.80, rough: 0.24 }),
+      });
+      wh.position.set(s * (HW - 0.11), WR, z);
+      wh.rotation.y = s > 0 ? 0 : Math.PI;
+      g.add(wh); wheels.push(wh);
+    }
+  }
+
+  /* 엠블럼 — 뒤: LAMBORGHINI 레터링(테일 위) + 방패(엔진 커버) / 앞: 보닛 노즈 방패 */
+  const ET = emblemTextures();
+  addBadge(g, ET.lamboWord, 0.450, null, { x: 0, y: 0.498, z: 2.540, glow: 0.30 });
+  addBadge(g, ET.lambo, 0.150, null, { x: 0, y: 0.900, z: 2.290, tilt: 0.42, glow: 0.26 });
+  addBadge(g, ET.lambo, 0.180, null, { x: 0, y: 0.505, z: -2.302, face: 'front', tilt: 0.72, glow: 0.32 });
+
+  carShadow(g, P, 2.72, 5.2);
+  addGlow(g, P,
+    [[-0.715, 0.560, -2.315, 1.35, 0.42], [0.715, 0.560, -2.315, 1.35, 0.42]],
+    [[-0.645, 0.795, 2.542, 1.10, 0.38], [0.645, 0.795, 2.542, 1.10, 0.38]]);
+  return carResult(g, P, wheels, { nozzle: [-0.24, 0.24, 0.40, 2.40], len: 4.9, body: paint });
 }
 
 const CARS = {
@@ -2574,6 +2924,7 @@ const CARS = {
   bugatti: { label: '부가티', tag: 'BUGATTI', chip: '#1b3f9a', build: buildBugatti },
   ghost: { label: '롤스로이스 고스트', tag: 'RR GHOST', chip: '#c9ced8', build: buildGhost },
   roma: { label: '페라리 로마', tag: 'FERRARI ROMA', chip: '#c8102e', build: buildRoma },
+  aventador: { label: '람보르기니 아벤타도르', tag: 'LAMBORGHINI AVENTADOR', chip: '#eb8b12', build: buildAventador, cost: 80 },
 };
 const carModels = {};
 Object.keys(CARS).forEach((k) => {
@@ -2674,6 +3025,104 @@ const flame = new ParticlePool(160, 0xffb347, 0.2);
 const burst = new ParticlePool(180, 0x5cffb0, 0.4);
 const burstBad = new ParticlePool(140, 0xff6a6a, 0.38);
 const smoke = new ParticlePool(120, 0xc6ccd6, 0.46, THREE.NormalBlending);
+
+/* ---------------- 날씨 · 시간대 연출 ----------------
+   센트럴파크 맑은 낮 → 인천대교 노을 먼지 → 송도 학원가 야간 빚김(빛방울·젖은 노면) */
+const WX = { mode: 'clear', rain: 0, target: 0, t: 0 };
+
+/* 빛방울 — 화면을 스치고 내리는 3D 선분 */
+const RAIN_N = 560;
+const rainPos = new Float32Array(RAIN_N * 6);
+const rainSeed = new Float32Array(RAIN_N * 4);   // x, y, z, 낙하속도
+for (let i = 0; i < RAIN_N; i++) {
+  rainSeed[i * 4] = rand(-20, 20);
+  rainSeed[i * 4 + 1] = rand(0, 18);
+  rainSeed[i * 4 + 2] = rand(-58, 10);
+  rainSeed[i * 4 + 3] = rand(17, 27);
+}
+const rainGeo = new THREE.BufferGeometry();
+rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
+const rainMat = new THREE.LineBasicMaterial({
+  color: 0xd6ecff, transparent: true, opacity: 0,
+  blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false,
+});
+const rain = new THREE.LineSegments(rainGeo, rainMat);
+rain.frustumCulled = false;
+rain.renderOrder = 4;
+rain.visible = false;
+scene.add(rain);
+
+/* 공중 먼지·꽃가루 — 맑은 낮에는 가볍게, 노을에는 따뜻하게 */
+const MOTE_N = 150;
+const motePos = new Float32Array(MOTE_N * 3);
+const moteSeed = new Float32Array(MOTE_N * 3);
+for (let i = 0; i < MOTE_N; i++) {
+  moteSeed[i * 3] = rand(-14, 14);
+  moteSeed[i * 3 + 1] = rand(0.3, 6.5);
+  moteSeed[i * 3 + 2] = rand(-52, 12);
+}
+const moteGeo = new THREE.BufferGeometry();
+moteGeo.setAttribute('position', new THREE.BufferAttribute(motePos, 3));
+const moteMat = new THREE.PointsMaterial({
+  map: DOT_TEX, size: 0.16, transparent: true, opacity: 0,
+  depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false,
+  color: 0xfff2cf,
+});
+const motes = new THREE.Points(moteGeo, moteMat);
+motes.frustumCulled = false;
+scene.add(motes);
+
+function setWeather(i) {
+  WX.mode = i === 2 ? 'rain' : i === 1 ? 'dusk' : 'clear';
+  WX.target = i === 2 ? 1 : 0;
+  moteMat.color.setHex(i === 1 ? 0xffc38a : 0xfff2cf);
+  moteMat.size = i === 1 ? 0.22 : 0.16;
+}
+
+function updateWeather(dt, speed) {
+  WX.t += dt;
+  WX.rain += (WX.target - WX.rain) * Math.min(1, dt * 1.1);
+  const r = WX.rain;
+  rain.visible = r > 0.02;
+  rainMat.opacity = r * 0.55;
+  if (r > 0.02) {
+    const cx = camera.position.x;
+    for (let i = 0; i < RAIN_N; i++) {
+      let y = rainSeed[i * 4 + 1] - rainSeed[i * 4 + 3] * dt * r;
+      let z = rainSeed[i * 4 + 2] + speed * dt * 0.55;
+      if (y < -0.2) { y += 18; rainSeed[i * 4] = rand(-20, 20); }
+      if (z > 12) z -= 70;
+      rainSeed[i * 4 + 1] = y;
+      rainSeed[i * 4 + 2] = z;
+      const x = rainSeed[i * 4] + cx;
+      const len = 0.85 + (i % 7) * 0.09;
+      rainPos[i * 6] = x; rainPos[i * 6 + 1] = y; rainPos[i * 6 + 2] = z;
+      rainPos[i * 6 + 3] = x + 0.05; rainPos[i * 6 + 4] = y + len; rainPos[i * 6 + 5] = z + 0.16;
+    }
+    rainGeo.attributes.position.needsUpdate = true;
+  }
+  // 젖은 노면 — 가로등 빛무리가 길게 번지고, 공기가 물먹은 느낌
+  lampPoolMat.opacity = lampPoolMat.opacity * (1 + r * 0.85);
+  scene.fog.near *= 1 - r * 0.18;
+  scene.fog.far *= 1 - r * 0.22;
+
+  const moteAmt = WX.mode === 'rain' ? 0.10 : WX.mode === 'dusk' ? 0.5 : 0.34;
+  moteMat.opacity = moteAmt * (1 - r * 0.7);
+  if (moteMat.opacity > 0.01) {
+    for (let i = 0; i < MOTE_N; i++) {
+      const x0 = moteSeed[i * 3];
+      let y = moteSeed[i * 3 + 1] + Math.sin(WX.t * 0.7 + i) * 0.14;
+      let z = moteSeed[i * 3 + 2] + speed * dt * 0.75;
+      if (z > 12) z -= 64;
+      moteSeed[i * 3 + 1] = Math.max(0.3, Math.min(6.6, y));
+      moteSeed[i * 3 + 2] = z;
+      motePos[i * 3] = x0 + camera.position.x * 0.6;
+      motePos[i * 3 + 1] = y;
+      motePos[i * 3 + 2] = z;
+    }
+    moteGeo.attributes.position.needsUpdate = true;
+  }
+}
 
 /* 부스트 속도선 — 화면을 스치고 지나가는 3D 선분(드로우콜 1) */
 const STREAK_N = 64;
@@ -3194,7 +3643,7 @@ const el = {
   qNum: $('qNum'), qCounter: $('qCounter'), score: $('score'), combo: $('comboTxt'),
   qTopic: $('qTopic'), qText: $('qText'), timeBar: $('timeBar'), timeBarWrap: $('timeBarWrap'),
   toast: $('toast'), toastAns: $('toastAns'), toastSol: $('toastSol'),
-  centerMsg: $('centerMsg'), flash: $('flash'), speedlines: $('speedlines'),
+  centerMsg: $('centerMsg'), flash: $('flash'), speedlines: $('speedlines'), boostFx: $('boostFx'),
   title: $('title'), result: $('result'), best: $('bestTxt'),
   laneButtons: [...document.querySelectorAll('.laneBtn')],
 };
@@ -3238,7 +3687,7 @@ function updateHud() {
 
 function setPhaseUI() {
   const p = PHASE_PH[G.phaseTarget];
-  el.phaseIcon.textContent = p.icon;
+  el.phaseIcon.textContent = G.phaseTarget === 2 ? '🌧️' : p.icon;
 }
 
 let centerTimer = 0;
@@ -3293,10 +3742,12 @@ function buildCarGrid() {
   grid.innerHTML = '';
   Object.entries(CARS).forEach(([k, c]) => {
     const b = document.createElement('button');
-    b.className = 'carBtn' + (k === carKind ? ' sel' : '');
+    const locked = isLocked(k);
+    b.className = 'carBtn' + (k === carKind ? ' sel' : '') + (locked ? ' locked' : '');
     b.dataset.car = k;
     b.innerHTML = `<span class="chip" style="background:${c.chip}"></span>
-      <span><span class="nm">${c.label}</span><br><span class="sub2">${c.tag}</span></span>`;
+      <span class="carTxt"><span class="nm">${c.label}</span><br><span class="sub2">${c.tag}</span></span>
+      ${locked ? `<span class="lock">🔒 ${c.cost} C</span>` : ''}`;
     b.addEventListener('click', () => selectCarUI(k));
     grid.appendChild(b);
   });
@@ -3316,9 +3767,13 @@ function refreshSelectionUI() {
   const stage = grade && G.stageNo ? grade.stages[G.stageNo - 1] : null;
   $('gradeHint').textContent = grade ? `${grade.label} · ${grade.desc}` : '학년을 고르세요';
   $('stageHint').textContent = stage ? `${stage.no}. ${stage.title}` : (grade ? '스테이지를 고르세요' : '학년을 먼저 고르세요');
-  $('carHint').textContent = CARS[carKind].tag;
+  $('carHint').textContent = isLocked(carKind) ? `🔒 ${CARS[carKind].cost} C · 해금 필요` : CARS[carKind].tag;
   const btn = $('startBtn');
-  if (grade && stage) {
+  if (isLocked(carKind) && CARS[carKind].cost) {
+    const cost = CARS[carKind].cost;
+    btn.disabled = false;
+    btn.textContent = WAL.coins >= cost ? `🔓 ${cost} C · 아벤타도르 해금` : `🔒 아벤타도르 · ${WAL.coins} / ${cost} C`;
+  } else if (grade && stage) {
     btn.disabled = false;
     btn.textContent = `${grade.label} · STAGE ${stage.no} 시작`;
   } else {
@@ -3346,9 +3801,259 @@ function selectStage(no) {
 function selectCarUI(kind) {
   Sfx.tap();
   selectCar(kind);
+  applyPaint(kind);
   buildCarGrid();
   refreshSelectionUI();
   savePick();
+}
+
+/* ============================================================
+   ⭐ 지갑 · 정비소 · Songdo FM
+   · 코인은 주행/정비 정답으로만 적립(현금 주행 0) · 로컬 저장
+   · 정비 부품 8종 · 각 5단계 · 효과는 주행에 실제 적용
+   ============================================================ */
+const WAL_KEY = 'dialego_drive_wallet_v1';
+const WAL = {
+  coins: 0,
+  unlock: {},
+  parts: { engine: 0, turbo: 0, brake: 0, tire: 0, wheel: 0, susp: 0, paint: 0, aero: 0 },
+  paint: {},
+};
+const PARTS = [
+  { key: 'engine', icon: '⚙️', name: '엔진', max: 5, desc: (l) => `주행 속도 +${l * 3}% · 정답 코인 +${l}` },
+  { key: 'turbo', icon: '🌀', name: '터보', max: 5, desc: (l) => `부스트 지속 +${l * 8}%` },
+  { key: 'brake', icon: '🛑', name: '브레이크', max: 5, desc: (l) => `풀이 시간 +${(l * 0.15).toFixed(2)}초` },
+  { key: 'tire', icon: '🛞', name: '타이어', max: 5, desc: (l) => `차선 반응 +${l * 8}%` },
+  { key: 'wheel', icon: '⚪', name: '휠', max: 5, desc: (l) => `완주 코인 +${l * 2}` },
+  { key: 'susp', icon: '🔩', name: '서스펜션', max: 5, desc: (l) => `흔들림 -${l * 20}%` },
+  { key: 'paint', icon: '🎨', name: '도색', max: 5, desc: (l) => l ? `도색 ${l}종 해금` : '새 도색 해금' },
+  { key: 'aero', icon: '🪽', name: '에어로', max: 5, desc: (l) => `콤보 코인 +${l} · 부스트 +${l * 6}%` },
+];
+const PAINTS = [
+  { name: '아란치오', hex: '#eb8b12' },
+  { name: '베르데', hex: '#1c9a58' },
+  { name: '나이트', hex: '#171b22' },
+  { name: '비앙코', hex: '#eef3fa' },
+  { name: '미드나이트', hex: '#22375f' },
+  { name: '로쏘', hex: '#b3122a' },
+];
+
+function readWallet() {
+  try {
+    const w = JSON.parse(localStorage.getItem(WAL_KEY) || '{}') || {};
+    WAL.coins = Math.max(0, parseInt(w.coins || '0', 10) || 0);
+    WAL.unlock = w.unlock || {};
+    WAL.parts = Object.assign({ engine: 0, turbo: 0, brake: 0, tire: 0, wheel: 0, susp: 0, paint: 0, aero: 0 }, w.parts || {});
+    WAL.paint = w.paint || {};
+  } catch (e) { /* 기본값 */ }
+}
+function saveWallet() {
+  try { localStorage.setItem(WAL_KEY, JSON.stringify(WAL)); } catch (e) {}
+}
+function isLocked(kind) {
+  const c = CARS[kind];
+  if (!c || !c.cost) return false;
+  return !WAL.unlock[kind];
+}
+function lv(k) { return WAL.parts[k] || 0; }
+
+function updateCoinUI() {
+  const txt = `${fmt(WAL.coins)} C`;
+  ['coinTop', 'coinHud', 'coinGarage', 'coinFm'].forEach((id) => {
+    const n = $(id);
+    if (n) n.textContent = txt;
+  });
+}
+function addCoins(n) {
+  if (!n) return;
+  WAL.coins = Math.max(0, WAL.coins + n);
+  saveWallet();
+  updateCoinUI();
+}
+function applyPaint(kind) {
+  const hex = WAL.paint[kind];
+  const body = carModels[kind] && carModels[kind].body;
+  if (!hex || !body) return;
+  body.color.set(hex);
+}
+
+/* ---- 정비소 모달 ---- */
+const GQ = { grade: 'h3', part: 'engine', q: null, picked: -1, solved: false };
+const gqEl = {
+  modal: $('garageModal'), parts: $('partGrid'), grades: $('gradeRow'),
+  topic: null, text: $('gqText'), btns: $('gqBtns'), res: $('gqResult'), next: $('gqNext'),
+  selName: $('gqPartName'), paints: $('paintRow'),
+};
+
+function partCardHTML(p) {
+  const l = lv(p.key);
+  const pct = (l / p.max) * 100;
+  return `<button class="partCard${p.key === GQ.part ? ' sel' : ''}" data-part="${p.key}">
+    <span class="pTop"><span class="pIcon">${p.icon}</span><span class="pName">${p.name}</span><span class="pLv">×${l}</span></span>
+    <span class="pDesc">${p.desc(l)}</span>
+    <span class="pBar"><i style="width:${pct}%"></i></span>
+  </button>`;
+}
+function buildPartGrid() {
+  gqEl.parts.innerHTML = PARTS.map(partCardHTML).join('');
+  gqEl.parts.querySelectorAll('.partCard').forEach((b) => {
+    b.addEventListener('click', () => {
+      GQ.part = b.dataset.part;
+      Sfx.tap();
+      buildPartGrid();
+      updateGarageSel();
+    });
+  });
+  updateGarageSel();
+}
+function updateGarageSel() {
+  const p = PARTS.find((x) => x.key === GQ.part) || PARTS[0];
+  if (gqEl.selName) gqEl.selName.textContent = `${p.icon} ${p.name}`;
+  if (gqEl.paints) {
+    const n = lv('paint');
+    gqEl.paints.classList.toggle('hide', n === 0);
+    gqEl.paints.innerHTML = PAINTS.slice(0, n).map((c) => {
+      const on = (WAL.paint[carKind] || '') === c.hex ? ' sel' : '';
+      return `<button class="swatch${on}" data-hex="${c.hex}" title="${c.name}" style="background:${c.hex}"></button>`;
+    }).join('');
+    gqEl.paints.querySelectorAll('.swatch').forEach((b) => {
+      b.addEventListener('click', () => {
+        WAL.paint[carKind] = b.dataset.hex;
+        saveWallet(); applyPaint(carKind); Sfx.tap();
+        updateGarageSel();
+      });
+    });
+  }
+}
+function buildGarageGrades() {
+  gqEl.grades.innerHTML = GRADES.map((g) =>
+    `<button class="gChip${g.id === GQ.grade ? ' sel' : ''}" data-g="${g.id}">${g.label}</button>`).join('');
+  gqEl.grades.querySelectorAll('.gChip').forEach((b) => {
+    b.addEventListener('click', () => {
+      GQ.grade = b.dataset.g; Sfx.tap(); buildGarageGrades(); garageNewQuestion();
+    });
+  });
+}
+function garageNewQuestion() {
+  const banks = BANKS[GQ.grade] || [];
+  const bank = banks[(Math.random() * banks.length) | 0] || [];
+  const q = bank[(Math.random() * bank.length) | 0];
+  if (!q) return;
+  GQ.q = q;
+  GQ.picked = -1;
+  GQ.solved = false;
+  const order = shuffle([0, 1, 2]);
+  const texts = order.map((i) => q.choices[i]);
+  gqEl.text.innerHTML = mathHTML(q.prompt);
+  gqEl.btns.innerHTML = texts.map((t, i) =>
+    `<button class="gChoice" data-i="${i}"><span class="v" data-t="${i}">${mathHTML(t)}</span></button>`).join('');
+  gqEl.btns.querySelectorAll('.gChoice').forEach((b) => {
+    b.addEventListener('click', () => garageAnswer(Number(b.dataset.i)));
+  });
+  gqEl.res.className = 'gqRes hide';
+  gqEl.res.innerHTML = '';
+  gqEl.next.classList.add('hide');
+  gqEl.btns.classList.remove('hide');
+  GQ.order = order;
+}
+function garageAnswer(i) {
+  if (!GQ.q || GQ.solved) return;
+  GQ.solved = true;
+  GQ.picked = i;
+  const q = GQ.q;
+  const right = GQ.order.indexOf(q.choices.indexOf(q.answer));
+  const ok = i === right;
+  gqEl.btns.querySelectorAll('.gChoice').forEach((b, k) => {
+    b.disabled = true;
+    if (k === right) b.classList.add('ok');
+    else if (k === i) b.classList.add('bad');
+  });
+  const p = PARTS.find((x) => x.key === GQ.part) || PARTS[0];
+  if (ok) {
+    Sfx.correct();
+    const before = lv(GQ.part);
+    if (before < p.max) WAL.parts[GQ.part] = before + 1;
+    addCoins(10);
+    const up = lv(GQ.part) > before;
+    gqEl.res.className = 'gqRes ok';
+    gqEl.res.innerHTML = `<b>정비 성공!</b> ${p.icon} ${p.name} ${up ? `×${lv(GQ.part)} 로 강화` : '최대 단계'} · <span class="coinTag">+10 C</span>`;
+    Sfx.boost();
+    buildPartGrid();
+    updateGarageSel();
+    if (GQ.part === 'paint') applyPaint(carKind);
+  } else {
+    Sfx.wrong();
+    gqEl.res.className = 'gqRes bad';
+    gqEl.res.innerHTML = `<b>아쉬워요.</b> 정답 <i>${mathHTML(q.answer)}</i> — ${mathHTML(q.solution || '')}`;
+  }
+  gqEl.next.classList.remove('hide');
+}
+function openGarage() {
+  Sfx.init(); Sfx.resume(); Sfx.tap();
+  gqEl.modal.classList.remove('hide');
+  buildPartGrid();
+  buildGarageGrades();
+  garageNewQuestion();
+  updateCoinUI();
+}
+function closeGarage() { gqEl.modal.classList.add('hide'); }
+
+/* ---- Songdo FM ---- */
+const radio = new Radio(() => { Sfx.init(); Sfx.resume(); return Sfx.ctx; });
+const fmEl = { modal: $('fmModal'), tracks: $('fmTracks'), auto: $('fmAuto'), off: $('fmOff'), now: $('fmNow') };
+function buildFMTracks() {
+  fmEl.tracks.innerHTML = FM_TRACKS.map((t, i) =>
+    `<button class="fmTrack${(radio.mode !== 'off' && radio.track === i) ? ' sel' : ''}" data-i="${i}">
+      <span class="no">${String(i + 1).padStart(2, '0')}</span><span class="nm">${t.name}</span>
+    </button>`).join('');
+  fmEl.tracks.querySelectorAll('.fmTrack').forEach((b) => {
+    b.addEventListener('click', () => {
+      radio.select(Number(b.dataset.i));
+      Sfx.init(); Sfx.resume(); Sfx.tap();
+      buildFMTracks();
+      updateFMUI();
+    });
+  });
+  fmEl.auto.classList.toggle('sel', radio.mode === 'auto');
+  fmEl.off.classList.toggle('sel', radio.mode === 'off');
+}
+function updateFMUI() {
+  if (!fmEl.now) return;
+  fmEl.now.textContent = radio.mode === 'off' ? '음악 꺼짐' : `${String(radio.track + 1).padStart(2, '0')} · ${FM_TRACKS[radio.track].name}`;
+  const hud = $('hudFm');
+  if (hud) hud.classList.toggle('playing', radio.mode !== 'off');
+}
+function openFM() {
+  Sfx.init(); Sfx.resume(); Sfx.tap();
+  if (radio.mode !== 'off') radio.play();
+  fmEl.modal.classList.remove('hide');
+  buildFMTracks();
+  updateFMUI();
+  updateCoinUI();
+}
+function closeFM() { fmEl.modal.classList.add('hide'); }
+
+function onStartClick() {
+  Sfx.init(); Sfx.resume();
+  const c = CARS[carKind];
+  if (isLocked(carKind)) {
+    if (WAL.coins >= c.cost) {
+      WAL.coins -= c.cost;
+      WAL.unlock[carKind] = 1;
+      saveWallet();
+      updateCoinUI();
+      buildCarGrid();
+      refreshSelectionUI();
+      showCenter('해금!', `${c.label} · ${c.cost} C`, 'ok');
+      Sfx.correct();
+      Sfx.boost();
+    } else {
+      showCenter('코인 부족', `정답마다 코인을 모아요 · ${WAL.coins} / ${c.cost} C`, 'bad');
+      Sfx.wrong();
+    }
+    return;
+  }
+  startRun();
 }
 
 /* ---------------- question flow ---------------- */
@@ -3387,6 +4092,9 @@ function showQuestion() {
   if (z !== G.phaseTarget) {
     const first = G.qIndex === 0;
     setZone(z);
+    setWeather(z);
+    radio.setZone(z);
+    updateFMUI();
     G.phaseTarget = z;
     setPhaseUI();
     if (!first) {
@@ -3439,13 +4147,19 @@ function resolveQuestion() {
     G.maxCombo = Math.max(G.maxCombo, G.combo);
     G.score += 100 + (G.combo - 1) * 25;
     G.correct += 1;
-    showCenter('정답!', G.combo >= 2 ? `${G.combo} COMBO  +${100 + (G.combo - 1) * 25}` : `+${100 + (G.combo - 1) * 25}`, 'ok');
+    const comboStop = G.combo >= 5;                       // 5연속 정답 → 터보 스테이지
+    const earn = 5 + lv('engine') + (G.combo >= 3 ? lv('aero') : 0);
+    addCoins(earn);
+    const power = 1 + 0.12 * lv('aero');
+    G.boost = (comboStop ? 1.65 : 1) * power;
+    if (comboStop) { G.boostPulse = 2.4; G.shake = 0.12; }
+    showCenter(comboStop ? 'BOOST!' : '정답!',
+      comboStop ? `${G.combo} COMBO · +${earn} C` : (G.combo >= 2 ? `${G.combo} COMBO · +${earn} C` : `+${earn} C`), 'ok');
     flash('ok');
-    G.boost = 1;
-    G.shake = 0.05;
+    G.shake = Math.max(G.shake, 0.05);
     Sfx.correct();
     Sfx.boost();
-    for (let i = 0; i < 40; i++) {
+    for (let i = 0; i < 40 + (comboStop ? 26 : 0); i++) {
       burst.spawn(LANES[G.correctLane] + rand(-1.3, 1.3), rand(0.4, 3.2), gateZ + rand(-0.4, 0.4),
         rand(-5, 5), rand(1, 7), rand(6, 18), rand(0.4, 0.9));
     }
@@ -3487,11 +4201,15 @@ function startRun() {
     qIndex: 0, chosen: -1, gateT: 0, resolving: false, resolveT: 0, nextTimer: 0,
     combo: 0, maxCombo: 0, score: 0, correct: 0, wrong: 0,
     phaseVal: 0, phaseTarget: 0, boost: 0, shake: 0, brake: 0, runTime: 0,
+    boostPulse: 0,
   });
   car.group.position.x = 0;
   car.group.rotation.y = 0;
   zoneIndex = -1;
   setZone(0);
+  setWeather(0);
+  radio.play();
+  updateFMUI();
   el.title.classList.add('hide');
   el.result.classList.add('hide');
   el.hud.classList.remove('hide');
@@ -3504,6 +4222,19 @@ function startRun() {
   showQuestion();
 }
 
+/* 완주 등급 — 정답수 + 완주 시간 기준 S/A/B/C/D */
+function rankOf(correct, sec) {
+  const acc = correct / PER_STAGE;
+  const fast = sec <= PER_STAGE * 8.4;
+  if (acc === 1) return fast ? 'S' : 'A';
+  if (acc >= 0.8) return fast ? 'A' : 'B';
+  if (acc >= 0.6) return 'B';
+  if (acc >= 0.4) return 'C';
+  return 'D';
+}
+const RANK_DESC = { S: '퍼펙트 주행', A: '클린 주행', B: '안정 주행', C: '완주', D: '재도전' };
+const CERT_FILE = () => `dialego-drive-${G.gradeId || 'stage'}-${G.stageNo || 0}-${G.lastRank || 'A'}.png`;
+
 function finishRun() {
   G.mode = 'over';
   gateRoot.visible = false;
@@ -3512,11 +4243,17 @@ function finishRun() {
   el.btns.classList.add('hide');
   el.toast.classList.remove('on');
   el.centerMsg.className = '';
+  G.boostPulse = 0;
+  G.boost = 0;
+  el.speedlines.classList.remove('on');
+  if (el.boostFx) el.boostFx.classList.remove('on');
 
   const best = Math.max(readBest(), G.score);
   writeBest(best);
   const cleared = G.correct >= 4;
   if (cleared) markClear(G.gradeId, G.stageNo);
+  const clearCoins = cleared ? 6 + lv('wheel') * 2 : 0;
+  addCoins(clearCoins);
 
   $('resScore').textContent = fmt(G.score);
   $('resCorrect').textContent = String(G.correct);
@@ -3525,14 +4262,65 @@ function finishRun() {
   const grade = GRADES.find((g) => g.id === G.gradeId);
   const stage = grade ? grade.stages[G.stageNo - 1] : null;
   $('resHead').textContent = `${grade ? grade.label : ''} · STAGE ${G.stageNo || ''}${stage ? ' — ' + stage.title : ''}`;
-  const rank = G.correct === PER_STAGE ? '완벽 클리어 🏁'
-    : cleared ? '스테이지 클리어 ✓'
-      : G.correct >= 2 ? '조금 더 달려볼까요'
-        : '다시 도전!';
-  $('resRank').textContent = rank;
+  const rank = rankOf(G.correct, G.runTime);
+  G.lastRank = rank;
+  $('resRank').textContent = `${rank} 랭크 · ${rankDescSafe(rank)}${cleared ? '' : ' · 클리어까지 4문제'}`;
+  $('resCoins').textContent = clearCoins ? `이번 주행 +${clearCoins} C` : '';
   $('nextBtn').classList.toggle('hide', !(G.stageNo < 10));
+
+  // 완주 인증샷 카드 (학생 개인정보 없음)
+  G.certData = {
+    gradeLabel: grade ? grade.label : '', stageNo: G.stageNo || 1, stageTitle: stage ? stage.title : '',
+    correct: G.correct, total: PER_STAGE, maxCombo: G.maxCombo, seconds: G.runTime,
+    score: G.score, rank, coins: clearCoins,
+  };
+  drawCert($('certCanvas'), G.certData);
+  const shareBtn = $('certShare');
+  if (shareBtn) shareBtn.classList.remove('hide');
   el.result.classList.remove('hide');
 }
+function rankDescSafe(r) { return RANK_DESC[r] || '주행 기록'; }
+
+function certBlob(cb) {
+  const c = $('certCanvas');
+  if (c.toBlob) c.toBlob(cb, 'image/png');
+  else cb(null);
+}
+$('certSave').addEventListener('click', () => {
+  certBlob((blob) => {
+    if (!blob) return;
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = CERT_FILE();
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    Sfx.tap();
+  });
+});
+$('certShare').addEventListener('click', () => {
+  certBlob((blob) => {
+    if (!blob) return;
+    const file = new File([blob], CERT_FILE(), { type: 'image/png' });
+    const data = {
+      files: [file],
+      title: 'DIALEGO 3D DRIVE 완주 인증샷',
+      text: `${G.certData ? G.certData.gradeLabel : ''} STAGE ${G.stageNo || ''} · ${G.lastRank || ''} 랭크`,
+    };
+    if (navigator.canShare && navigator.canShare(data)) {
+      navigator.share(data).catch(() => {});
+    } else if (navigator.share) {
+      navigator.share({ title: data.title, text: data.text }).catch(() => {});
+    } else {
+      // 공유 미지원 브라우저 — 저장으로 대체
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = CERT_FILE();
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      $('resRank').textContent = '이 브라우저는 공유 미지원 · 이미지로 저장했어요';
+    }
+  });
+});
 
 /* ---------------- input ---------------- */
 el.laneButtons.forEach((b, i) => {
@@ -3582,7 +4370,7 @@ window.addEventListener('keydown', (e) => {
   if (e.key === '1' || e.key === '2' || e.key === '3') chooseLane(parseInt(e.key, 10) - 1);
 });
 
-$('startBtn').addEventListener('click', startRun);
+$('startBtn').addEventListener('click', onStartClick);
 $('retryBtn').addEventListener('click', startRun);
 $('nextBtn').addEventListener('click', () => {
   if (G.stageNo < 10) {
@@ -3597,11 +4385,31 @@ $('homeBtn').addEventListener('click', () => {
   gateRoot.visible = false;
   car.group.position.x = 0;
   buildStageGrid();
+  buildCarGrid();
   refreshSelectionUI();
+  updateCoinUI();
 });
+$('openGarage').addEventListener('click', openGarage);
+$('openFm').addEventListener('click', openFM);
+$('garageClose').addEventListener('click', () => { Sfx.tap(); closeGarage(); });
+$('fmClose').addEventListener('click', () => { Sfx.tap(); closeFM(); });
+$('hudFm').addEventListener('click', openFM);
+$('fmAuto').addEventListener('click', () => {
+  Sfx.init(); Sfx.resume(); Sfx.tap();
+  radio.setMode('auto');
+  buildFMTracks(); updateFMUI();
+});
+$('fmOff').addEventListener('click', () => {
+  Sfx.tap();
+  radio.setMode('off');
+  buildFMTracks(); updateFMUI();
+});
+$('gqNext').addEventListener('click', () => { Sfx.tap(); garageNewQuestion(); });
 $('mute').addEventListener('click', () => {
   Sfx.muted = !Sfx.muted;
   $('mute').textContent = Sfx.muted ? '🔇' : '🔊';
+  radio.muted = Sfx.muted;
+  radio.tick();
 });
 
 /* ---------------- resize ---------------- */
@@ -3637,7 +4445,7 @@ function updateWorld(dt, speed) {
 
 function updateCar(dt, speed) {
   const target = LANES[G.targetLane];
-  const k = 1 - Math.exp(-dt * 10);
+  const k = 1 - Math.exp(-dt * (10 + 1.4 * lv('tire')));
   G.prevCarX = G.carX;
   G.carX += (target - G.carX) * k;
   const vx = (G.carX - G.prevCarX) / Math.max(dt, 0.0001);
@@ -3662,8 +4470,9 @@ function updateCar(dt, speed) {
   }
 
   // — 배기 불꽃/속도선/브레이크등 —
+  const pulse = G.boostPulse > 0 ? clamp(G.boostPulse / 2.4, 0, 1) : 0;
   boostFlameMat.opacity = clamp(G.boost * 1.35, 0, 1) * 0.95;
-  const fs = 0.5 + G.boost * 0.62;
+  const fs = (0.5 + G.boost * 0.62) * (1 + pulse * 0.35);
   boostFlames.forEach((f) => { f.scale.set(fs * 0.9, fs * 1.3, 1); });
   updateStreaks(dt, speed);
 
@@ -3678,13 +4487,13 @@ function updateCar(dt, speed) {
     }
   }
 
-  const shake = G.shake;
+  const shake = G.shake * (1 - 0.2 * Math.min(5, lv('susp')));
   camera.position.x = lerp(camera.position.x, G.carX * 0.72 + rand(-shake, shake), 1 - Math.exp(-dt * 6));
-  camera.position.y = lerp(camera.position.y, 5.1 + Math.sin(performance.now() * 0.004) * 0.03 + rand(-shake, shake), 1 - Math.exp(-dt * 5));
-  camera.position.z = lerp(camera.position.z, 12.2, 1 - Math.exp(-dt * 5));
-  camTarget.set(G.carX * 0.42, 1.25, -14);
+  camera.position.y = lerp(camera.position.y, 5.1 + pulse * 0.55 + Math.sin(performance.now() * 0.004) * 0.03 + rand(-shake, shake), 1 - Math.exp(-dt * 5));
+  camera.position.z = lerp(camera.position.z, 12.2 + pulse * 3.4, 1 - Math.exp(-dt * 5));
+  camTarget.set(G.carX * 0.42, 1.25, -14 - pulse * 2.5);
   camera.lookAt(camTarget);
-  const fov = 62 + G.boost * 9;
+  const fov = 62 + G.boost * 9 + pulse * 6;
   if (Math.abs(camera.fov - fov) > 0.05) {
     camera.fov = lerp(camera.fov, fov, 1 - Math.exp(-dt * 6));
     camera.updateProjectionMatrix();
@@ -3751,6 +4560,9 @@ function frame(now) {
   applyPhase(G.phaseVal);
   updateSkyBand(G.phaseVal);
   updateEnv(G.phaseVal);
+  updateWeather(dt, G.speed);
+  radio.muted = Sfx.muted;
+  radio.tick();
   ASSETS.fade = Math.min(1, ASSETS.fade + dt * 1.6);
 
   // 물결 \u00b7 가로등 빛무리 \u00b7 노면 스크롤
@@ -3758,11 +4570,17 @@ function frame(now) {
   WATER_NORMAL.offset.set(waterPhase * 0.006, waterPhase * 0.021);
   lampPoolTex.offset.y = (lampPoolTex.offset.y - (G.speed * dt) / 30) % 1;
 
-  const targetSpeed = G.mode === 'run' ? (G.resolving ? 34 : 22) + G.boost * 26 - G.brake * 9 : 18;
+  const speedMul = 1 + 0.03 * lv('engine');
+  const targetSpeed = (G.mode === 'run' ? (G.resolving ? 34 : 22) + G.boost * 26 - G.brake * 9 : 18) * speedMul;
   G.speed = lerp(G.speed, targetSpeed, 1 - Math.exp(-dt * 3));
-  G.boost = Math.max(0, G.boost - dt * 1.6);
+  G.boost = Math.max(0, G.boost - dt * (1.6 - 0.13 * Math.min(5, lv('turbo'))));
+  if (G.boostPulse > 0) {
+    G.boostPulse = Math.max(0, G.boostPulse - dt);
+    G.boost = Math.max(G.boost, 1.25);
+  }
   if (G.boostHold) G.boost = G.boostHold;
-  el.speedlines.classList.toggle('on', G.boost > 0.35);
+  el.speedlines.classList.toggle('on', G.boost > 0.35 || G.boostPulse > 0);
+  if (el.boostFx) el.boostFx.classList.toggle('on', G.boostPulse > 0.05);
 
   updateGateState(dt);
   updateWorld(dt, G.speed);
@@ -4038,9 +4856,11 @@ function loadAssets() {
 }
 
 /* ---------------- 시작 ---------------- */
+readWallet();
 const saved = readPick();
-if (saved && CARS[saved.carKind]) {
+if (saved && CARS[saved.carKind] && !isLocked(saved.carKind)) {
   selectCar(saved.carKind);
+  applyPaint(saved.carKind);
 }
 buildGradeGrid();
 buildStageGrid();
@@ -4051,6 +4871,8 @@ if (saved && GRADES.some((g) => g.id === saved.gradeId)) {
   if (saved.stageNo >= 1 && saved.stageNo <= 10) selectStage(saved.stageNo);
 }
 refreshSelectionUI();
+updateCoinUI();
+updateFMUI();
 applyPhase(0);
 setPhaseUI();
 requestAnimationFrame(frame);
@@ -4166,12 +4988,51 @@ if (location.search.includes('debug')) {
       el.title.classList.add('hide');
     },
     unlock() { G.camLock = false; el.title.classList.remove('hide'); },
+    /* 검수용: 차량만 남기고 배경 월드 숨기기 */
+    hideWorld(v) {
+      ZONES.forEach((z) => z.setVisible(!v));
+      commonScrollers.forEach((s) => { s.obj.visible = !v; });
+      lampGroup.visible = !v; gantryGroup.visible = !v;
+      PROP_SETS.forEach((st) => { st.mesh.visible = !v; });
+      lake.visible = !v; sea.visible = !v; ground.visible = !v;
+      return !!v;
+    },
     jumpZone(i) {
       G.phaseTarget = i;
       G.phaseVal = i;
       setZone(i);
       setPhaseUI();
     },
+    boostHold(v) { G.boostHold = v || 0; G.boost = v || 0; },
+    /* —— 확장: 지갑·정비소·FM·인증샷 검수용 —— */
+    wallet() { return JSON.parse(JSON.stringify(WAL)); },
+    coins(n) { WAL.coins = Math.max(0, n | 0); saveWallet(); updateCoinUI(); refreshSelectionUI(); return WAL.coins; },
+    unlockAll() { Object.keys(CARS).forEach((k) => { WAL.unlock[k] = 1; }); saveWallet(); buildCarGrid(); refreshSelectionUI(); },
+    parts(o) { Object.assign(WAL.parts, o || {}); saveWallet(); return WAL.parts; },
+    partLv: lv,
+    openGarage, closeGarage, openFM, closeFM,
+    garageTo(part, grade) { if (part) GQ.part = part; if (grade) GQ.grade = grade; buildPartGrid(); buildGarageGrades(); garageNewQuestion(); },
+    garageAnswer,
+    garageRight() { return GQ.q ? GQ.order.indexOf(GQ.q.choices.indexOf(GQ.q.answer)) : -1; },
+    startClick: onStartClick,
+    fmState() { return { mode: radio.mode, track: radio.track, playing: radio.playing, vol: +radio.vol.toFixed(3) }; },
+    fmSelect(i) { radio.select(i); buildFMTracks(); updateFMUI(); return radio.track; },
+    fmMode(m) { radio.setMode(m); buildFMTracks(); updateFMUI(); return radio.mode; },
+    rank(c, t) { return rankOf(c, t); },
+    finishNow(correct, sec) {
+      G.correct = correct == null ? 5 : correct;
+      G.maxCombo = Math.max(G.combo, G.correct);
+      G.runTime = sec == null ? 46 : sec;
+      G.score = G.correct * 100 + 50;
+      G.stageNo = G.stageNo || 1;
+      G.gradeId = G.gradeId || 'h3';
+      finishRun();
+      return G.lastRank;
+    },
+    certURL() { return $('certCanvas').toDataURL('image/png'); },
+    weather(i) { setWeather(i); WX.rain = i === 2 ? 1 : 0; return WX.rain; },
+    combo(n) { G.combo = n; updateHud(); },
+    boostPulse(v) { G.boostPulse = v || 0; G.boost = v ? 1.3 : 0; },
     boostHold(v) { G.boostHold = v || 0; G.boost = v || 0; },
     freeze(v) { G.frozen = !!v; },
     pauseRender(v) {
