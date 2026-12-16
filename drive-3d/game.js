@@ -6,7 +6,7 @@ import * as THREE from './three.module.min.js';
 import { GLTFLoader } from './gltfloader.js';
 import { GRADES, BANKS } from './questions.js?v=20261215c';
 import { Radio, FM_TRACKS, drawCert } from './extras.js?v=20261216a';
-import { CarAssets, CAR_SPECS } from './cars3d.js?v=20261217d';
+import { CarAssets, CAR_SPECS } from './cars3d.js?v=20261217e';
 
 /* ---------------- helpers ---------------- */
 const $ = (id) => document.getElementById(id);
@@ -3226,7 +3226,7 @@ showRingTex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
 const showRingMat = new THREE.MeshBasicMaterial({
   map: showRingTex, transparent: true, depthWrite: false, toneMapped: false, fog: false,
 });
-const showRing = new THREE.Mesh(new THREE.PlaneGeometry(10.2, 10.2), showRingMat);
+const showRing = new THREE.Mesh(new THREE.PlaneGeometry(9.4, 9.4), showRingMat);
 showRing.rotation.x = -Math.PI / 2;
 showRing.position.y = 0.006;
 showRing.renderOrder = 2;
@@ -3269,6 +3269,13 @@ function layoutShowroom() {
   SHOW.dist = dist;
   SHOW.camY = 1.58 + dist * 0.02;
   SHOW.lookY = SHOW.camY - dist * Math.tan(4.0 * Math.PI / 180);
+  // 스카이라인 판 — 어떤 화면비에서도 좌우로 비지 않게 폭을 맞춰 키운다
+  const skyDist = Math.abs(SHOW_SKY_Z) + dist;
+  const needHalfTan = Math.tan(fv / 2) * aspect * 1.22;
+  const planeHalfTan = (SHOW_SKY_W / 2) / skyDist;
+  const sScale = clamp(needHalfTan / planeHalfTan, 1, 3);
+  showSky.scale.set(sScale, sScale, 1);
+  showSky.position.y = SHOW_SKY_H * sScale * (0.5 - 0.262);
   SHOW.ready = true;
 }
 
