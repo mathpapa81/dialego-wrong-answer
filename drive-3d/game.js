@@ -6,7 +6,7 @@ import * as THREE from './three.module.min.js';
 import { GLTFLoader } from './gltfloader.js';
 import { GRADES, BANKS } from './questions.js?v=20261215c';
 import { Radio, FM_TRACKS, drawCert } from './extras.js?v=20261216a';
-import { CarAssets, CAR_SPECS } from './cars3d.js?v=20261217e';
+import { CarAssets, CAR_SPECS } from './cars3d.js?v=20261217d';
 
 /* ---------------- helpers ---------------- */
 const $ = (id) => document.getElementById(id);
@@ -3263,7 +3263,7 @@ function layoutShowroom() {
   const fvH = 2 * Math.atan(Math.tan(fv / 2) * aspect);
   const freeFrac = clamp((h - topH - botH) / h, 0.30, 1);
   const dW = 5.3 / (2 * Math.tan(fvH / 2) * 0.45);
-  const dH = 2.55 / (2 * Math.tan(fv / 2) * freeFrac * 0.78);
+  const dH = 3.0 / (2 * Math.tan(fv / 2) * freeFrac * 0.62);
   const dist = clamp(Math.max(dW, dH), 5.5, 14);
   SHOW.fov = vfov;
   SHOW.dist = dist;
